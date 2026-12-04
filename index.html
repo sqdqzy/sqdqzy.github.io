@@ -179,7 +179,7 @@
     /* ===== 右栏 ===== */
     .content {
       width: 100%;
-      max-width: 1080px;
+      min-width: 0;
       padding: 20px 40px 56px;
     }
 
@@ -669,6 +669,10 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="3"/><path d="M7 3l3 4M17 3l-3 4M8 13v2M16 13v2"/></svg>
           哔哩哔哩
         </a>
+        <a class="social" href="mailto:sqdqzy@outlook.com">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          sqdqzy@outlook.com
+        </a>
       </nav>
     </aside>
 
@@ -830,7 +834,7 @@
       </section>
 
       <footer>
-        <p>本页所有项目均与 <a href="https://github.com/sst/opencode" target="_blank" rel="noopener">OpenCode</a> 共同创作</p>
+        <p>本页所有项目均由我与 AI 协作完成 · 主要使用 DeepSeek</p>
         <p>© 2026 神奇的乔治亚 · Powered by GitHub Pages</p>
       </footer>
     </main>
@@ -895,23 +899,24 @@
 
       // ===== 仓库本地快照（写死；fork 与本站仓库不计入）=====
       var LOCAL_REPOS = [
-        { name: 'operit-multi-agent-skills', desc: 'Operit 多 Agent 并发 Skills：教 AI 通过 OpenCode 并发出子 Agent 执行任务。', lang: '', stars: 3, github: 'https://github.com/sqdqzy/operit-multi-agent-skills' },
-        { name: 'adb-tool', desc: '可视化 ADB 管理工具：设备/应用/文件管理、截图录屏、双模式终端、性能监控（PyQt6）。', lang: 'Python', stars: 2, github: 'https://github.com/sqdqzy/adb-tool' },
-        { name: 'AIToolRunner', desc: 'AI 工具调用执行器（Android）：解析 AI 输出的 XML/DSML 工具调用指令，安全执行命令行与文件操作。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/AIToolRunner' },
-        { name: 'dsh-desktop', desc: 'DeepSeek IDE（dsh）的无边框桌面启动器：pywebview 套壳，自动管理 DSH 服务的启动与退出清理。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/dsh-desktop' },
+        { name: 'operit-multi-agent-skills', desc: 'Operit 多 Agent 并发 Skills：教 AI 通过 OpenCode 并发出子 Agent 执行任务。', lang: '', stars: 3, github: 'https://github.com/sqdqzy/operit-multi-agent-skills', gitee: 'https://gitee.com/sqdqzy/operit-multi-agent-skills' },
+        { name: 'adb-tool', desc: '可视化 ADB 管理工具：设备/应用/文件管理、截图录屏、双模式终端、性能监控（PyQt6）。', lang: 'Python', stars: 2, github: 'https://github.com/sqdqzy/adb-tool', gitee: 'https://gitee.com/sqdqzy/adb-tool' },
+        { name: 'AIToolRunner', desc: 'AI 工具调用执行器（Android）：解析 AI 输出的 XML/DSML 工具调用指令，安全执行命令行与文件操作。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/AIToolRunner', gitee: 'https://gitee.com/sqdqzy/AIToolRunner' },
+        { name: 'dsh-desktop', desc: 'DeepSeek IDE（dsh）的无边框桌面启动器：pywebview 套壳，自动管理 DSH 服务的启动与退出清理。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/dsh-desktop', gitee: 'https://gitee.com/sqdqzy/dsh-desktop' },
         { name: 'gomoku-engine', desc: '五子棋本地 AI 引擎：Minimax/MCTS/TSS/迭代加深等七种算法，Tkinter 人机对战。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/gomoku-engine' },
         { name: 'local-agent', desc: '由人操作的本地 Agent：AI 生成 XML 指令，人执行本地工具并回传结果（纯 Python 标准库）。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/local-agent' },
-        { name: 'NetDoctor', desc: 'Android 网络诊断工具：穷举检测半网故障并一键修复，支持 Shizuku/Root 特权通道与网速测试。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/NetDoctor' },
-        { name: 'SpeedTool', desc: 'Android 速度计算工具：瞬时/平均速度、加速度累计（Jetpack Compose）。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/SpeedTool' },
+        { name: 'NetDoctor', desc: 'Android 网络诊断工具：穷举检测半网故障并一键修复，支持 Shizuku/Root 特权通道与网速测试。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/NetDoctor', gitee: 'https://gitee.com/sqdqzy/NetDoctor' },
+        { name: 'SpeedTool', desc: 'Android 速度计算工具：瞬时/平均速度、加速度累计（Jetpack Compose）。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/SpeedTool', gitee: 'https://gitee.com/sqdqzy/SpeedTool' },
         { name: 'starlight', desc: '逐梦星光 —— Minecraft 1.21.4 Fabric 模组（附基岩版重建）。', lang: 'Java', stars: 1, github: 'https://github.com/sqdqzy/starlight' },
-        { name: 'termview', desc: '将任意窗口实时渲染到终端（全彩/黑白/盲文点阵，24 FPS）。', lang: 'JavaScript', stars: 1, github: 'https://github.com/sqdqzy/termview' },
-        { name: 'AgentDeck', desc: '手机端 AI Agent 宿主：网页版 AI 负责推理，手机本地作为工具执行环境（Android + Kotlin + Compose）。', lang: 'Kotlin', stars: 0, github: 'https://github.com/sqdqzy/AgentDeck' },
+        { name: 'termview', desc: '将任意窗口实时渲染到终端（全彩/黑白/盲文点阵，24 FPS）。', lang: 'JavaScript', stars: 1, github: 'https://github.com/sqdqzy/termview', gitee: 'https://gitee.com/sqdqzy/termview' },
+        { name: 'AgentDeck', desc: '手机端 AI Agent 宿主：网页版 AI 负责推理，手机本地作为工具执行环境（Android + Kotlin + Compose）。', lang: 'Kotlin', stars: 0, github: 'https://github.com/sqdqzy/AgentDeck', gitee: 'https://gitee.com/sqdqzy/AgentDeck' },
         { name: 'ai-blackboard-classroom', desc: '会说的 AI 课堂：AI 边讲解边在黑板上同步书写，讲解语音朗读，支持手绘画笔迹识别与语音输入。', lang: 'JavaScript', stars: 0, github: 'https://github.com/sqdqzy/ai-blackboard-classroom' },
-        { name: 'KeyOverlay', desc: '屏幕按键实时显示悬浮窗：录制视频时在角落实时展示键盘按键，鼠标穿透不抢焦点。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/KeyOverlay' },
+        { name: 'KeyOverlay', desc: '屏幕按键实时显示悬浮窗：录制视频时在角落实时展示键盘按键，鼠标穿透不抢焦点。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/KeyOverlay', gitee: 'https://gitee.com/sqdqzy/KeyOverlay' },
         { name: 'media-tool', desc: '媒体编辑工具：图片/视频/音频转换、合并、剪辑、水印、元数据与时间修改（Python + PySide6 + FFmpeg）。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/media-tool' },
-        { name: 'screen-draw', desc: 'Windows 屏幕画图/标注工具：全屏冻结截图标注，笔、橡皮、高亮遮罩、选区拖动旋转、文字与图片粘贴。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/screen-draw' },
-        { name: 'win7-ai-agent', desc: 'Win7/旧机器可用的小型 AI Agent：cmd 调用 + 文件操作，Python 实现。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/win7-ai-agent' },
-        { name: 'zuowen-checker', desc: '作文工坊：作文字数校验与 AI 作文生成工具（Vite + React + TS + Capacitor APK）。', lang: 'TypeScript', stars: 0, github: 'https://github.com/sqdqzy/zuowen-checker' }
+        { name: 'screen-draw', desc: 'Windows 屏幕画图/标注工具：全屏冻结截图标注，笔、橡皮、高亮遮罩、选区拖动旋转、文字与图片粘贴。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/screen-draw', gitee: 'https://gitee.com/sqdqzy/screen-draw' },
+        { name: 'win7-ai-agent', desc: 'Win7/旧机器可用的小型 AI Agent：cmd 调用 + 文件操作，Python 实现。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/win7-ai-agent', gitee: 'https://gitee.com/sqdqzy/win7-ai-agent' },
+        { name: 'zuowen-checker', desc: '作文工坊：作文字数校验与 AI 作文生成工具（Vite + React + TS + Capacitor APK）。', lang: 'TypeScript', stars: 0, github: 'https://github.com/sqdqzy/zuowen-checker' },
+        { name: 'miniworld-3.0-document', desc: '迷你世界 3.0 开发文档：引擎 API、模块架构与扩展规范整理（Gitee 镜像）。', lang: '', stars: 0, gitee: 'https://gitee.com/sqdqzy/miniworld-3.0-document' }
       ];
 
       var WORKS_VISIBLE = 6;
@@ -920,7 +925,7 @@
       var reposExpanded = false;
 
       // 已废弃仓库：不在页面上展示。GitHub 上归档（archived）的仓库在更新时也会自动排除
-      var DEPRECATED_REPOS = ['better-genshin-impact'];
+      var DEPRECATED_REPOS = ['better-genshin-impact', 'bettergi-pocket-mirror'];
 
       function isDeprecated(name) {
         return DEPRECATED_REPOS.indexOf(name) !== -1;
