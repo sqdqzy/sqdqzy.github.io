@@ -3,533 +3,1173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>神奇的乔治亚 · 项目索引</title>
+  <title>神奇的乔治亚 · 作品集</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔬%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="神奇的乔治亚的 HTML 项目索引页，点击即可快速使用">
+  <meta name="description" content="神奇的乔治亚的个人主页：站内作品、在线工具、小游戏与代码仓库。">
+  <script>
+    // 首屏渲染前先决定主题，避免深色模式闪白
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+      } catch (e) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
   <style>
-    /* ===== 主题变量：浅色模式 ===== */
+    /* ===== 主题变量（浅色，参考 GitHub 配色）===== */
     :root {
-      --bg: #f5f6fa;
-      --bg-card: #ffffff;
-      --text: #1f2430;
-      --text-sub: #5c6370;
-      --accent: #4f7cff;
-      --accent-2: #9b59ff;
-      --border: rgba(0, 0, 0, 0.08);
-      --shadow: 0 8px 24px rgba(31, 36, 48, 0.08);
-      --shadow-hover: 0 16px 40px rgba(79, 124, 255, 0.18);
+      --bg: #ffffff;
+      --bg-sub: #f6f8fa;
+      --bg-elev: #ffffff;
+      --text: #1f2328;
+      --text-sub: #59636e;
+      --border: #d1d9e0;
+      --border-soft: #eaeef2;
+      --accent: #0969da;
+      --accent-soft: rgba(9, 105, 218, 0.09);
+      --btn-bg: #f6f8fa;
+      --hover: #eaeef2;
+      --shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+      --shadow-hover: 0 4px 16px rgba(31, 35, 40, 0.08);
     }
 
     /* ===== 深色模式 ===== */
     [data-theme="dark"] {
-      --bg: #12141c;
-      --bg-card: #1b1e2a;
-      --text: #e8eaf2;
-      --text-sub: #9aa1b2;
-      --accent: #6d93ff;
-      --accent-2: #b57bff;
-      --border: rgba(255, 255, 255, 0.08);
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      --shadow-hover: 0 16px 40px rgba(109, 147, 255, 0.25);
+      --bg: #010409;
+      --bg-sub: #0d1117;
+      --bg-elev: #0d1117;
+      --text: #e6edf3;
+      --text-sub: #9198a1;
+      --border: #3d444d;
+      --border-soft: #21262d;
+      --accent: #4493f8;
+      --accent-soft: rgba(68, 147, 248, 0.14);
+      --btn-bg: #21262d;
+      --hover: #21262d;
+      --shadow: 0 1px 0 rgba(1, 4, 9, 0.4);
+      --shadow-hover: 0 4px 16px rgba(1, 4, 9, 0.6);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
+    [hidden] { display: none !important; }
+
     html { scroll-behavior: smooth; }
 
     body {
-      font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.7;
-      transition: background 0.4s ease, color 0.4s ease;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ===== 双栏骨架 ===== */
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
       min-height: 100vh;
     }
 
-    /* ===== 背景装饰光斑 ===== */
-    .bg-glow {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(120px);
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
+    /* ===== 左侧资料栏 ===== */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 30px 24px;
+      background: var(--bg-sub);
+      border-right: 1px solid var(--border-soft);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
-    .glow-1 { width: 480px; height: 480px; background: var(--accent); top: -160px; right: -120px; }
-    .glow-2 { width: 380px; height: 380px; background: var(--accent-2); bottom: -140px; left: -100px; }
-
-    main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-
-    /* ===== 顶部导航 ===== */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 28px 0;
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
     }
-    .logo { font-weight: 700; font-size: 18px; letter-spacing: 1px; }
-    .logo span { color: var(--accent); }
-    .header-right { display: flex; align-items: center; gap: 12px; }
-
-    .nav-link {
-      padding: 8px 18px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s ease, border-color 0.25s ease;
-    }
-    .nav-link:hover { transform: translateY(-2px); border-color: var(--accent); }
-
-    .theme-btn {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text);
-      font-size: 20px;
-      cursor: pointer;
-      box-shadow: var(--shadow);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .theme-btn:hover { transform: rotate(30deg) scale(1.1); }
-
-    /* ===== 首屏区域 ===== */
-    .hero { text-align: center; padding: 72px 0 56px; }
 
     .avatar {
-      width: 96px;
-      height: 96px;
-      margin: 0 auto 24px;
+      width: 100%;
+      max-width: 150px;
+      aspect-ratio: 1;
       border-radius: 50%;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      background: var(--bg);
+      display: block;
+      margin-bottom: 18px;
+    }
+
+    .name {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.2px;
+    }
+
+    .handle {
+      font-size: 17px;
+      font-weight: 300;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .bio {
+      font-size: 14px;
+      margin-top: 14px;
+      color: var(--text);
+    }
+
+    .meta-list {
+      list-style: none;
+      margin-top: 14px;
+      display: grid;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+    .meta-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meta-list svg { flex: 0 0 auto; opacity: 0.75; }
+    .meta-list strong { color: var(--text); font-weight: 600; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+    }
+    .chip {
+      font-size: 12px;
+      line-height: 20px;
+      padding: 0 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      background: var(--bg-elev);
+      color: var(--text-sub);
+    }
+
+    .socials {
+      display: grid;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .social {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .social:hover { color: var(--accent); text-decoration: none; }
+    .social svg { flex: 0 0 auto; opacity: 0.75; }
+
+    /* ===== 右栏 ===== */
+    .content {
+      width: 100%;
+      max-width: 1080px;
+      padding: 20px 40px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 28px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      appearance: none;
+      border: none;
+      background: none;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-family: inherit;
+      padding: 11px 14px;
+      border-bottom: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab:hover { background: var(--bg-sub); color: var(--text); }
+    .tab[aria-selected="true"] {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: #fd8c73;
+    }
+
+    .theme-btn {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      margin-bottom: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--btn-bg);
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .theme-btn:hover { background: var(--hover); color: var(--text); }
+    .theme-btn .i-sun { display: none; }
+    .theme-btn .i-moon { display: block; }
+    [data-theme="dark"] .theme-btn .i-sun { display: block; }
+    [data-theme="dark"] .theme-btn .i-moon { display: none; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fade-in 0.25s ease; }
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-head { margin-bottom: 24px; }
+    .page-head h2 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+    .page-head p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--text-sub);
+      max-width: 620px;
+    }
+
+    .group-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 28px 0 14px;
+    }
+    .group-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .link-btn {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* ===== 快速入口行 ===== */
+    .entry-list {
+      display: grid;
+      gap: 10px;
+    }
+    .entry-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-elev);
+      color: var(--text);
+      text-decoration: none;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .entry-row:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-hover);
+      text-decoration: none;
+    }
+    .entry-ico {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 42px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: var(--shadow-hover);
-      animation: float 4s ease-in-out infinite;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
+    .entry-text { min-width: 0; }
+    .entry-text strong { display: block; font-size: 14px; font-weight: 600; }
+    .entry-text small { display: block; font-size: 13px; color: var(--text-sub); }
+    .entry-arrow {
+      margin-left: auto;
+      color: var(--text-sub);
+      font-size: 16px;
     }
 
-    h1 {
-      font-size: clamp(32px, 6vw, 52px);
-      font-weight: 800;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+    /* ===== 卡片网格 ===== */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-elev);
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .work-card .card-icon {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
       margin-bottom: 12px;
     }
 
-    .tagline {
-      font-size: clamp(15px, 2.5vw, 19px);
-      color: var(--text-sub);
-      max-width: 560px;
-      margin: 0 auto 32px;
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
     }
-    .tagline .cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1em;
-      background: var(--accent);
-      vertical-align: -0.15em;
-      animation: blink 0.8s step-end infinite;
-    }
-    @keyframes blink { 50% { opacity: 0; } }
 
-    /* ===== 社交链接按钮 ===== */
-    .social-links { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
-    .social-btn {
+    .card-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-sub);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 42px;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .lang {
       display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lang i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .open-link {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .repo-head {
+      display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 22px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text);
-      text-decoration: none;
-      font-weight: 500;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      margin-bottom: 4px;
     }
-    .social-btn:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-hover);
-      border-color: var(--accent);
+    .repo-head svg { flex: 0 0 auto; color: var(--text-sub); }
+    .repo-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+      word-break: break-all;
     }
 
-    /* ===== 分区标题 ===== */
-    section h2 {
-      font-size: 26px;
-      font-weight: 700;
-      margin-bottom: 28px;
-      display: flex;
-      align-items: center;
+    .stars { display: inline-flex; align-items: center; gap: 3px; }
+
+    .repo-links {
+      margin-left: auto;
+      display: inline-flex;
       gap: 10px;
-    }
-    section h2::before {
-      content: "";
-      width: 6px;
-      height: 26px;
-      border-radius: 3px;
-      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      font-size: 12px;
     }
 
-    /* ===== 项目卡片网格 ===== */
-    .projects-section { padding: 40px 0 64px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 24px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 26px;
-      box-shadow: var(--shadow);
-      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-      opacity: 0;
-      transform: translateY(24px);
-    }
-    .card.visible {
-      opacity: 1;
-      transform: translateY(0);
-      transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-    }
-    .card:hover {
-      transform: translateY(-8px) !important;
-      box-shadow: var(--shadow-hover);
-      border-color: var(--accent);
-    }
-    .card-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
+    /* ===== 仓库工具栏 / 展开按钮 ===== */
+    .repo-toolbar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      margin-bottom: 18px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .repo-status {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .repo-search {
+      flex: 1 1 220px;
+      min-width: 180px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .repo-search:focus {
+      border-color: var(--accent);
+      background: var(--bg-elev);
+    }
+    .repo-search::placeholder { color: var(--text-sub); }
+
+    .btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .btn-primary {
+      background: #1f883d;
+      border-color: #1f883d;
       color: #fff;
     }
-    .card h3 { font-size: 19px; margin-bottom: 8px; }
-    .card p { font-size: 14px; color: var(--text-sub); margin-bottom: 18px; min-height: 44px; }
-    .card-link {
+    .btn-primary:hover { background: #1a7f37; }
+
+    .expand-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .direct-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .direct-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .direct-link:hover {
+      border-color: var(--accent);
       color: var(--accent);
       text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
     }
-    .card-link:hover { text-decoration: underline; }
-    .card-links { display: flex; gap: 12px; margin-top: 12px; align-items: center; }
 
-    /* ===== 「快速使用」按钮 ===== */
-    .btn-play {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 9px 20px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 14px;
-      box-shadow: var(--shadow);
-      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    .empty-note {
+      padding: 18px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-sub);
+      background: var(--bg-sub);
     }
-    .btn-play:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); filter: brightness(1.08); }
-
-    .section-sub { color: var(--text-sub); font-size: 14px; margin: -16px 0 24px; }
-    .loading { color: var(--text-sub); font-size: 14px; }
 
     /* ===== 页脚 ===== */
     footer {
-      text-align: center;
-      padding: 36px 24px 48px;
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
       color: var(--text-sub);
-      font-size: 13px;
-      border-top: 1px solid var(--border);
+      line-height: 1.9;
     }
-    footer a { color: var(--accent); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
 
-    /* ===== 小屏适配 ===== */
+    /* ===== 响应式：平板 / 手机 ===== */
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+
+      /* 手机端把资料栏压成紧凑卡片：头像与昵称同行，隐藏装饰性标签 */
+      .sidebar {
+        position: static;
+        height: auto;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 14px;
+        padding: 18px 20px 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-soft);
+      }
+      .avatar {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 64px;
+        height: 64px;
+        max-width: none;
+        margin: 0;
+      }
+      .name {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
+        font-size: 20px;
+      }
+      .handle {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: start;
+        margin: 0;
+        font-size: 14px;
+      }
+
+      .bio {
+        grid-column: 1 / -1;
+        margin-top: 12px;
+        font-size: 13px;
+      }
+      .meta-list {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin-top: 10px;
+        font-size: 12.5px;
+      }
+      .meta-list li:last-child { display: none; }
+      .chips { display: none; }
+      .socials {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      .social { font-size: 13px; }
+
+      .content { padding: 0 20px 48px; }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        margin: 0 -20px 20px;
+        padding: 0 20px;
+        background: var(--bg);
+      }
+      .theme-btn { margin: 6px 0; }
+    }
+
     @media (max-width: 520px) {
-      .hero { padding: 48px 0 40px; }
       .grid { grid-template-columns: 1fr; }
-      .nav-link { display: none; }
+      .entry-text small { display: none; }
+      .page-head h2 { font-size: 20px; }
     }
   </style>
 </head>
 <body>
-  <div class="bg-glow glow-1"></div>
-  <div class="bg-glow glow-2"></div>
+  <div class="layout">
+    <!-- ===== 左侧：个人资料 ===== -->
+    <aside class="sidebar">
+      <img class="avatar"
+           src="https://avatars.githubusercontent.com/u/295380872"
+           alt="神奇的乔治亚的头像"
+           referrerpolicy="no-referrer">
 
-  <main>
-    <!-- 顶部：站名 + 工具/游戏导航 + 深色模式开关 -->
-    <header>
-      <div class="logo">乔治亚<span>.lab</span></div>
-      <div class="header-right">
-        <a class="nav-link" href="./tools.html">🧰 工具箱</a>
-        <a class="nav-link" href="./games.html">🎮 游戏厅</a>
-        <button class="theme-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换主题">🌙</button>
+      <h1 class="name">神奇的乔治亚</h1>
+      <div class="handle">@sqdqzy</div>
+
+      <p class="bio">写点小工具、小游戏和 3D 场景。纯前端、零依赖，打开即用。</p>
+
+      <ul class="meta-list">
+        <li>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4Z"/><path d="M4 17h14"/></svg>
+          <span><strong id="repoCount">17</strong> 个公开仓库</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.4"/><path d="M21 16l-5-5-6 6"/></svg>
+          <span><strong>12</strong> 个站内 3D 作品</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
+          <span>GitHub Pages 部署</span>
+        </li>
+      </ul>
+
+      <div class="chips">
+        <span class="chip">HTML</span>
+        <span class="chip">CSS</span>
+        <span class="chip">JavaScript</span>
+        <span class="chip">Three.js</span>
+        <span class="chip">Python</span>
       </div>
-    </header>
 
-    <!-- 首屏 -->
-    <section class="hero">
-      <div class="avatar" style="background-image: url('https://avatars.githubusercontent.com/u/295380872'); background-size: cover; background-position: center;"></div>
-      <h1>你好，我是神奇的乔治亚</h1>
-      <p class="tagline">
-        <span id="typewriter"></span><span class="cursor"></span>
-      </p>
-      <nav class="social-links">
-        <a class="social-btn" href="https://github.com/sqdqzy" target="_blank" rel="noopener">🐙 GitHub</a>
-        <a class="social-btn" href="https://gitee.com/sqdqzy" target="_blank" rel="noopener">🦅 Gitee</a>
-        <a class="social-btn" href="https://space.bilibili.com/630509429" target="_blank" rel="noopener">📺 哔哩哔哩</a>
+      <nav class="socials" aria-label="社交链接">
+        <a class="social" href="https://github.com/sqdqzy" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a class="social" href="https://gitee.com/sqdqzy" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8a4 4 0 1 0 4 4"/><path d="M21 12h-5"/></svg>
+          Gitee
+        </a>
+        <a class="social" href="https://space.bilibili.com/630509429" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="3"/><path d="M7 3l3 4M17 3l-3 4M8 13v2M16 13v2"/></svg>
+          哔哩哔哩
+        </a>
       </nav>
-    </section>
+    </aside>
 
-    <!-- 快速入口：工具箱 / 游戏厅 / 3D 场景厅（具体项目都在各自目录页里） -->
-    <section class="projects-section">
-      <div class="grid">
-        <article class="card visible hub-card">
-          <div class="card-icon">🧰</div>
-          <h3>工具箱</h3>
-          <p>计时器等在线小工具持续上新，纯前端、打开即用，无需登录</p>
-          <a class="btn-play" href="./tools.html">▶ 进入工具箱</a>
-        </article>
-        <article class="card visible hub-card">
-          <div class="card-icon">🎮</div>
-          <h3>游戏厅</h3>
-          <p>网页版 Minecraft 等小游戏，电脑手机都能玩</p>
-          <a class="btn-play" href="./games.html">▶ 进入游戏厅</a>
-        </article>
-        <article class="card visible hub-card">
-          <div class="card-icon">🏞️</div>
-          <h3>3D 场景厅</h3>
-          <p>程序化生成的森林木屋 3D 场景，多模型版本对比，可自由旋转观看</p>
-          <a class="btn-play" href="./scenes.html">▶ 进入 3D 场景厅</a>
-        </article>
+    <!-- ===== 右侧：选项卡内容 ===== -->
+    <main class="content">
+      <div class="topbar">
+        <nav class="tabs" role="tablist" aria-label="页面导航">
+          <button class="tab" type="button" role="tab" data-tab="overview" aria-selected="true">概览</button>
+          <button class="tab" type="button" role="tab" data-tab="works" aria-selected="false">作品</button>
+          <button class="tab" type="button" role="tab" data-tab="play" aria-selected="false">工具与游戏</button>
+          <button class="tab" type="button" role="tab" data-tab="repos" aria-selected="false">仓库</button>
+        </nav>
+        <button class="theme-btn" id="themeBtn" type="button" title="切换深色 / 浅色模式" aria-label="切换深色 / 浅色模式">
+          <svg class="i-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        </button>
       </div>
-    </section>
 
-    <!-- 项目索引区：下 · 其他项目（GitHub / Gitee 仓库） -->
-    <section class="projects-section" style="padding-top: 0;">
-      <h2>其他项目</h2>
-      <p class="section-sub">托管在 GitHub / Gitee 上的代码仓库</p>
-      <div class="grid" id="repoGrid"></div>
-    </section>
-  </main>
+      <!-- 概览 -->
+      <section class="panel active" id="panel-overview" role="tabpanel">
+        <header class="page-head">
+          <h2>你好，我是神奇的乔治亚</h2>
+          <p>这里是我的 HTML 项目索引：12 个程序化生成的 3D 林间小屋、几个在线小工具和一款网页小游戏，全部纯前端实现，点开即用。</p>
+        </header>
 
-  <footer>
-    <p>本页所有项目均与 <a href="https://github.com/sst/opencode" target="_blank" rel="noopener">OpenCode</a> 共同创作 🤝</p>
-    <p>© 2026 神奇的乔治亚 · Powered by GitHub Pages</p>
-  </footer>
+        <div class="entry-list">
+          <a class="entry-row" href="./tools.html">
+            <span class="entry-ico">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+            </span>
+            <span class="entry-text">
+              <strong>工具箱</strong>
+              <small>时钟、编码、正则、二维码等在线小工具</small>
+            </span>
+            <span class="entry-arrow">→</span>
+          </a>
+          <a class="entry-row" href="./games.html">
+            <span class="entry-ico">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="11" r="1.2"/><circle cx="18.5" cy="13.2" r="1.2"/></svg>
+            </span>
+            <span class="entry-text">
+              <strong>游戏厅</strong>
+              <small>网页版 Minecraft 等小游戏，电脑手机都能玩</small>
+            </span>
+            <span class="entry-arrow">→</span>
+          </a>
+          <a class="entry-row" href="./scenes.html">
+            <span class="entry-ico">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 2-3 6 7H3Z"/><circle cx="17" cy="6" r="2"/></svg>
+            </span>
+            <span class="entry-text">
+              <strong>3D 场景厅</strong>
+              <small>12 个版本的林间小屋，可自由旋转观看</small>
+            </span>
+            <span class="entry-arrow">→</span>
+          </a>
+        </div>
+
+        <div class="group-head">
+          <h3 class="group-title">精选作品</h3>
+          <button class="link-btn" type="button" data-goto="works">查看全部 →</button>
+        </div>
+        <div class="grid" id="featuredGrid"></div>
+      </section>
+
+      <!-- 作品 -->
+      <section class="panel" id="panel-works" role="tabpanel">
+        <header class="page-head">
+          <h2>站内作品</h2>
+          <p>12 个程序化生成的林间小屋 3D 场景，零外部素材、离线可用。默认展示前 6 个，其余可展开查看。</p>
+        </header>
+        <div class="grid" id="worksGrid"></div>
+        <div class="expand-wrap">
+          <button class="btn" type="button" id="worksMore" hidden></button>
+        </div>
+      </section>
+
+      <!-- 工具与游戏 -->
+      <section class="panel" id="panel-play" role="tabpanel">
+        <header class="page-head">
+          <h2>工具与游戏</h2>
+          <p>两个聚合页，所有项目都按「文件夹 + index.html」组织，打开即用、无需登录。</p>
+        </header>
+
+        <div class="grid">
+          <article class="card">
+            <div class="work-card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+              </div>
+            </div>
+            <h3 class="card-title">工具箱</h3>
+            <p class="card-desc">按类型分组：时钟（计时/番茄钟/时间戳）、文本（编码/正则）、生成（密码/二维码）、图片压缩，纯前端离线可用。</p>
+            <div class="card-foot">
+              <a class="open-link" href="./tools.html">进入工具箱 →</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="work-card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="11" r="1.2"/><circle cx="18.5" cy="13.2" r="1.2"/></svg>
+              </div>
+            </div>
+            <h3 class="card-title">游戏厅</h3>
+            <p class="card-desc">网页版 Minecraft：Three.js 体素沙盒，程序生成地形，可挖方块、放方块，支持电脑键鼠与手机触屏。</p>
+            <div class="card-foot">
+              <a class="open-link" href="./games.html">进入游戏厅 →</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="work-card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 2-3 6 7H3Z"/><circle cx="17" cy="6" r="2"/></svg>
+              </div>
+            </div>
+            <h3 class="card-title">3D 场景厅</h3>
+            <p class="card-desc">12 个版本的林间小屋：从主力版到电影胶片版、低多边形黄昏版，以及各家模型生成的对比版本。</p>
+            <div class="card-foot">
+              <a class="open-link" href="./scenes.html">进入 3D 场景厅 →</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="group-head">
+          <h3 class="group-title">直接打开</h3>
+        </div>
+        <div class="direct-list">
+          <a class="direct-link" href="./tools/time/" target="_blank" rel="noopener">时钟工具箱</a>
+          <a class="direct-link" href="./tools/text/" target="_blank" rel="noopener">文本工具箱</a>
+          <a class="direct-link" href="./tools/generate/" target="_blank" rel="noopener">生成工具箱</a>
+          <a class="direct-link" href="./tools/image/" target="_blank" rel="noopener">图片压缩</a>
+          <a class="direct-link" href="./games/mc-web/" target="_blank" rel="noopener">MC Web</a>
+          <a class="direct-link" href="./scenes/forest-cabin-3d/" target="_blank" rel="noopener">林间小屋 · 主力版</a>
+          <a class="direct-link" href="./scenes/forest-cabin-cinematic/" target="_blank" rel="noopener">森林木屋 · Woodland Cabin</a>
+          <a class="direct-link" href="./scenes/forest-cabin-film/" target="_blank" rel="noopener">林间小屋 · Film 版</a>
+        </div>
+      </section>
+
+      <!-- 仓库 -->
+      <section class="panel" id="panel-repos" role="tabpanel">
+        <header class="page-head">
+          <h2>仓库</h2>
+          <p>当前展示的是本地快照，打开页面不会请求任何 API。点击「更新列表」后才会向 GitHub / Gitee 各请求一次。</p>
+        </header>
+
+        <div class="repo-toolbar">
+          <input class="repo-search" id="repoSearch" type="search" autocomplete="off"
+                 placeholder="搜索仓库名称或描述…" aria-label="搜索仓库名称或描述">
+          <button class="btn btn-primary" type="button" id="refreshRepos">更新列表</button>
+          <span class="repo-status" id="repoStatus">本地快照 · 共 17 个仓库</span>
+        </div>
+
+        <div class="grid" id="repoGrid"></div>
+        <div class="expand-wrap">
+          <button class="btn" type="button" id="repoMore" hidden></button>
+        </div>
+      </section>
+
+      <footer>
+        <p>本页所有项目均与 <a href="https://github.com/sst/opencode" target="_blank" rel="noopener">OpenCode</a> 共同创作</p>
+        <p>© 2026 神奇的乔治亚 · Powered by GitHub Pages</p>
+      </footer>
+    </main>
+  </div>
 
   <script>
-    // ===== 打字机效果 =====
-    const sentences = [
-      "上面是我的 HTML 项目，点开即用",
-      "3D 场景厅：森林木屋的多模型对比",
-      "下面是我的代码仓库",
-      "所有项目与 OpenCode 共同创作"
-    ];
-    const typeTarget = document.getElementById("typewriter");
-    let si = 0, ci = 0, deleting = false;
+    (function () {
+      'use strict';
 
-    function typeLoop() {
-      const current = sentences[si];
-      typeTarget.textContent = current.slice(0, ci);
-      let delay = deleting ? 40 : 110;
-
-      if (!deleting && ci === current.length) {
-        delay = 2000;           // 整句停留
-        deleting = true;
-      } else if (deleting && ci === 0) {
-        deleting = false;
-        si = (si + 1) % sentences.length;
-        delay = 400;
-      } else {
-        ci += deleting ? -1 : 1;
-      }
-      setTimeout(typeLoop, delay);
-    }
-    typeLoop();
-
-    // ===== 深色 / 浅色模式切换（记忆用户选择）=====
-    // 注意：iOS 隐私模式等环境下 localStorage 读写会直接抛异常，
-    // 必须全程 try/catch，否则脚本在绑定按钮事件前就会中断，导致无法切换主题。
-    const store = {
-      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-      set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 隐私模式下忽略 */ } }
-    };
-
-    const themeBtn = document.getElementById("themeBtn");
-    let currentTheme = "light";
-    try {
-      const savedTheme = store.get("theme");
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      currentTheme = savedTheme || (prefersDark ? "dark" : "light");
-    } catch (e) { /* 保持浅色 */ }
-
-    function applyTheme(mode) {
-      currentTheme = mode;
-      document.documentElement.setAttribute("data-theme", mode);
-      themeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
-      store.set("theme", mode);
-    }
-    applyTheme(currentTheme);
-
-    themeBtn.addEventListener("click", () => {
-      applyTheme(currentTheme === "dark" ? "light" : "dark");
-    });
-
-    // ===== 卡片滚动入场动画 =====
-    function initScrollAnimation(root) {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach((entry, i) => {
-          if (entry.isIntersecting) {
-            setTimeout(() => entry.target.classList.add("visible"), i * 120);
-            observer.unobserve(entry.target);
-          }
+      // ===== 转义（API 返回内容不可信）=====
+      function escapeHTML(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
-      }, { threshold: 0.15 });
-      root.querySelectorAll(".card").forEach(card => observer.observe(card));
-    }
-
-    // ===== HTML 转义（防止 API 返回内容注入脚本）=====
-    function escapeHTML(s) {
-      return String(s).replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    // ===== 其他项目（动态加载 GitHub 和 Gitee 仓库）=====
-    async function fetchGitHubRepos(username) {
-      try {
-        const response = await fetch(`https://api.github.com/users/${username}/repos`);
-        if (!response.ok) throw new Error('GitHub API 请求失败');
-        const repos = await response.json();
-        return repos.map(repo => ({
-          name: repo.name,
-          description: repo.description || '暂无描述',
-          url: repo.html_url,
-          platform: 'github'
-        }));
-      } catch (error) {
-        console.error('获取 GitHub 仓库失败:', error);
-        return [];
       }
-    }
 
-    async function fetchGiteeRepos(username) {
-      try {
-        const response = await fetch(`https://gitee.com/api/v5/users/${username}/repos`);
-        if (!response.ok) throw new Error('Gitee API 请求失败');
-        const repos = await response.json();
-        return repos.map(repo => ({
-          name: repo.name,
-          description: repo.description || '暂无描述',
-          url: repo.html_url,
-          platform: 'gitee'
-        }));
-      } catch (error) {
-        console.error('获取 Gitee 仓库失败:', error);
-        return [];
+      var store = {
+        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 隐私模式忽略 */ } }
+      };
+
+      // ===== 语言色点（GitHub 配色）=====
+      var LANG_COLORS = {
+        'JavaScript': '#f1e05a',
+        'TypeScript': '#3178c6',
+        'Python': '#3572A5',
+        'HTML': '#e34c26',
+        'CSS': '#563d7c',
+        'Kotlin': '#A97BFF',
+        'C#': '#178600',
+        'Java': '#b07219',
+        'C': '#555555',
+        'C++': '#f34b7d',
+        'Rust': '#dea584',
+        'Vue': '#41b883'
+      };
+
+      var SCENE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 2-3 6 7H3Z"/><circle cx="17" cy="6" r="2"/></svg>';
+      var REPO_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4Z"/><path d="M4 17h14"/></svg>';
+
+      function langBadge(lang) {
+        var color = LANG_COLORS[lang] || '#8b949e';
+        var label = lang || '未标注';
+        return '<span class="lang"><i style="background:' + color + '"></i>' + escapeHTML(label) + '</span>';
       }
-    }
 
-    async function loadRepoProjects() {
-      const username = 'sqdqzy';
-      const [githubRepos, giteeRepos] = await Promise.all([
-        fetchGitHubRepos(username),
-        fetchGiteeRepos(username)
-      ]);
+      // ===== 站内作品（写死，12 个 3D 场景）=====
+      var WORKS = [
+        { title: '林间小屋 · 3D 场景（主力版）', desc: '程序化生成的森林原木农舍，6 套时段光照、6 段电影运镜与体积光束，零外部素材、离线可用。', lang: 'JavaScript', url: './scenes/forest-cabin-3d/', featured: true },
+        { title: '森林木屋 · Woodland Cabin', desc: '电影感森林木屋：体积光、景深与调色后期，完整的电影运镜与氛围音效。', lang: 'JavaScript', url: './scenes/forest-cabin-cinematic/', featured: true },
+        { title: '林间小屋 · Film 版', desc: 'three.js 程序化场景，ACES 色调映射、胶片颗粒与电影黑边，多时段切换。', lang: 'JavaScript', url: './scenes/forest-cabin-film/', featured: true },
+        { title: '林间小屋 · 低多边形黄昏版', desc: '低多边形森林木屋：黄昏暖调、体积雾与萤火虫，三档时辰切换与自动环绕。', lang: 'JavaScript', url: './scenes/forest-cabin-workbuddy/' },
+        { title: '林间小屋 · DeepSeek', desc: 'DeepSeek 版本的林间小屋：森林中的木屋 3D 场景，含光影与植被细节，单文件自包含。', lang: 'JavaScript', url: './scenes/deepseek/' },
+        { title: '森林乡村小屋 · 豆包', desc: '低多边形风格的小屋与林地，自动环绕镜头，无需操作即可观看。', lang: 'JavaScript', url: './scenes/doubao/' },
+        { title: '暮林小筑 · GLM-5.3', desc: '暮色、暖窗光与剪影森林，氛围向的静态观赏场景。', lang: 'JavaScript', url: './scenes/glm-5.3/' },
+        { title: '林间小屋 · GLM-5.3-Flash', desc: '森林空地中的原木小屋，含体积光、草地与风摆动画，画面偏电影感。', lang: 'JavaScript', url: './scenes/glm-5.3-flash/' },
+        { title: '林间小屋 · Kimi K2.6', desc: '程序化地形、木屋与植被，带轨道相机与实时阴影，浏览器直接打开即看。', lang: 'JavaScript', url: './scenes/kimi-k2.6/' },
+        { title: '森林中的农村小屋 · 秘塔', desc: '乡野木屋与林地环境，支持鼠标拖拽环视，轻量流畅。', lang: 'JavaScript', url: './scenes/metaso/' },
+        { title: '森林中的小屋 · 文心', desc: '林木环绕的独栋木屋，含昼夜光照与相机自动巡游。', lang: 'JavaScript', url: './scenes/wenxin/' },
+        { title: '林间木屋 · Whispering Pines', desc: '松林、薄雾与暖光，程序化木屋细节与氛围粒子，可自由旋转视角。', lang: 'JavaScript', url: './scenes/yuanbao/' }
+      ];
 
-      const repoMap = new Map();
-      githubRepos.forEach(repo => {
-        if (repo.name === 'sqdqzy.github.io') return;   // 主页仓库本身不展示
-        repoMap.set(repo.name, {
-          title: repo.name,
-          desc: repo.description,
-          github: repo.url,
-          gitee: null
+      // ===== 仓库本地快照（写死；fork 与本站仓库不计入）=====
+      var LOCAL_REPOS = [
+        { name: 'operit-multi-agent-skills', desc: 'Operit 多 Agent 并发 Skills：教 AI 通过 OpenCode 并发出子 Agent 执行任务。', lang: '', stars: 3, github: 'https://github.com/sqdqzy/operit-multi-agent-skills' },
+        { name: 'adb-tool', desc: '可视化 ADB 管理工具：设备/应用/文件管理、截图录屏、双模式终端、性能监控（PyQt6）。', lang: 'Python', stars: 2, github: 'https://github.com/sqdqzy/adb-tool' },
+        { name: 'AIToolRunner', desc: 'AI 工具调用执行器（Android）：解析 AI 输出的 XML/DSML 工具调用指令，安全执行命令行与文件操作。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/AIToolRunner' },
+        { name: 'dsh-desktop', desc: 'DeepSeek IDE（dsh）的无边框桌面启动器：pywebview 套壳，自动管理 DSH 服务的启动与退出清理。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/dsh-desktop' },
+        { name: 'gomoku-engine', desc: '五子棋本地 AI 引擎：Minimax/MCTS/TSS/迭代加深等七种算法，Tkinter 人机对战。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/gomoku-engine' },
+        { name: 'local-agent', desc: '由人操作的本地 Agent：AI 生成 XML 指令，人执行本地工具并回传结果（纯 Python 标准库）。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/local-agent' },
+        { name: 'NetDoctor', desc: 'Android 网络诊断工具：穷举检测半网故障并一键修复，支持 Shizuku/Root 特权通道与网速测试。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/NetDoctor' },
+        { name: 'SpeedTool', desc: 'Android 速度计算工具：瞬时/平均速度、加速度累计（Jetpack Compose）。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/SpeedTool' },
+        { name: 'starlight', desc: '逐梦星光 —— Minecraft 1.21.4 Fabric 模组（附基岩版重建）。', lang: 'Java', stars: 1, github: 'https://github.com/sqdqzy/starlight' },
+        { name: 'termview', desc: '将任意窗口实时渲染到终端（全彩/黑白/盲文点阵，24 FPS）。', lang: 'JavaScript', stars: 1, github: 'https://github.com/sqdqzy/termview' },
+        { name: 'AgentDeck', desc: '手机端 AI Agent 宿主：网页版 AI 负责推理，手机本地作为工具执行环境（Android + Kotlin + Compose）。', lang: 'Kotlin', stars: 0, github: 'https://github.com/sqdqzy/AgentDeck' },
+        { name: 'ai-blackboard-classroom', desc: '会说的 AI 课堂：AI 边讲解边在黑板上同步书写，讲解语音朗读，支持手绘画笔迹识别与语音输入。', lang: 'JavaScript', stars: 0, github: 'https://github.com/sqdqzy/ai-blackboard-classroom' },
+        { name: 'KeyOverlay', desc: '屏幕按键实时显示悬浮窗：录制视频时在角落实时展示键盘按键，鼠标穿透不抢焦点。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/KeyOverlay' },
+        { name: 'media-tool', desc: '媒体编辑工具：图片/视频/音频转换、合并、剪辑、水印、元数据与时间修改（Python + PySide6 + FFmpeg）。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/media-tool' },
+        { name: 'screen-draw', desc: 'Windows 屏幕画图/标注工具：全屏冻结截图标注，笔、橡皮、高亮遮罩、选区拖动旋转、文字与图片粘贴。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/screen-draw' },
+        { name: 'win7-ai-agent', desc: 'Win7/旧机器可用的小型 AI Agent：cmd 调用 + 文件操作，Python 实现。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/win7-ai-agent' },
+        { name: 'zuowen-checker', desc: '作文工坊：作文字数校验与 AI 作文生成工具（Vite + React + TS + Capacitor APK）。', lang: 'TypeScript', stars: 0, github: 'https://github.com/sqdqzy/zuowen-checker' }
+      ];
+
+      var WORKS_VISIBLE = 6;
+      var REPOS_VISIBLE = 6;
+      var worksExpanded = false;
+      var reposExpanded = false;
+
+      // 已废弃仓库：不在页面上展示。GitHub 上归档（archived）的仓库在更新时也会自动排除
+      var DEPRECATED_REPOS = ['better-genshin-impact'];
+
+      function isDeprecated(name) {
+        return DEPRECATED_REPOS.indexOf(name) !== -1;
+      }
+
+      // 深拷贝本地快照，避免被 API 结果污染
+      var state = {
+        repos: LOCAL_REPOS.filter(function (r) { return !isDeprecated(r.name); })
+      };
+
+      // ===== 渲染 =====
+      function workCard(item) {
+        return '<article class="card work-card">' +
+          '<div class="card-icon">' + SCENE_ICON + '</div>' +
+          '<h3 class="card-title">' + escapeHTML(item.title) + '</h3>' +
+          '<p class="card-desc">' + escapeHTML(item.desc) + '</p>' +
+          '<div class="card-foot">' + langBadge(item.lang) +
+            '<a class="open-link" href="' + escapeHTML(item.url) + '" target="_blank" rel="noopener">打开 →</a>' +
+          '</div>' +
+        '</article>';
+      }
+
+      function repoCard(repo) {
+        var links = [];
+        if (repo.github) {
+          links.push('<a href="' + escapeHTML(repo.github) + '" target="_blank" rel="noopener">GitHub</a>');
+        }
+        if (repo.gitee) {
+          links.push('<a href="' + escapeHTML(repo.gitee) + '" target="_blank" rel="noopener">Gitee</a>');
+        }
+        var primary = repo.github || repo.gitee || '#';
+        return '<article class="card">' +
+          '<div class="repo-head">' + REPO_ICON +
+            '<a class="repo-name" href="' + escapeHTML(primary) + '" target="_blank" rel="noopener">' + escapeHTML(repo.name) + '</a>' +
+          '</div>' +
+          '<p class="card-desc">' + escapeHTML(repo.desc || '暂无描述。') + '</p>' +
+          '<div class="card-foot">' + langBadge(repo.lang) +
+            '<span class="stars" title="Star 数">★ ' + (Number(repo.stars) || 0) + '</span>' +
+            '<span class="repo-links">' + links.join('') + '</span>' +
+          '</div>' +
+        '</article>';
+      }
+
+      var worksGrid = document.getElementById('worksGrid');
+      var worksMore = document.getElementById('worksMore');
+      var featuredGrid = document.getElementById('featuredGrid');
+      var repoGrid = document.getElementById('repoGrid');
+      var repoMore = document.getElementById('repoMore');
+      var repoStatus = document.getElementById('repoStatus');
+      var repoCount = document.getElementById('repoCount');
+      var repoSearch = document.getElementById('repoSearch');
+      var repoQuery = '';
+      var repoBaseStatus = '本地快照 · 共 ' + state.repos.length + ' 个仓库';
+
+      function renderWorks() {
+        var list = worksExpanded ? WORKS : WORKS.slice(0, WORKS_VISIBLE);
+        worksGrid.innerHTML = list.map(workCard).join('');
+        worksMore.hidden = worksExpanded || WORKS.length <= WORKS_VISIBLE;
+        worksMore.textContent = '展开全部（' + WORKS.length + '）';
+      }
+
+      function renderFeatured() {
+        featuredGrid.innerHTML = WORKS.filter(function (w) { return w.featured; })
+          .slice(0, 3).map(workCard).join('');
+      }
+
+      function renderRepos() {
+        var query = repoQuery.trim().toLowerCase();
+        var matched = !query ? state.repos : state.repos.filter(function (r) {
+          return (r.name + ' ' + (r.desc || '')).toLowerCase().indexOf(query) !== -1;
         });
-      });
 
-      giteeRepos.forEach(repo => {
-        if (repo.name === 'sqdqzy.github.io') return;
-        if (repoMap.has(repo.name)) {
-          repoMap.get(repo.name).gitee = repo.url;
+        if (matched.length === 0) {
+          repoGrid.innerHTML = '<p class="empty-note">没有匹配的仓库，换个关键词试试。</p>';
         } else {
-          repoMap.set(repo.name, {
-            title: repo.name,
-            desc: repo.description,
-            github: null,
-            gitee: repo.url
-          });
+          var list = (query || reposExpanded) ? matched : matched.slice(0, REPOS_VISIBLE);
+          repoGrid.innerHTML = list.map(repoCard).join('');
         }
+
+        repoMore.hidden = !!query || reposExpanded || matched.length <= REPOS_VISIBLE;
+        repoMore.textContent = '展开全部（' + matched.length + '）';
+        repoCount.textContent = String(state.repos.length);
+        repoStatus.textContent = query
+          ? '搜索「' + repoQuery.trim() + '」· ' + matched.length + ' 个结果'
+          : repoBaseStatus;
+      }
+
+      repoSearch.addEventListener('input', function () {
+        repoQuery = repoSearch.value;
+        reposExpanded = false;
+        renderRepos();
       });
 
-      return Array.from(repoMap.values());
-    }
+      // ===== 选项卡切换 =====
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+      var TAB_NAMES = ['overview', 'works', 'play', 'repos'];
 
-    async function renderRepoProjects() {
-      const grid = document.getElementById('repoGrid');
-      grid.innerHTML = '<p class="loading">正在加载项目列表...</p>';
-      try {
-        const projects = await loadRepoProjects();
-        if (projects.length === 0) {
-          grid.innerHTML = '<p class="loading">暂无项目或加载失败</p>';
-          return;
+      function activateTab(name, updateHash) {
+        if (TAB_NAMES.indexOf(name) === -1) name = 'overview';
+        panels.forEach(function (p) {
+          p.classList.toggle('active', p.id === 'panel-' + name);
+        });
+        tabs.forEach(function (t) {
+          t.setAttribute('aria-selected', String(t.dataset.tab === name));
+        });
+        if (updateHash) {
+          try { history.replaceState(null, '', '#' + name); } catch (e) { /* file:// 下忽略 */ }
         }
-
-        grid.innerHTML = projects.map(p => {
-          let links = '';
-          if (p.github) {
-            links += `<a class="card-link" href="${escapeHTML(p.github)}" target="_blank" rel="noopener">GitHub</a>`;
-          }
-          if (p.gitee) {
-            links += `<a class="card-link" href="${escapeHTML(p.gitee)}" target="_blank" rel="noopener">Gitee</a>`;
-          }
-          return `
-            <article class="card">
-              <div class="card-icon">📦</div>
-              <h3>${escapeHTML(p.title)}</h3>
-              <p>${escapeHTML(p.desc)}</p>
-              <div class="card-links">
-                ${links}
-              </div>
-            </article>
-          `;
-        }).join("");
-
-        initScrollAnimation(grid);
-      } catch (error) {
-        grid.innerHTML = '<p class="loading">项目加载失败，请刷新重试</p>';
+        if (window.scrollY > 120) window.scrollTo(0, 0);
       }
-    }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      renderRepoProjects();
-    });
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activateTab(tab.dataset.tab, true);
+        });
+      });
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (btn) {
+        btn.addEventListener('click', function () {
+          activateTab(btn.dataset.goto, true);
+        });
+      });
+
+      // ===== 展开 / 收起 =====
+      worksMore.addEventListener('click', function () {
+        worksExpanded = true;
+        renderWorks();
+      });
+
+      repoMore.addEventListener('click', function () {
+        reposExpanded = true;
+        renderRepos();
+      });
+
+      // ===== 主题切换 =====
+      var themeBtn = document.getElementById('themeBtn');
+
+      function applyTheme(mode) {
+        document.documentElement.setAttribute('data-theme', mode);
+        store.set('theme', mode);
+      }
+
+      themeBtn.addEventListener('click', function () {
+        var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      // ===== 仓库：点击「更新列表」才请求 API，各请求一次 =====
+      var refreshBtn = document.getElementById('refreshRepos');
+
+      function fetchGithubRepos() {
+        return fetch('https://api.github.com/users/sqdqzy/repos?per_page=100', {
+          headers: { 'Accept': 'application/vnd.github+json' }
+        }).then(function (res) {
+          if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
+          return res.json();
+        }).then(function (list) {
+          return list.filter(function (r) {
+            // 排除 fork、本站仓库、已归档（废弃）与手动标记废弃的仓库
+            return !r.fork && !r.archived && r.name !== 'sqdqzy.github.io' && !isDeprecated(r.name);
+          }).map(function (r) {
+            return {
+              name: r.name,
+              desc: r.description || '',
+              lang: r.language || '',
+              stars: r.stargazers_count || 0,
+              github: r.html_url
+            };
+          });
+        });
+      }
+
+      function fetchGiteeRepos() {
+        return fetch('https://gitee.com/api/v5/users/sqdqzy/repos?per_page=100')
+          .then(function (res) {
+            if (!res.ok) throw new Error('Gitee HTTP ' + res.status);
+            return res.json();
+          }).then(function (list) {
+            return list.filter(function (r) {
+              return r.name !== 'sqdqzy.github.io' && !isDeprecated(r.name);
+            }).map(function (r) {
+              return {
+                name: r.name,
+                desc: r.description || '',
+                lang: r.language || '',
+                stars: r.stargazers_count || 0,
+                gitee: r.html_url
+              };
+            });
+          });
+      }
+
+      function mergeRepos(githubList, giteeList) {
+        var map = new Map();
+        githubList.forEach(function (r) {
+          map.set(r.name, { name: r.name, desc: r.desc, lang: r.lang, stars: r.stars, github: r.github, gitee: null });
+        });
+        giteeList.forEach(function (r) {
+          if (map.has(r.name)) {
+            map.get(r.name).gitee = r.gitee;
+            if (!map.get(r.name).desc) map.get(r.name).desc = r.desc;
+          } else {
+            map.set(r.name, { name: r.name, desc: r.desc, lang: r.lang, stars: r.stars, github: null, gitee: r.gitee });
+          }
+        });
+        return Array.from(map.values()).sort(function (a, b) {
+          return (Number(b.stars) || 0) - (Number(a.stars) || 0);
+        });
+      }
+
+      refreshBtn.addEventListener('click', function () {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '更新中…';
+        repoStatus.textContent = '正在请求 GitHub / Gitee（各 1 次）…';
+
+        Promise.allSettled([fetchGithubRepos(), fetchGiteeRepos()]).then(function (results) {
+          var ghOk = results[0].status === 'fulfilled';
+          var gtOk = results[1].status === 'fulfilled';
+          var ghList = ghOk ? results[0].value : [];
+          var gtList = gtOk ? results[1].value : [];
+          var merged = mergeRepos(ghList, gtList);
+
+          if (merged.length > 0) {
+            state.repos = merged;
+            reposExpanded = false;
+          }
+
+          if (merged.length > 0 && ghOk && gtOk) {
+            repoBaseStatus = '已从 GitHub / Gitee 更新 · 共 ' + state.repos.length + ' 个仓库';
+          } else if (merged.length > 0) {
+            repoBaseStatus = (ghOk ? 'Gitee 请求失败' : 'GitHub 请求失败') +
+              '，已用另一侧结果更新 · 共 ' + state.repos.length + ' 个仓库';
+          } else {
+            repoBaseStatus = '更新失败（网络或 API 限流），仍显示本地快照';
+          }
+
+          renderRepos();
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = '重新更新';
+        });
+      });
+
+      // ===== 初始化：不调用任何 API =====
+      renderFeatured();
+      renderWorks();
+      renderRepos();
+      activateTab((location.hash || '').replace('#', ''), false);
+    })();
   </script>
 </body>
 </html>

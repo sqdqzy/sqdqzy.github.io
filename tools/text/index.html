@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>文本工具箱</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#1a1d24; --fg:#e8eaed; --sub:#9aa0a6;
+  --accent:#4c8dff; --line:#2a2f3a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  display:flex;flex-direction:column;
+}
+/* 顶部：返回 + 分类标签 */
+.bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  background:var(--card);border-bottom:1px solid var(--line);
+  padding:8px 10px 0;
+}
+.back{
+  color:var(--sub);text-decoration:none;font-size:12.5px;white-space:nowrap;
+  padding:7px 9px;border-radius:9px;transition:.15s;
+}
+.back:hover{color:var(--fg);background:rgba(255,255,255,.06)}
+.tabs{
+  display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:0 0 auto;padding:9px 15px;border:0;background:transparent;color:var(--sub);
+  font-size:13.5px;font-weight:600;border-radius:10px 10px 0 0;cursor:pointer;
+  font-family:inherit;transition:.15s;white-space:nowrap;border-bottom:2px solid transparent;
+}
+.tabs button:hover{color:var(--fg)}
+.tabs button.active{color:#fff;background:rgba(76,141,255,.14);border-bottom-color:var(--accent)}
+/* 内容区 */
+.frame-wrap{flex:1;position:relative;min-height:0}
+iframe{
+  position:absolute;inset:0;width:100%;height:100%;border:0;
+  background:var(--bg);color-scheme:dark;
+}
+iframe[hidden]{display:none}
+@media (max-width:520px){
+  .tabs button{padding:8px 11px;font-size:12.5px}
+  .back.home{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <a class="back" href="../tools.html" title="返回工具箱列表">← 工具箱</a>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <a class="back home" href="../../index.html" title="返回个人主页">主页</a>
+</div>
+
+<div class="frame-wrap" id="frames"></div>
+
+<script>
+(function(){
+  var tabsEl = document.getElementById('tabs');
+  var framesEl = document.getElementById('frames');
+
+  // 文本类：编码转换 + 正则测试
+  var TOOLS = [
+    { id:'json',  t:'编码转换', src:'json.html',  title:'编码转换' },
+    { id:'regex', t:'正则测试', src:'regex.html', title:'正则测试' }
+  ];
+
+  var buttons = {};
+  TOOLS.forEach(function(tool){
+    var b = document.createElement('button');
+    b.textContent = tool.t;
+    b.setAttribute('role','tab');
+    b.addEventListener('click', function(){ select(tool.id, true); });
+    tabsEl.appendChild(b);
+    buttons[tool.id] = b;
+  });
+
+  // 每个工具一个常驻 iframe：首次用到才创建，切走只隐藏，输入内容不丢
+  var frames = {};
+  function ensureFrame(tool){
+    if (frames[tool.id]) return frames[tool.id];
+    var f = document.createElement('iframe');
+    f.title = tool.title;
+    f.setAttribute('allow', 'clipboard-write; clipboard-read');
+    f.src = tool.src;
+    f.hidden = true;
+    framesEl.appendChild(f);
+    frames[tool.id] = f;
+    return f;
+  }
+
+  var current = null;
+  function select(id, pushHash){
+    var tool = null;
+    for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].id === id) tool = TOOLS[i];
+    if (!tool) tool = TOOLS[0];
+    current = tool.id;
+
+    Object.keys(buttons).forEach(function(k){
+      buttons[k].classList.toggle('active', k === current);
+      buttons[k].setAttribute('aria-selected', k === current ? 'true' : 'false');
+    });
+
+    ensureFrame(tool);
+    Object.keys(frames).forEach(function(k){ frames[k].hidden = (k !== current); });
+
+    document.title = tool.title + ' · 文本工具箱';
+    if (pushHash && location.hash.slice(1) !== id){
+      try{ history.replaceState(null, '', '#' + id); }catch(e){ location.hash = id; }
+    }
+    if (buttons[current] && buttons[current].scrollIntoView){
+      try{ buttons[current].scrollIntoView({ block:'nearest', inline:'nearest' }); }catch(e){}
+    }
+  }
+
+  function fromHash(){
+    select(location.hash.slice(1), false);
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+
+</body>
+</html>
