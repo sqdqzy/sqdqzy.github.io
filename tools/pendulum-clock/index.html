@@ -388,10 +388,16 @@
   }
   ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((txt, i) => {
     const a = i * Math.PI / 6;
+    // 半径按字数微调：XII/VIII 这类宽数字往外挪一点，I/V 这种窄的往里收，
+    // 12 个数字才在圆环上看着等距。垂直用 central 基线统一居中（原来的 +10 是把整圈往下压，
+    // 12 点方向会贴近中心、6 点方向会贴着刻度，上下不对称）。
+    const wide = txt.length >= 3 ? 4 : (txt.length === 2 ? 1 : -3);
+    const r = 95 + wide;
     const t = make('text', {
-      x: (320 + 96 * Math.sin(a)).toFixed(2), y: (235 - 96 * Math.cos(a) + 10).toFixed(2),
-      'text-anchor': 'middle', 'font-family': 'Georgia, serif',
-      'font-size': '29', 'font-weight': '600', fill: '#3b2515'
+      x: (320 + r * Math.sin(a)).toFixed(2), y: (235 - r * Math.cos(a)).toFixed(2),
+      'text-anchor': 'middle', 'dominant-baseline': 'central',
+      'font-family': 'Georgia, serif',
+      'font-size': '26', 'font-weight': '600', fill: '#3b2515'
     });
     t.textContent = txt;
     marks.appendChild(t);
