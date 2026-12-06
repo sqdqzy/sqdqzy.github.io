@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>MC Web</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⛏%3C/text%3E%3C/svg%3E">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; }
@@ -43,6 +44,30 @@ canvas { display: block; }
 }
 #seedInput::placeholder { color: rgba(255,255,255,0.35); }
 #menuRow { display: flex; gap: 10px; justify-content: center; }
+#diffRow {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-bottom: 10px; font-size: 13px; color: #9ab;
+}
+.diff-btn {
+  font-size: 13px; color: #cde; background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.22); border-radius: 5px;
+  padding: 5px 12px; cursor: pointer;
+}
+.diff-btn:hover { background: rgba(255,255,255,0.18); }
+.diff-btn.active { color: #fff; background: #2f8f57; border-color: #5c9; }
+.diff-btn[data-d="peaceful"].active { background: #3a6f8f; border-color: #6ac; }
+.diff-btn[data-d="easy"].active { background: #557f35; border-color: #8c4; }
+.diff-btn[data-d="hard"].active { background: #a33b3b; border-color: #d66; }
+#ruleRow {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 13px; color: #9ab; margin-top: 10px;
+}
+#ruleRow select {
+  font-size: 13px; color: #fff; background: rgba(0,0,0,0.45);
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 5px; padding: 5px 8px;
+}
+#ruleRow label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #cde; }
+#ruleRow input[type=checkbox] { accent-color: #4a4; }
 #settingsPanel { width: min(560px, 92vw); background: rgba(10,14,22,0.92); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 20px; color: #dde; }
 #settingsPanel h3 { margin-bottom: 12px; }
 #settingsPanel textarea {
@@ -56,14 +81,39 @@ canvas { display: block; }
   border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; padding: 8px 14px; cursor: pointer;
 }
 #settingsPanel .row button:hover { background: rgba(255,255,255,0.26); }
+#seedInfo {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 13px; color: #9ab; margin-top: 10px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px; padding: 8px 10px;
+}
+#seedInfo b { color: #fff; font-family: Consolas, monospace; letter-spacing: 0.3px; }
+#seedInfo button {
+  font-size: 12.5px; color: #fff; background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 5px; padding: 4px 10px; cursor: pointer;
+}
+#seedInfo button:hover { background: rgba(255,255,255,0.28); }
+#saveInfo { margin-left: auto; color: #7f9; font-size: 12px; }
+#saveInfo.warn { color: #f99; }
 #settingsMsg { margin-top: 10px; font-size: 14px; min-height: 20px; color: #ffd9d9; }
 
 /* ===== HUD ===== */
-#hearts {
+#vitals {
   position: fixed; left: 50%; bottom: 92px; z-index: 50; transform: translateX(-50%);
-  font-size: 17px; letter-spacing: 1px; color: #ff4444;
-  text-shadow: 0 1px 2px #000; pointer-events: none; user-select: none; display: none;
+  display: none; align-items: center; gap: 16px;
+  text-shadow: 0 1px 2px #000; pointer-events: none; user-select: none;
 }
+#hearts { font-size: 17px; letter-spacing: 1px; color: #ff4444; white-space: nowrap; }
+#hunger { font-size: 16px; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+#hunger span { opacity: 0.22; filter: grayscale(0.8); }
+#hunger span.half { opacity: 0.6; filter: grayscale(0.3); }
+#hunger span.full { opacity: 1; filter: none; }
+#eatBarWrap {
+  position: fixed; left: 50%; top: calc(50% + 42px); z-index: 50; transform: translateX(-50%);
+  width: 120px; height: 8px; background: rgba(0,0,0,0.55); border-radius: 4px;
+  display: none; pointer-events: none;
+}
+#eatBar { height: 100%; width: 0%; background: #e8b34a; border-radius: 4px; }
 #armorLine {
   position: fixed; left: 50%; bottom: 116px; z-index: 50; transform: translateX(-50%);
   font-size: 13px; color: #cfd8ff; text-shadow: 0 1px 2px #000;
@@ -90,25 +140,63 @@ canvas { display: block; }
   position: fixed; inset: 0; z-index: 55; background: #f00; opacity: 0; pointer-events: none;
   transition: opacity 0.25s;
 }
-#craftPanel {
+/* ===== 背包 / 4×4 合成台 ===== */
+#invPanel {
   position: fixed; left: 50%; top: 50%; z-index: 120; transform: translate(-50%,-50%);
-  width: min(520px, 94vw); max-height: 78vh; overflow-y: auto;
-  background: rgba(12,16,24,0.94); border: 1px solid rgba(255,255,255,0.25); border-radius: 10px;
-  color: #dde; padding: 16px; display: none;
+  --slot: 46px;
+  background: rgba(20,22,28,0.97); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
+  color: #e3e6eb; padding: 14px 16px 12px; display: none;
+  box-shadow: 0 10px 44px rgba(0,0,0,0.65);
+  max-height: 94vh; overflow-y: auto;
 }
-#craftPanel h3 { margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-#craftPanel h3 button { font-size: 13px; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-#resLine { font-size: 13px; line-height: 1.9; color: #bcd; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 8px; }
-#resLine b { color: #fff; }
-.craft-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
-.craft-row .cost { font-size: 12.5px; color: #9ab; }
-.craft-row .cost .ok { color: #7d7; } .craft-row .cost .no { color: #d77; }
-.craft-row button {
-  font-size: 13px; color: #fff; background: #4a4; border: none; border-radius: 5px;
-  padding: 5px 14px; cursor: pointer; white-space: nowrap;
+#invPanel .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+#invPanel .inv-title { font-size: 14px; letter-spacing: 2px; color: #aab4c2; }
+#invPanel .inv-head button, #craftClear {
+  font-size: 12.5px; color: #fff; background: rgba(255,255,255,0.13);
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 5px; padding: 5px 11px; cursor: pointer;
 }
-.craft-row button:disabled { background: #555; cursor: default; }
-.gear-line { font-size: 13px; color: #bcd; margin: 8px 0; }
+#invPanel .inv-head button:hover, #craftClear:hover { background: rgba(255,255,255,0.24); }
+.craft-wrap { display: flex; align-items: center; gap: 10px; padding: 8px 0 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.craft-grid { display: grid; grid-template-columns: repeat(4, var(--slot)); grid-template-rows: repeat(4, var(--slot)); gap: 3px; }
+.craft-arrow { color: #7d8794; font-size: 20px; }
+.craft-hint { font-size: 11.5px; color: #7f8a99; padding: 3px 0 7px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.inv-label { font-size: 12px; color: #8d97a5; margin: 10px 0 6px; letter-spacing: 1px; }
+.inv-area { display: grid; grid-template-columns: repeat(9, var(--slot)); gap: 3px; }
+.slot2 {
+  width: var(--slot); height: var(--slot); position: relative; cursor: pointer;
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); border-radius: 3px;
+  /* 触屏：长按拖拽要自己处理，不能让浏览器当成滚动/长按选中 */
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.slot2:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.5); }
+.slot2.hot { border-color: rgba(255,255,255,0.34); background: rgba(255,255,255,0.1); }
+.slot2.out { border-color: rgba(255,255,255,0.34); background: rgba(255,255,255,0.12); }
+.slot2 canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: calc(var(--slot) - 14px); height: calc(var(--slot) - 14px); image-rendering: pixelated; pointer-events: none; }
+.slot2 .cnt { position: absolute; right: 3px; bottom: 0; font-size: 11px; font-family: Consolas, monospace; color: #fff; text-shadow: 0 1px 2px #000, 1px 0 2px #000; }
+.slot2 .k { position: absolute; left: 3px; top: 1px; font-size: 9px; color: rgba(255,255,255,0.42); font-family: Consolas, monospace; }
+#cursorItem {
+  position: fixed; z-index: 200; width: 34px; height: 34px; pointer-events: none; display: none;
+  transform: translate(-50%,-50%); image-rendering: pixelated;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6));
+}
+#cursorItem canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+/* 光标上的数量：连点产出格时产物会累积，不显示数字看不出有多少 */
+#cursorItem .cnt {
+  position: absolute; right: -2px; bottom: -4px; font: 700 13px/1 ui-monospace, monospace;
+  color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none;
+}
+#bookPane { border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; padding-top: 8px; max-height: 30vh; overflow-y: auto; }
+.book-cat { font-size: 12px; color: #7f8a99; margin: 8px 0 2px; letter-spacing: 1px; }
+.book-row { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; cursor: pointer; }
+.book-row:hover { background: rgba(255,255,255,0.09); }
+.book-row canvas { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
+.book-row .bneed { color: #8d97a5; font-size: 11.5px; margin-left: auto; white-space: nowrap; }
+.book-row.ready .bneed { color: #7ed07e; }
+.gear-line { font-size: 12.5px; color: #bcd; margin: 8px 0 0; }
+@media (max-width: 600px) {
+  #invPanel { --slot: 35px; padding: 10px; }
+  .craft-arrow { font-size: 16px; }
+}
 @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.05); } }
 
 #crosshair {
@@ -225,9 +313,16 @@ body.touch #act-btns { display: flex; }
       <button id="newCreative">新世界 · 创造模式</button>
     </div>
     <input id="seedInput" placeholder="种子（留空则随机）">
-    <div id="menuRow"><button id="craftBtn" style="display:none">合成</button><button id="settingsBtn">⚙ 设置与存档</button></div>
+    <div id="diffRow">
+      <span>新世界难度</span>
+      <button class="diff-btn" data-d="peaceful">和平</button>
+      <button class="diff-btn" data-d="easy">简单</button>
+      <button class="diff-btn active" data-d="normal">普通</button>
+      <button class="diff-btn" data-d="hard">困难</button>
+    </div>
+    <div id="menuRow"><button id="craftBtn" style="display:none">背包</button><button id="settingsBtn">⚙ 设置与存档</button></div>
     <div id="startHint"></div>
-    <div id="lockNote">生存：挖掘需要时间、有生命值，小心夜晚的僵尸；创造：双击空格/跳跃键飞行，秒破方块。<br>进游戏后按 E 打开合成。点击开始后鼠标会被锁定用于控制视角，按 Esc 回到此界面。</div>
+    <div id="lockNote">生存：挖掘需要时间、有生命值，小心夜晚的僵尸；创造：双击空格/跳跃键飞行，秒破方块。<br>进游戏后按 E 打开背包（27 格 + 快捷栏 9 格 + 4×4 合成台 + 配方书）。点击开始后鼠标会被锁定用于控制视角，按 Esc 回到此界面。</div>
   </div>
   <div id="settingsPanel" style="display:none">
     <h3>设置与存档</h3>
@@ -239,18 +334,37 @@ body.touch #act-btns { display: flex; }
       <button id="importBtn">导入存档并继续</button>
       <button id="closeSettings">返回</button>
     </div>
+    <div id="seedInfo">
+      <span>当前种子：<b id="seedVal">—</b></span>
+      <button id="copySeed">复制种子</button>
+      <span id="saveInfo">自动存档：—</span>
+    </div>
+    <div id="ruleRow">
+      <span>难度</span>
+      <select id="diffSel">
+        <option value="peaceful">和平</option>
+        <option value="easy">简单</option>
+        <option value="normal" selected>普通</option>
+        <option value="hard">困难</option>
+      </select>
+      <label><input type="checkbox" id="keepInv"> 死亡不掉落</label>
+    </div>
+    <div class="row">
+      <button id="clearSave">清除本地存档</button>
+    </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v3.0</div>
+  <div id="ver">v5.1</div>
 </div>
 
 <div id="crosshair"></div>
 <div id="debug">加载中...</div>
 <div id="loading-bar-wrap"><div id="loading-bar"></div></div>
-<div id="hearts"></div>
+<div id="vitals"><span id="hearts"></span><span id="hunger"></span></div>
 <div id="armorLine"></div>
 <div id="clock"></div>
 <div id="mineBarWrap"><div id="mineBar"></div></div>
+<div id="eatBarWrap"><div id="eatBar"></div></div>
 <div id="toast"></div>
 <div id="hurtFlash"></div>
 <div id="hotbar"></div>
@@ -262,12 +376,33 @@ body.touch #act-btns { display: flex; }
   <div class="abtn" id="btn-place">放</div>
 </div>
 <div id="menuBtn">☰ 菜单</div>
-<div id="craftPanel">
-  <h3>合成 <button id="craftClose">关闭 (E)</button></h3>
-  <div id="resLine"></div>
+<div id="invPanel">
+  <div class="inv-head">
+    <span class="inv-title">背包 · 4×4 合成台</span>
+    <span>
+      <button id="bookBtn">📖 配方书</button>
+      <button id="invClose">关闭 (E)</button>
+    </span>
+  </div>
+  <div class="craft-wrap">
+    <div class="craft-grid" id="craftGrid"></div>
+    <div class="craft-arrow">➜</div>
+    <div class="slot2 out" id="craftOut"></div>
+    <button id="craftClear">清空合成格</button>
+  </div>
+  <div class="craft-hint">产出格：单击取一份 · Shift+单击（手机长按）一次合到材料用完</div>
   <div class="gear-line" id="gearLine"></div>
-  <div id="craftList"></div>
+  <div id="creativePane" style="display:none">
+    <div class="inv-label">创造物品栏（点击拿一组）</div>
+    <div class="inv-area" id="creativeGrid"></div>
+  </div>
+  <div class="inv-label">背包（27 格）</div>
+  <div class="inv-area" id="invMain"></div>
+  <div class="inv-label">快捷栏（1-9 / 滚轮切换）</div>
+  <div class="inv-area" id="invHot"></div>
+  <div id="bookPane" style="display:none"></div>
 </div>
+<div id="cursorItem"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -350,6 +485,25 @@ function genTex() {
     for (let i = 0; i < 30; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#2a7a1a');
     for (let i = 0; i < 10; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#5aaa4a');
   });
+  // 云杉：更深的棕木 + 偏冷的墨绿针叶，用来区分雪原/高山
+  mk('spruce_log_top', (ctx, s) => {
+    fl(ctx, s, '#6a4a2a'); ctx.fillStyle = '#4a3018';
+    ctx.fillRect(3, 3, 10, 10); ctx.fillRect(7, 0, 2, 16); ctx.fillRect(0, 7, 16, 2);
+    ctx.fillStyle = '#5a3c20'; ctx.fillRect(5, 5, 6, 6);
+    ctx.fillStyle = '#2e1c0c'; ctx.fillRect(7, 7, 2, 2);
+  });
+  mk('spruce_log_side', (ctx, s) => {
+    fl(ctx, s, '#5a3c20');
+    for (let y = 0; y < s; y += 4) hl(ctx, 0, y, s, '#452c14');
+    for (let i = 0; i < 8; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#6e4c2a');
+    vl(ctx, 3, 0, s, '#4a2e14'); vl(ctx, 9, 0, s, '#4a2e14'); vl(ctx, 13, 0, s, '#4a2e14');
+  });
+  mk('spruce_leaves', (ctx, s) => {
+    fl(ctx, s, '#2c5c33');
+    for (let i = 0; i < 44; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#356b3c');
+    for (let i = 0; i < 34; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#20442a');
+    for (let i = 0; i < 8; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#4a8050');
+  });
   mk('bedrock', (ctx, s) => {
     fl(ctx, s, '#555');
     for (let i = 0; i < 30; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#666');
@@ -368,12 +522,14 @@ function genTex() {
     for (let i = 0; i < 6; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#ffffff');
     hl(ctx, 0, 5, s, '#e8eff7'); hl(ctx, 0, 11, s, '#e8eff7');
   });
+  // 雪块侧面：上面是雪檐，下面用浅灰（雪的阴影）。原来下面是棕色土，
+  // 山一高就是成片的阶梯侧面，整座山会变成"金色金字塔"。
   mk('snow_side', (ctx, s) => {
-    fl(ctx, s, '#8b6b3a');
-    for (let y = 0; y < 5; y++) for (let x = 0; x < s; x++) px(ctx, x, y, '#f2f6fb');
-    for (let x = 0; x < s; x++) if (Math.random() > 0.4) px(ctx, x, 5, '#e4ecf5');
-    for (let i = 0; i < 14; i++) px(ctx, (Math.random()*s)|0, 6+(Math.random()*10)|0, '#7a5b2a');
-    hl(ctx, 0, 10, s, '#7a5b2a');
+    fl(ctx, s, '#c3ccd8');
+    for (let y = 0; y < 6; y++) for (let x = 0; x < s; x++) px(ctx, x, y, '#f2f6fb');
+    for (let x = 0; x < s; x++) if (Math.random() > 0.4) px(ctx, x, 6, '#e4ecf5');
+    for (let i = 0; i < 12; i++) px(ctx, (Math.random()*s)|0, 7+(Math.random()*9)|0, '#b3bdcb');
+    hl(ctx, 0, 10, s, '#b3bdcb');
   });
   // 矿石 = 石头底 + 彩色斑点
   function ore(name, c1, c2) {
@@ -415,16 +571,41 @@ function genTex() {
     for (let y = 0; y < 5; y++) for (let x = 0; x < s; x++) px(ctx, x, y, '#e8e8e8');
     hl(ctx, 0, 5, s, '#c03030');
   });
+  // 火把：透明底 + 一根 2px 木棍 + 顶端火焰。侧面上半段是火焰，下半段是木棍。
+  // rebuildChunk 用它贴一个 2/16 厚的细柱，透明像素由 alphaTest 裁掉。
+  mk('torch', (ctx, s) => {
+    ctx.clearRect(0, 0, s, s);
+    // 木棍（居中 2px 宽，从 y=4 到 y=15）
+    for (let y = 4; y < 16; y++) {
+      px(ctx, 7, y, y < 8 ? '#8a6038' : '#6e4a28');
+      px(ctx, 8, y, y < 8 ? '#a87a48' : '#7d5530');
+    }
+    // 火焰：外侧暗橙 → 内芯亮黄白
+    for (let y = 1; y <= 5; y++) for (let x = 6; x <= 9; x++) {
+      const core = (x >= 7 && x <= 8 && y >= 2);
+      px(ctx, x, y, core ? '#fff6c0' : (y >= 3 ? '#ffc53a' : '#ff9a20'));
+    }
+    px(ctx, 7, 0, '#e07a18'); px(ctx, 8, 0, '#e07a18');
+    px(ctx, 7, 1, '#ffe27a'); px(ctx, 8, 1, '#ffe27a');
+  });
   return T;
 }
 
 // ===================== 方块 =====================
-const B = { AIR:0, GRASS:1, DIRT:2, STONE:3, COBBLESTONE:4, OAK_LOG:5, OAK_PLANKS:6, OAK_LEAVES:7, BEDROCK:8, SAND:9, SNOW:10, WATER:11, COAL_ORE:12, IRON_ORE:13, GOLD_ORE:14, DIAMOND_ORE:15, WOOL:16, BED:17 };
+const B = { AIR:0, GRASS:1, DIRT:2, STONE:3, COBBLESTONE:4, OAK_LOG:5, OAK_PLANKS:6, OAK_LEAVES:7, BEDROCK:8, SAND:9, SNOW:10, WATER:11, COAL_ORE:12, IRON_ORE:13, GOLD_ORE:14, DIAMOND_ORE:15, WOOL:16, BED:17, SPRUCE_LOG:18, SPRUCE_LEAVES:19, TORCH:20,
+  // 挂墙火把：id 记录"墙在哪一边"（附着面法线方向），渲染时按这个方向倾斜
+  TORCH_NX:21, TORCH_PX:22, TORCH_NZ:23, TORCH_PZ:24 };
+function isTorch(id) { return id>=B.TORCH && id<=B.TORCH_PZ; }
+// 挂墙火把的附着面法线（火把格 → 被依附的方块）
+const TORCH_N = { [B.TORCH_NX]:[-1,0], [B.TORCH_PX]:[1,0], [B.TORCH_NZ]:[0,-1], [B.TORCH_PZ]:[0,1] };
 const BN = {}; BN[B.AIR]='空气'; BN[B.GRASS]='草方块'; BN[B.DIRT]='泥土'; BN[B.STONE]='石头';
 BN[B.COBBLESTONE]='圆石'; BN[B.OAK_LOG]='橡木原木'; BN[B.OAK_PLANKS]='橡木木板';
 BN[B.OAK_LEAVES]='树叶'; BN[B.BEDROCK]='基岩'; BN[B.SAND]='沙子'; BN[B.SNOW]='雪块';
 BN[B.WATER]='水'; BN[B.COAL_ORE]='煤矿石'; BN[B.IRON_ORE]='铁矿石'; BN[B.GOLD_ORE]='金矿石';
 BN[B.DIAMOND_ORE]='钻石矿石'; BN[B.WOOL]='羊毛'; BN[B.BED]='床';
+BN[B.SPRUCE_LOG]='云杉原木'; BN[B.SPRUCE_LEAVES]='云杉树叶';
+BN[B.TORCH]='火把';
+BN[B.TORCH_NX]='火把'; BN[B.TORCH_PX]='火把'; BN[B.TORCH_NZ]='火把'; BN[B.TORCH_PZ]='火把';
 
 const BF = {
   [B.GRASS]:{top:'grass_top',bottom:'dirt',side:'grass_side'}, [B.DIRT]:{all:'dirt'},
@@ -432,19 +613,25 @@ const BF = {
   [B.OAK_LOG]:{top:'oak_log_top',bottom:'oak_log_top',side:'oak_log_side'},
   [B.OAK_PLANKS]:{all:'oak_planks'}, [B.OAK_LEAVES]:{all:'oak_leaves'},
   [B.BEDROCK]:{all:'bedrock'}, [B.SAND]:{all:'sand'},
-  [B.SNOW]:{top:'snow',bottom:'dirt',side:'snow_side'},
+  [B.SNOW]:{top:'snow',bottom:'dirt',side:'snow_side'},   // 侧面 = 雪檐 + 浅灰阴影（见 mk('snow_side')）
   [B.WATER]:{all:'water'},
   [B.COAL_ORE]:{all:'coal_ore'}, [B.IRON_ORE]:{all:'iron_ore'},
   [B.GOLD_ORE]:{all:'gold_ore'}, [B.DIAMOND_ORE]:{all:'diamond_ore'},
   [B.WOOL]:{all:'wool_white'},
   [B.BED]:{top:'bed_top',bottom:'oak_planks',side:'bed_side'},
+  [B.SPRUCE_LOG]:{top:'spruce_log_top',bottom:'spruce_log_top',side:'spruce_log_side'},
+  [B.SPRUCE_LEAVES]:{all:'spruce_leaves'},
+  [B.TORCH]:{all:'torch'},          // 火把不走立方体路径，见 rebuildChunk 里的 torch 分支
+  [B.TORCH_NX]:{all:'torch'}, [B.TORCH_PX]:{all:'torch'},
+  [B.TORCH_NZ]:{all:'torch'}, [B.TORCH_PZ]:{all:'torch'},
 };
 // 透明方块：邻面照常渲染（水面/树叶后能看见实心面）
-const BT = { [B.AIR]:true, [B.OAK_LEAVES]:true, [B.WATER]:true };
+const BT = { [B.AIR]:true, [B.OAK_LEAVES]:true, [B.SPRUCE_LEAVES]:true, [B.WATER]:true,
+  [B.TORCH]:true, [B.TORCH_NX]:true, [B.TORCH_PX]:true, [B.TORCH_NZ]:true, [B.TORCH_PZ]:true };
 function isT(id) { return BT[id]||false; }
 function isS(id) { return id!==B.AIR && id!==B.WATER && !BT[id]; }
 
-// 挖掘数据：t=徒手基准秒数，drop=掉落资源（空=无），cls=有效工具类，tier=掉落所需镐等级（0=无需工具）
+// 挖掘数据：t=徒手基准秒数，drop=掉落物品 id（空=无），cls=有效工具类，tier=掉落所需镐等级（0=无需工具）
 const BD = {};
 BD[B.GRASS]      ={t:0.75, drop:'dirt', cls:'shovel'};
 BD[B.DIRT]       ={t:0.75, drop:'dirt', cls:'shovel'};
@@ -452,27 +639,108 @@ BD[B.SAND]       ={t:0.75, drop:'sand', cls:'shovel'};
 BD[B.SNOW]       ={t:0.6,  drop:'snow', cls:'shovel'};
 BD[B.STONE]      ={t:5,    drop:'cobblestone', cls:'pick'};
 BD[B.COBBLESTONE]={t:5,    drop:'cobblestone', cls:'pick'};
-BD[B.OAK_LOG]    ={t:3,    drop:'log', cls:'axe'};
-BD[B.OAK_PLANKS] ={t:3,    drop:'planks', cls:'axe'};
+BD[B.OAK_LOG]    ={t:3,    drop:'oak_log', cls:'axe'};
+BD[B.OAK_PLANKS] ={t:3,    drop:'oak_planks', cls:'axe'};
 BD[B.OAK_LEAVES] ={t:0.35, drop:''};
+BD[B.SPRUCE_LOG] ={t:3,    drop:'spruce_log', cls:'axe'};
+BD[B.SPRUCE_LEAVES]={t:0.35, drop:''};
 BD[B.COAL_ORE]   ={t:6,    drop:'coal',    cls:'pick', tier:1};
 BD[B.IRON_ORE]   ={t:6,    drop:'iron',    cls:'pick', tier:1};
 BD[B.GOLD_ORE]   ={t:6,    drop:'gold',    cls:'pick', tier:2};
 BD[B.DIAMOND_ORE]={t:8,    drop:'diamond', cls:'pick', tier:3};
 BD[B.WOOL]       ={t:1.2,  drop:'wool'};
 BD[B.BED]        ={t:1.2,  drop:'bed'};
+BD[B.TORCH]      ={t:0.1,  drop:'torch'};   // MC：火把徒手即碎
+BD[B.TORCH_NX]   ={t:0.1,  drop:'torch'};
+BD[B.TORCH_PX]   ={t:0.1,  drop:'torch'};
+BD[B.TORCH_NZ]   ={t:0.1,  drop:'torch'};
+BD[B.TORCH_PZ]   ={t:0.1,  drop:'torch'};
 BD[B.BEDROCK]    ={t:Infinity, drop:''};
 BD[B.WATER]      ={t:Infinity, drop:''};
 
-// ===================== 物品 / 装备 / 合成 =====================
-const RES_N = { dirt:'泥土', cobblestone:'圆石', planks:'木板', log:'橡木原木', sand:'沙子',
-  snow:'雪块', wool:'羊毛', bed:'床', coal:'煤炭', iron:'铁矿石', gold:'金矿石',
-  diamond:'钻石', leather:'皮革', stick:'木棍' };
-const RES_BLOCK = { dirt:B.DIRT, cobblestone:B.COBBLESTONE, planks:B.OAK_PLANKS, log:B.OAK_LOG,
-  sand:B.SAND, snow:B.SNOW, wool:B.WOOL, bed:B.BED, stone:B.STONE, grass:B.GRASS };
-// 热栏（可放置方块）：生存按获得的资源计数，创造无限
-const PLACE_SURVIVAL = [B.DIRT, B.COBBLESTONE, B.OAK_PLANKS, B.OAK_LOG, B.SAND, B.SNOW, B.WOOL, B.BED];
-const PLACE_CREATIVE = [B.GRASS, B.DIRT, B.STONE, B.COBBLESTONE, B.OAK_PLANKS, B.OAK_LOG, B.SAND, B.SNOW, B.WOOL];
+// ===================== 物品表 / 装备 / 合成 =====================
+// 背包里的一切都在这张表登记：block 指向可放置的方块 id，tex/icon 决定图标
+const ITEMS = {
+  grass:      { cn:'草方块',   block:B.GRASS,       tex:'grass_top' },
+  dirt:       { cn:'泥土',     block:B.DIRT,        tex:'dirt' },
+  stone:      { cn:'石头',     block:B.STONE,       tex:'stone' },
+  cobblestone:{ cn:'圆石',     block:B.COBBLESTONE, tex:'cobblestone' },
+  oak_log:    { cn:'橡木原木', block:B.OAK_LOG,     tex:'oak_log_side' },
+  oak_planks: { cn:'橡木木板', block:B.OAK_PLANKS,  tex:'oak_planks' },
+  spruce_log: { cn:'云杉原木', block:B.SPRUCE_LOG,  tex:'spruce_log_side' },
+  sand:       { cn:'沙子',     block:B.SAND,        tex:'sand' },
+  snow:       { cn:'雪块',     block:B.SNOW,        tex:'snow' },
+  wool:       { cn:'羊毛',     block:B.WOOL,        tex:'wool_white' },
+  bed:        { cn:'床',       block:B.BED,         tex:'bed_top' },
+  torch:      { cn:'火把',     block:B.TORCH,       tex:'torch' },
+  coal:       { cn:'煤炭',     tex:'coal_ore' },
+  iron:       { cn:'铁矿石',   tex:'iron_ore' },
+  gold:       { cn:'金矿石',   tex:'gold_ore' },
+  diamond:    { cn:'钻石',     tex:'diamond_ore' },
+  leather:    { cn:'皮革',     icon:'leather' },
+  stick:      { cn:'木棍',     icon:'stick' },
+  // 食物：food=回复饥饿点数，sat=附加饱和度（先于饥饿被消耗）
+  apple:      { cn:'苹果',     icon:'apple',   food:{ food:4, sat:2.4 } },
+  beef_raw:   { cn:'生牛肉',   icon:'beef',    food:{ food:3, sat:1.8 } },
+  chicken_raw:{ cn:'生鸡肉',   icon:'chicken', food:{ food:2, sat:1.2 } },
+};
+const ITEM_IDS = Object.keys(ITEMS);
+const STACK_MAX = 64;
+
+// ===================== 难度 =====================
+// hunger=饥饿消耗倍率（相对普通） mobDmg=怪物伤害倍率 hostile=是否刷敌对生物
+// starveFloor=饿到 0 时生命最多掉到该值（和平不掉血，简单最多掉到 10，普通 1，困难可饿死）
+const DIFFS = {
+  peaceful: { cn:'和平', hunger:0,   mobDmg:0,   hostile:false, starveFloor:20 },
+  easy:     { cn:'简单', hunger:0.7, mobDmg:0.7, hostile:true,  starveFloor:10 },
+  normal:   { cn:'普通', hunger:1,   mobDmg:1,   hostile:true,  starveFloor:1 },
+  hard:     { cn:'困难', hunger:1.4, mobDmg:1.5, hostile:true,  starveFloor:0 },
+};
+const DIFF_ORDER = ['peaceful','easy','normal','hard'];
+
+// 非方块物品的程序图标（16×16 画布，和贴图同尺寸）
+const ICON = {};
+function genItemIcons() {
+  function mk(n, fn) {
+    const c=document.createElement('canvas'); c.width=16; c.height=16;
+    const ctx=c.getContext('2d'); ctx.imageSmoothingEnabled=false; fn(ctx); ICON[n]=c;
+  }
+  mk('stick', ctx => {
+    ctx.strokeStyle='#8a6a34'; ctx.lineWidth=3; ctx.lineCap='square';
+    ctx.beginPath(); ctx.moveTo(3.5,12.5); ctx.lineTo(12.5,3.5); ctx.stroke();
+    ctx.strokeStyle='#b08a4a'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(4,12); ctx.lineTo(13,3); ctx.stroke();
+  });
+  mk('leather', ctx => {
+    ctx.fillStyle='#8a5a34';
+    ctx.beginPath(); ctx.moveTo(3,5); ctx.lineTo(13,4); ctx.lineTo(14,11); ctx.lineTo(4,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#a06c3e'; ctx.fillRect(5,6,6,2);
+    ctx.fillStyle='#6a4020'; ctx.fillRect(4,10,10,1); ctx.fillRect(3,5,10,1);
+  });
+  // 苹果：红果身 + 高光 + 棕色梗 + 绿叶
+  mk('apple', ctx => {
+    ctx.fillStyle='#c62828'; ctx.beginPath(); ctx.arc(8,9.5,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e53935'; ctx.beginPath(); ctx.arc(7,8.5,3.6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ff8a80'; ctx.fillRect(5,6,1,2);
+    ctx.fillStyle='#5d4037'; ctx.fillRect(7.5,3,1,3);
+    ctx.fillStyle='#43a047'; ctx.beginPath(); ctx.ellipse(9.5,3.5,2.2,1.1,-0.4,0,Math.PI*2); ctx.fill();
+  });
+  // 生牛肉：暗红肉块 + 白色脂肪纹
+  mk('beef', ctx => {
+    ctx.fillStyle='#8e2f2f'; ctx.beginPath();
+    ctx.moveTo(2,6); ctx.lineTo(6,3); ctx.lineTo(13,5); ctx.lineTo(14,10); ctx.lineTo(9,13); ctx.lineTo(3,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#a83a3a'; ctx.fillRect(4,5,8,4);
+    ctx.fillStyle='#e8c7c0'; ctx.fillRect(4,7,7,1); ctx.fillRect(6,10,5,1);
+    ctx.fillStyle='#6d2020'; ctx.fillRect(3,11,10,1);
+  });
+  // 生鸡肉：粉白肉块 + 骨头
+  mk('chicken', ctx => {
+    ctx.fillStyle='#e3b7a8'; ctx.beginPath(); ctx.ellipse(8.5,9,4.6,3.6,0.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#f2d3c7'; ctx.fillRect(5,7,6,3);
+    ctx.fillStyle='#f4f0e8'; ctx.fillRect(3,4,2,5); ctx.fillRect(2,3,4,2);
+    ctx.fillStyle='#c99a8b'; ctx.fillRect(6,11,5,1);
+  });
+}
 
 // 装备等级：0=无 1=皮革 2=铁 3=金 4=钻石
 const TIER_N = ['', '皮革', '铁', '金', '钻石'];
@@ -485,27 +753,47 @@ const SWORD_DMG = [1, 4, 5, 5, 7];                       // 剑攻击力（按�
 const ARMOR_PTS = [0, 1, 2, 2, 3];                       // 每件护甲点数（每点减伤 4%）
 const GEAR_COST = { sword:2, axe:3, pick:3, shovel:1, hoe:2, helmet:5, chest:8, legs:7, boots:4 };
 const GEAR_STICK = { sword:1, axe:2, pick:2, shovel:2, hoe:2 };
-// 基础合成
-const CRAFTS = [
-  { out:'planks', n:4, cost:{log:1} },
-  { out:'stick',  n:4, cost:{planks:2} },
-  { out:'bed',    n:1, cost:{wool:3, planks:3} },
+// 配方：need 是精确原料表（无序匹配，等同《我的世界》的无形状配方）
+// gear 条目直接装备到身上，不产出物品
+const RECIPES = [
+  { out:{id:'oak_planks', n:4}, need:{oak_log:1},     cat:'基础' },
+  { out:{id:'oak_planks', n:4}, need:{spruce_log:1},  cat:'基础' },
+  { out:{id:'stick',      n:4}, need:{oak_planks:2},  cat:'基础' },
+  { out:{id:'torch',      n:4}, need:{coal:1, stick:1}, cat:'基础' },
+  { out:{id:'bed',        n:1}, need:{wool:3, oak_planks:3}, cat:'基础' },
 ];
 // 套装合成：四种材料 × 9 件
 for (let tier=1; tier<=4; tier++) for (const k of TOOL_KINDS.concat(ARMOR_KINDS)) {
-  const cost = {}; cost[TIER_MAT[tier]] = GEAR_COST[k];
-  if (GEAR_STICK[k]) cost.stick = GEAR_STICK[k];
-  CRAFTS.push({ gear:k, tier, cost });
+  const need = {}; need[TIER_MAT[tier]] = GEAR_COST[k];
+  if (GEAR_STICK[k]) need.stick = GEAR_STICK[k];
+  RECIPES.push({ gear:k, tier, need, cat: TOOL_KINDS.indexOf(k)>=0 ? '工具' : '装备' });
+}
+function recipeName(r) {
+  return r.gear ? TIER_N[r.tier]+GEAR_N[r.gear] : ITEMS[r.out.id].cn + (r.out.n>1 ? ' ×'+r.out.n : '');
 }
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
+const GAME_VER = '5.1';
+const LS_SAVE = 'mcweb.autosave.v3';
+const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
+let SEED_TEXT = '';        // 玩家输入的原始种子（显示/复制用）；空 = 随机生成的数字种子
 function hashString(s) {
   let h = 2166136261;
   for (let i=0; i<s.length; i++) { h ^= s.charCodeAt(i); h = (h*16777619)|0; }
   return h|0;
 }
+// 种子解析：纯数字按数字本身当种子（复制出来的数字必须能复现同一个世界）；
+// 其他字符串走 FNV 哈希。"-123" 也算数字，与 parseInt 后回绕结果一致。
+function parseSeed(s) {
+  s = String(s == null ? '' : s).trim();
+  if (!s) return { seed: (Math.random()*4294967296)|0, text: '' };
+  if (/^-?\d{1,10}$/.test(s)) return { seed: parseInt(s, 10)|0, text: s };
+  return { seed: hashString(s), text: s };
+}
+// 显示/复制的种子：优先原字符串，否则用内部数字（输入数字会直接还原成同一 SEED）
+function seedLabel() { return SEED_TEXT || String(SEED); }
 function h2(x, y) {
   let h = x*374761393 + y*668265263 + SEED*1013904223;
   h = ((h^(h>>13))*1274126177)|0;
@@ -539,18 +827,89 @@ function sn3(x, y, z, f) {
 }
 
 // ===================== 地形生成 =====================
-// 表层分区：低洼沙地 / 草地丘陵 / 高山裸岩 / 雪线以上积雪
-const SEA_H = 9, ROCK_H = 24, SNOW_H = 30;
+// 三层噪声决定地貌：
+//   cont（大陆度）→ 海盆 / 陆地 / 高地；ridge（山脊）→ 尖锐的高山
+//   temp / moist → 雪原 / 森林 / 草原
+// 世界规模（v5.1：世界从 96 抬到 128，地形整体 +32，地表到基岩从 ~16 格变成 ~45 格）
+// 迁移老存档时一切都按 +32 平移，见 _applySave 里的 SAVE_DY。
+const SEA_H = 42, ROCK_H = 68, SNOW_H = 94;   // 雪线抬高到 94：山腰露岩、只有山顶戴雪帽，否则整座山是白的
+
+function contAt(wx, wz)  { return sn(wx, wz, 0.0028); }
+function tempAt(wx, wz)  { return sn(wx+211, wz-97, 0.0034); }
+function moistAt(wx, wz) { return sn(wx-733, wz+151, 0.0051); }
 
 function th(wx, wz) {
-  const hills = sn(wx,wz,0.013)*8 + sn(wx,wz,0.032)*4 + sn(wx,wz,0.07)*2 + sn(wx,wz,0.16)*1;
-  const m = sn(wx,wz,0.006);
-  const mountain = Math.max(0, m-0.58)/0.42;   // 少数区域隆起成山脉
-  return clamp((6 + hills + mountain*mountain*24)|0, 4, CH-12);
+  const c = contAt(wx, wz);
+  const hills = sn(wx,wz,0.016)*5.2 + sn(wx,wz,0.045)*2.4 + sn(wx,wz,0.11)*1.1;
+  // 山脉：两道山脊噪声叠出"山脉走向 + 次级支脉"，只在大陆度高的地方抬升
+  const ridge = (1 - Math.abs(sn(wx+91, wz-57, 0.0055)*2 - 1)) * 0.7
+              + (1 - Math.abs(sn(wx-311, wz+171, 0.011)*2 - 1)) * 0.3;
+  const mm = clamp((c-0.50)/0.30, 0, 1);
+  const peak = Math.pow(ridge, 2.4) * Math.pow(mm, 1.1) * 56;
+  const base = 11 + (c-0.45)*20;                           // 大陆度低 → 海盆
+  // 海盆额外下沉：大陆度越低挖得越深，再叠一层低频噪声让海底有沟有脊，
+  // 否则深海就是一块平底锅，从岸上看下去只有一片浅蓝。
+  const basin = clamp((0.46-c)/0.26, 0, 1);
+  const seafloor = sn(wx+37, wz-19, 0.021) * 2 - 1;
+  const deepen = Math.pow(basin, 1.1) * (11 + seafloor*6);
+  // +32：整个地形抬高到新版世界高度，旧存档按同一量平移即可无损搬过来
+  return clamp((base + hills + peak + 32 - deepen)|0, 3, CH-8);
+}
+
+// 生物群系：beach / plains / forest / mountain / snowy
+function biomeAt(wx, wz, h) {
+  if (h <= SEA_H+1) return 'beach';
+  if (h >= ROCK_H) return 'mountain';
+  if (tempAt(wx,wz) < 0.28) return 'snowy';
+  if (moistAt(wx,wz) > 0.50) return 'forest';
+  return 'plains';
+}
+function surfaceBlock(bio, h) {
+  if (bio==='beach') return B.SAND;
+  if (bio==='mountain') return h>=SNOW_H ? B.SNOW : B.STONE;
+  if (bio==='snowy') return B.SNOW;
+  return B.GRASS;
+}
+function subBlock(bio) {
+  return bio==='beach' ? B.SAND : bio==='mountain' ? B.STONE : B.DIRT;
 }
 
 // ===================== 世界 =====================
-const CS=16, CH=64;
+const CS=16, CH=128;  // 世界高 128：地表 ~45、山顶 ~112，地下留给洞穴与矿脉
+// v5.1 的旧存档迁移量：地形/挖掘记录/玩家/火把位置统一 +32（v5.0.3 世界高 96、海面 10）
+const SAVE_DY = 32;
+
+// 光照 → 亮度。天光衰减平缓（阴影里也要能看清地形），
+// 火把衰减更陡（形成明确的一圈光圈，而不是整片微微发亮）。
+const SKY_SHADE = new Float32Array(16), TORCH_SHADE = new Float32Array(16);
+for (let i=0; i<16; i++) {
+  SKY_SHADE[i]   = 0.15 + 0.85*Math.pow(i/15, 0.8);
+  TORCH_SHADE[i] = i<=0 ? 0 : 0.06 + 0.94*Math.pow(i/14, 2.4);
+}
+TORCH_SHADE[0] = 0;
+// 各朝向面的固有亮度（顶面最亮、底面最暗）。火把光走"平坦加法"，
+// 乘上这个系数才有立方体的体积感，不会像贴纸一样平。
+const FACE_BRIGHT = [1.0, 0.66, 0.88, 0.88, 0.78, 0.78];
+
+// 方块材质补丁：把"天光"和"方块光"作为两个顶点属性送进着色器，
+// 按 MC 的 max(天光×昼夜, 方块光) 合成。
+// 只用顶点色相乘做不到这件事——夜里环境光已经被压到 0.12，
+// 火把再怎么提亮也只是"没那么黑"，不会真的把周围照亮。
+function patchChunk(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aSky;\nattribute float aTorch;\n'
+      + 'varying float vSky;\nvarying float vTorch;\n'
+      + sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n  vSky = aSky; vTorch = aTorch;');
+    sh.fragmentShader = 'varying float vSky;\nvarying float vTorch;\n'
+      + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+          'outgoingLight *= clamp( vSky, 0.0, 1.0 );\n'
+        + '\toutgoingLight = max( outgoingLight, diffuseColor.rgb * clamp( vTorch, 0.0, 1.0 ) * vec3( 1.02, 0.95, 0.84 ) );\n'
+        + '\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );');
+  };
+  mat.needsUpdate = true;
+  return mat;
+}
 
 class World {
   constructor(tex) {
@@ -563,7 +922,7 @@ class World {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
-    this.scene.fog = new THREE.Fog(0x87ceeb, 40, 80);
+    this.scene.fog = new THREE.Fog(0x87ceeb, 66, 130);
 
     this.amb = new THREE.AmbientLight(0x8888ff, 0.5); this.scene.add(this.amb);
     this.sun = new THREE.DirectionalLight(0xffeedd, 0.8);
@@ -576,6 +935,9 @@ class World {
     // 玩家改动记录（存档用）：edits 是 "x,y,z"->id 的扁平表，editsByChunk 供生成时快速覆盖
     this.edits = new Map();
     this.editsByChunk = new Map();
+    // 光照用：火把坐标集合（重建网格时做 BFS 光源）+ 每列最高遮挡高度缓存
+    this.torches = new Set();
+    this.tops = new Map();
 
     // 面定义: dir, normal, vertices[x,y,z], uvFn(v=>[u,v])
     // 顶点顺序决定正反面：顶/底两面若绕反会被背面剔除（从上看直接穿透地面 = 透视）
@@ -592,6 +954,39 @@ class World {
 
   ck(cx, cz) { return cx+','+cz; }
 
+  // 每列最高"遮挡天光"的方块 y（-1=整列通透）。挡住天光的只有实体方块：
+  // 水、树叶、火把都不算（树叶挡光会让整片森林变成黑屋子，MC 里树叶也只减 1 级）
+  _topsFor(cx, cz) {
+    const key=this.ck(cx,cz);
+    let t=this.tops.get(key);
+    if (t) return t;
+    const d=this.chunks.get(key);
+    if (!d) return null;
+    t=new Int16Array(CS*CS);
+    for (let lx=0; lx<CS; lx++) for (let lz=0; lz<CS; lz++) {
+      let y=CH-1;
+      for (; y>=0; y--) {
+        const b=d[(y*CS+lz)*CS+lx];
+        if (b!==B.AIR && b!==B.WATER && !isTorch(b) && b!==B.OAK_LEAVES && b!==B.SPRUCE_LEAVES) break;
+      }
+      t[lz*CS+lx]=y;
+    }
+    this.tops.set(key, t);
+    return t;
+  }
+  topAt(wx, wz) {
+    const t=this._topsFor(Math.floor(wx/CS), Math.floor(wz/CS));
+    if (!t) return -1;                       // 邻居还没生成：当作通透，避免边界死黑
+    return t[((wz%CS)+CS)%CS*CS + ((wx%CS)+CS)%CS];
+  }
+  _updateTop(wx, wz) {
+    const t=this.tops.get(this.ck(Math.floor(wx/CS), Math.floor(wz/CS)));
+    if (!t) return;
+    let y=CH-1;
+    for (; y>=0; y--) { const b=this.gb(wx,y,wz); if (b!==B.AIR && b!==B.WATER && !isTorch(b)) break; }
+    t[((wz%CS)+CS)%CS*CS + ((wx%CS)+CS)%CS]=y;
+  }
+
   gb(wx, wy, wz) {
     if (wy<0||wy>=CH) return B.AIR;
     const cx=Math.floor(wx/CS), cz=Math.floor(wz/CS);
@@ -606,14 +1001,27 @@ class World {
     const lx=((wx%CS)+CS)%CS, lz=((wz%CS)+CS)%CS;
     let d = this.chunks.get(this.ck(cx, cz));
     if (!d) { d = new Uint8Array(CS*CH*CS); this.chunks.set(this.ck(cx,cz), d); }
-    d[(wy*CS+lz)*CS+lx] = id;
+    const i = (wy*CS+lz)*CS+lx, prev = d[i];
+    d[i] = id;
+    // 火把登记/注销（光照重建时当光源）
+    if (isTorch(prev) && !isTorch(id)) this.torches.delete(wx+','+wy+','+wz);
+    if (isTorch(id) && !isTorch(prev)) this.torches.add(wx+','+wy+','+wz);
+    this._updateTop(wx, wz);
     // record=false 表示自然生成（树等），不计入玩家改动存档
     if (record!==false) this.setEdit(wx, wy, wz, id);
     this.dirty.add(this.ck(cx,cz));
-    if (lx===0) this.dirty.add(this.ck(cx-1,cz));
-    if (lx===CS-1) this.dirty.add(this.ck(cx+1,cz));
-    if (lz===0) this.dirty.add(this.ck(cx,cz-1));
-    if (lz===CS-1) this.dirty.add(this.ck(cx,cz+1));
+    // 天光按 3×3 列做软化，边界两格内的改动会影响到邻居区块
+    if (lx<=1) this.dirty.add(this.ck(cx-1,cz));
+    if (lx>=CS-2) this.dirty.add(this.ck(cx+1,cz));
+    if (lz<=1) this.dirty.add(this.ck(cx,cz-1));
+    if (lz>=CS-2) this.dirty.add(this.ck(cx,cz+1));
+    // 火把光半径 14，靠近边界的火把要连带刷新邻居
+    if (isTorch(id) || isTorch(prev)) {
+      if (lx<14) this.dirty.add(this.ck(cx-1,cz));
+      if (lx>=CS-14) this.dirty.add(this.ck(cx+1,cz));
+      if (lz<14) this.dirty.add(this.ck(cx,cz-1));
+      if (lz>=CS-14) this.dirty.add(this.ck(cx,cz+1));
+    }
   }
 
   setEdit(wx, wy, wz, id) {
@@ -624,6 +1032,8 @@ class World {
     let arr = this.editsByChunk.get(key);
     if (!arr) { arr=[]; this.editsByChunk.set(key, arr); }
     arr.push([(wy*CS+lz)*CS+lx, id]);
+    // 玩家改动 → 通知外层排一次延迟自动存档（natural=false 的生成不会走到这里）
+    if (this.onEdit) this.onEdit();
   }
 
   // 清空世界（开新档 / 导入存档前）
@@ -632,6 +1042,7 @@ class World {
     this.meshes.clear(); this.chunks.clear(); this.dirty.clear();
     this.pending.length = 0; this.generating.clear(); this.needed.clear();
     this.edits.clear(); this.editsByChunk.clear();
+    this.torches.clear(); this.tops.clear();
   }
 
   // 某列最高实体方块（跳过树叶/水面），找不到返回 -1
@@ -639,7 +1050,7 @@ class World {
     const fx=Math.floor(x), fz=Math.floor(z);
     for (let y=CH-1; y>=0; y--) {
       const b=this.gb(fx, y, fz);
-      if (b!==B.AIR && b!==B.OAK_LEAVES && b!==B.WATER) return y;
+      if (b!==B.AIR && b!==B.OAK_LEAVES && b!==B.SPRUCE_LEAVES && b!==B.WATER) return y;
     }
     return -1;
   }
@@ -648,10 +1059,9 @@ class World {
     const key = this.ck(cx, cz);
     const d = new Uint8Array(CS*CH*CS);
     this.chunks.set(key, d);
-    const grassTops = [];
     for (let lx=0; lx<CS; lx++) for (let lz=0; lz<CS; lz++) {
-      const wx=cx*CS+lx, wz=cz*CS+lz, h=th(wx,wz);
-      // 自下而上逐层连续填充：基岩 → 石头(含矿物) → 3 层表土 → 表层 → 海平面以下灌水
+      const wx=cx*CS+lx, wz=cz*CS+lz, h=th(wx,wz), bio=biomeAt(wx,wz,h);
+      // 自下而上逐层连续填充：基岩 → 石头(含矿物) → 表土 → 表层 → 海平面以下灌水
       for (let wy=0; wy<=Math.max(h, SEA_H); wy++) {
         let b;
         if (wy===0) b=B.BEDROCK;
@@ -660,13 +1070,13 @@ class World {
             b=B.STONE;
             // 矿物按深度分布（h3 加盐偏移去相关，稀有度从深到浅递减）
             const r=h3(wx+9173, wy+7919, wz+104729);
-            if (wy<12 && r<0.003) b=B.DIAMOND_ORE;
-            else if (wy<16 && r<0.007) b=B.GOLD_ORE;
-            else if (wy<28 && r<0.015) b=B.IRON_ORE;
-            else if (wy<44 && r<0.027) b=B.COAL_ORE;
+            if (wy<20 && r<0.003) b=B.DIAMOND_ORE;
+            else if (wy<24 && r<0.007) b=B.GOLD_ORE;
+            else if (wy<44 && r<0.015) b=B.IRON_ORE;
+            else if (wy<64 && r<0.027) b=B.COAL_ORE;
           }
-          else if (wy<h) b=(h<=SEA_H)?B.SAND:B.DIRT;
-          else b=(h<=SEA_H)?B.SAND:(h>=SNOW_H)?B.SNOW:(h>=ROCK_H)?B.STONE:B.GRASS;
+          else if (wy<h) b=subBlock(bio);
+          else b=surfaceBlock(bio,h);
         }
         else if (wy<=SEA_H) b=B.WATER;
         // 洞穴：大空洞 + 细长隧道双噪声，只挖表层以下（地表始终封口），不掏水
@@ -675,26 +1085,81 @@ class World {
         }
         d[(wy*CS+lz)*CS+lx]=b;
       }
-      if (h>SEA_H && d[(h*CS+lz)*CS+lx]===B.GRASS) grassTops.push([lx, lz, wx, h, wz]);
     }
+    // 树先长，玩家改动最后覆盖，保证存档里挖过的树不会再冒出来
+    this._growTrees(d, cx, cz);
     this.dirty.add(key);
-    // 应用存档改动：玩家挖/放的方块覆盖自然生成
     const ce = this.editsByChunk.get(key);
-    if (ce) for (const [i, id] of ce) d[i] = id;
-    // 树：位置与高度都用种子哈希（不用 Math.random），保证同种子必然同世界
-    for (const [lx, lz, wx, h, wz] of grassTops) {
-      if (lx>=2 && lx<CS-2 && lz>=2 && lz<CS-2 && h3(wx, 77, wz)<0.008) this._tree(wx, h+1, wz);
+    if (ce) for (const [i, id] of ce) {
+      d[i] = id;
+      // 存档里的火把要在生成后重新登记，否则读档后火把不发光
+      if (isTorch(id)) {
+        const wy=(i/256)|0, rem=i%256;
+        this.torches.add((cx*CS+rem%16)+','+wy+','+(cz*CS+(rem/16|0)));
+      }
+    }
+    this.tops.delete(key);        // 列高度缓存失效，下次建网格时重算
+  }
+
+  // 树：以 5×5 全局晶格为单位，每格至多一棵、抖动只取 0/1 两档
+  // 树间距必然 ≥4，森林成片但树冠之间留缝隙；同种子位置完全确定
+  _growTrees(d, cx, cz) {
+    const CELL = 5, baseX = cx*CS, baseZ = cz*CS;
+    for (let gx=Math.floor((baseX-3)/CELL); gx<=Math.floor((baseX+CS+3)/CELL); gx++) {
+      for (let gz=Math.floor((baseZ-3)/CELL); gz<=Math.floor((baseZ+CS+3)/CELL); gz++) {
+        const wx = gx*CELL + (h3(gx*31+7, 421, gz*17-3) < 0.5 ? 0 : 1);
+        const wz = gz*CELL + (h3(gx*13-5, 913, gz*29+11) < 0.5 ? 0 : 1);
+        const h = th(wx, wz);
+        if (h <= SEA_H+1 || h >= SNOW_H-4) continue;
+        const bio = biomeAt(wx, wz, h);
+        const surf = surfaceBlock(bio, h);
+        if (surf !== B.GRASS && surf !== B.SNOW) continue;   // 沙滩/裸岩不长树
+        const r = h3(gx*7919+3, 60493, gz*104729-7);
+        let p = 0, type = 'oak';
+        if (bio==='forest') p = 0.50;
+        else if (bio==='snowy') { p = 0.40; type = 'spruce'; }
+        else if (bio==='plains') p = 0.035;
+        if (r >= p) continue;
+        this._placeTree(d, wx, h+1, wz, type, cx, cz);
+      }
     }
   }
 
-  _tree(wx, wy, wz) {
-    const th2 = 4+(h3(wx, 78, wz)*3|0);
-    for (let i=0; i<th2; i++) this.sb(wx, wy+i, wz, B.OAK_LOG, false);
-    const lb = wy+th2-2;
-    for (let dx=-2; dx<=2; dx++) for (let dz=-2; dz<=2; dz++) for (let dy=-1; dy<=2; dy++) {
-      if (Math.abs(dx)+Math.abs(dy)+Math.abs(dz)<=3 && !(dx===0&&dz===0&&dy<0)) {
-        const lx=wx+dx, ly=lb+dy, lz=wz+dz;
-        if (ly>=0 && ly<CH && this.gb(lx,ly,lz)===B.AIR) this.sb(lx,ly,lz, B.OAK_LEAVES, false);
+  // 把一棵树写进指定区块（超出边界的部分由相邻区块自己再算一遍）
+  _placeTree(d, wx, wy, wz, type, cx, cz) {
+    const baseX = cx*CS, baseZ = cz*CS;
+    const put = (x, y, z, id, soft) => {
+      const lx = x-baseX, lz = z-baseZ;
+      if (lx<0 || lx>=CS || lz<0 || lz>=CS || y<1 || y>=CH) return;
+      const i = (y*CS+lz)*CS+lx, cur = d[i];
+      if (soft && cur!==B.AIR && cur!==B.OAK_LEAVES && cur!==B.SPRUCE_LEAVES) return;
+      // 树冠故意留 14% 空洞：整块实心叶子会连成一片绿屋顶，透光后才像森林
+      if (soft && id!==B.OAK_LOG && id!==B.SPRUCE_LOG && h3(x*13+7, y*29+3, z*7-5) < 0.14) return;
+      d[i] = id;
+    };
+    if (type==='spruce') {
+      const ht = 6 + (h3(wx, 78, wz)*3|0);           // 6..8 格高
+      for (let i=0; i<ht; i++) put(wx, wy+i, wz, B.SPRUCE_LOG, false);
+      for (let i=1; i<ht; i++) {
+        const t = i/ht;
+        const r = Math.round((1-t)*2.2) + (i%2===0 ? 1 : 0);
+        const y = wy+i+1;
+        for (let dx=-r; dx<=r; dx++) for (let dz=-r; dz<=r; dz++) {
+          if (Math.abs(dx)+Math.abs(dz) > r+1) continue;
+          if (dx===0 && dz===0) continue;
+          put(wx+dx, y, wz+dz, B.SPRUCE_LEAVES, true);
+        }
+      }
+      put(wx, wy+ht, wz, B.SPRUCE_LEAVES, true);
+      put(wx, wy+ht+1, wz, B.SPRUCE_LEAVES, true);
+    } else {
+      const ht = 4 + (h3(wx, 78, wz)*3|0);           // 4..6 格高
+      for (let i=0; i<ht; i++) put(wx, wy+i, wz, B.OAK_LOG, false);
+      const lb = wy+ht-2;
+      for (let dx=-2; dx<=2; dx++) for (let dz=-2; dz<=2; dz++) for (let dy=-1; dy<=2; dy++) {
+        if (Math.abs(dx)+Math.abs(dy)+Math.abs(dz)<=3 && !(dx===0&&dz===0&&dy<0)) {
+          put(wx+dx, lb+dy, wz+dz, B.OAK_LEAVES, true);
+        }
       }
     }
   }
@@ -708,13 +1173,119 @@ class World {
     const old = this.meshes.get(key);
     if (old) { this.scene.remove(old); this._dispose(old); }
 
+    // ---- 光照：天光（单列竖向遮蔽）+ 火把光（BFS 扩散）----
+    // 只做一次性烘焙，不存盘：光照由方块本身推导，读档后重建网格自然恢复
+    // 天光只看"本列头顶最高遮挡"：露天=15，藏到遮挡下面每深一格减 5 级。
+    // 不做横向扩散，否则洞穴口会把整条隧道点亮；优点是悬崖脚、沟底这类
+    // 头顶依然露天的地方仍然是满亮，不会莫名其妙发黑。
+    const LS = new Uint8Array(CS*CH*CS);     // 天光 0-15
+    const LT = new Uint8Array(CS*CH*CS);     // 火把光 0-15
+    for (let lx=0; lx<CS; lx++) for (let lz=0; lz<CS; lz++) {
+      const top=this.topAt(cx*CS+lx, cz*CS+lz);
+      for (let y=0; y<CH; y++)
+        LS[(y*CS+lz)*CS+lx] = y>top ? 15 : Math.max(0, 15-(top-y+1)*5);
+    }
+    if (this.torches.size) {
+      // 在"区块 + 14 格外扩"的盒子里做 BFS。用扁平字节数组记已访问格、
+      // 扁平整型数组当队列（不建对象、不 push），比 Set 存 "x,y,z" 字符串快一个量级。
+      const bx=cx*CS, bz=cz*CS, RAD=14, PD=CS+2*RAD;
+      const vis = this._bfsVis || (this._bfsVis = new Uint8Array(PD*PD*CH));
+      const Q = this._bfsQ || (this._bfsQ = new Int32Array(20000*4));
+      vis.fill(0);
+      let tail=0;
+      for (const k of this.torches) {
+        const a=k.split(','); const tx=+a[0], ty=+a[1], tz=+a[2];
+        // 只取能照进本区块的火把（半径 14），区块外的靠邻居自己算
+        if (tx<bx-RAD||tx>bx+CS+RAD-1||tz<bz-RAD||tz>bz+CS+RAD-1||ty<0||ty>=CH) continue;
+        const px=tx-(bx-RAD), pz=tz-(bz-RAD), vi=(ty*PD+pz)*PD+px;
+        if (vis[vi]) continue;
+        vis[vi]=15;
+        if (tail+4<=Q.length) { Q[tail]=tx; Q[tail+1]=ty; Q[tail+2]=tz; Q[tail+3]=14; tail+=4; }
+        const lx=tx-bx, lz=tz-bz;
+        if (lx>=0&&lx<CS&&lz>=0&&lz<CS) LT[(ty*CS+lz)*CS+lx]=14;
+      }
+      const DX=[0,0,0,0,-1,1], DY=[1,-1,0,0,0,0], DZ=[0,0,1,-1,0,0];
+      for (let qi=0; qi<tail; qi+=4) {
+        const lv=Q[qi+3];
+        if (lv<=1) continue;
+        const x=Q[qi], y=Q[qi+1], z=Q[qi+2];
+        const nl=lv-1;
+        for (let f=0; f<6; f++) {
+          const nx=x+DX[f], ny=y+DY[f], nz=z+DZ[f];
+          if (ny<0||ny>=CH) continue;
+          const npx=nx-(bx-RAD), npz=nz-(bz-RAD);
+          if (npx<0||npx>=PD||npz<0||npz>=PD) continue;
+          const vi=(ny*PD+npz)*PD+npx;
+          if (vis[vi]>=nl) continue;                 // 已有更强光源，不再往这方向传
+          const lx=nx-bx, lz=nz-bz;
+          const inside = lx>=0&&lx<CS&&lz>=0&&lz<CS;
+          const nb = inside ? d[(ny*CS+lz)*CS+lx] : this.gb(nx,ny,nz);
+          if (nb!==B.AIR && !isT(nb)) continue;      // 光只穿空气和透明方块
+          vis[vi]=nl;
+          if (inside) LT[(ny*CS+lz)*CS+lx]=nl;
+          if (tail+4>Q.length) continue;
+          Q[tail]=nx; Q[tail+1]=ny; Q[tail+2]=nz; Q[tail+3]=nl; tail+=4;
+        }
+      }
+    }
+    // 区块外的邻格没有 LT，只按天光估一个，避免边界出现一圈死黑
+    const skyAt = (x,y,z) => {
+      if (y<0||y>=CH) return 15;
+      const t=this.topAt(x,z);
+      return y>t ? 15 : Math.max(0, 15-(t-y+1)*5);
+    };
+    // 天光亮度：本区块直接查表，区块外按列高估算
+    const skyShade = (nx,ny,nz) => {
+      if (ny<0||ny>=CH) return 1;
+      const s = (nx>=0&&nx<CS&&nz>=0&&nz<CS)
+        ? LS[(ny*CS+nz)*CS+nx]
+        : skyAt(cx*CS+nx, ny, cz*CS+nz);
+      return SKY_SHADE[s];
+    };
+    // 方块光亮度：跨区块暂不传递（只在边界一格上会少一点光，肉眼几乎看不出）
+    const torchShade = (nx,ny,nz) => {
+      if (ny<0||ny>=CH) return 0;
+      if (nx<0||nx>=CS||nz<0||nz>=CS) return 0;
+      return TORCH_SHADE[LT[(ny*CS+nz)*CS+nx]];
+    };
+
     // 按纹理分组收集顶点
-    const grps = {}; // texName -> {pos:[], nrm:[], uv:[], vc:0}
+    const grps = {}; // texName -> {pos:[], nrm:[], uv:[], col:[], vc:0}
 
     for (let lx=0; lx<CS; lx++) for (let ly=0; ly<CH; ly++) for (let lz=0; lz<CS; lz++) {
       const bid = d[(ly*CS+lz)*CS+lx];
       if (bid===0) continue;
       const wx=cx*CS+lx, wz=cz*CS+lz;
+      // 火把不是整格立方体：按 2/16 宽、10/16 高的细柱渲染，UV 只取贴图中间的竖直条带。
+      // 挂墙火把把"底圈"贴住墙面、"顶圈"向外推 4/16，就得到原版那种斜插的样子。
+      if (isTorch(bid)) {
+        const g = grps.torch || (grps.torch = { pos:[], nrm:[], uv:[], sky:[], torch:[], vc:0 });
+        const sk = skyShade(lx, ly, lz), tk = torchShade(lx, ly, lz);
+        const sw=2/16, shh=10/16, hw=1/16;
+        let bx=0.5, bz=0.5, tx=0.5, tz=0.5, y0=0, y1=shh;
+        const nrm2 = TORCH_N[bid];
+        if (nrm2) {
+          // 底圈中心离墙面 1/16，顶圈中心离墙面 5/16（沿墙法线方向量）
+          bx = 0.5 + nrm2[0]*7/16; tx = 0.5 + nrm2[0]*3/16;
+          bz = 0.5 + nrm2[1]*7/16; tz = 0.5 + nrm2[1]*3/16;
+          y0 = 3/16; y1 = 13/16;
+        }
+        for (let f=0; f<6; f++) {
+          const fc=this.faces[f];
+          if (f===1) continue;                 // 底面看不见，省两个三角形
+          for (const v of fc.v) {
+            const top = v[1]===1;
+            const xc = top?tx:bx, zc = top?tz:bz;
+            g.pos.push(lx + (v[0] ? xc+hw : xc-hw), ly + (top?y1:y0), lz + (v[2] ? zc+hw : zc-hw));
+            g.nrm.push(fc.n[0], fc.n[1], fc.n[2]);
+            const u=fc.uv(v);
+            g.uv.push(7/16+u[0]*sw, u[1]*shh);
+            g.sky.push(sk); g.torch.push(tk);
+            g.vc++;
+          }
+        }
+        continue;
+      }
       for (let f=0; f<6; f++) {
         const fc = this.faces[f];
         const nx=lx+fc.d[0], ny=ly+fc.d[1], nz=lz+fc.d[2];
@@ -728,13 +1299,16 @@ class World {
 
         const def = BF[bid];
         const tn = def.all || def[this.fnames[f]] || def.side || 'dirt';
-        if (!grps[tn]) grps[tn] = { pos:[], nrm:[], uv:[], vc:0 };
+        if (!grps[tn]) grps[tn] = { pos:[], nrm:[], uv:[], sky:[], torch:[], vc:0 };
         const g = grps[tn];
+        const sk = skyShade(nx, ny, nz);
+        const tk = torchShade(nx, ny, nz) * FACE_BRIGHT[f];
         for (const v of fc.v) {
           g.pos.push(lx+v[0], ly+v[1], lz+v[2]);
           g.nrm.push(fc.n[0], fc.n[1], fc.n[2]);
           const u = fc.uv(v);
           g.uv.push(u[0], u[1]);
+          g.sky.push(sk); g.torch.push(tk);
           g.vc++;
         }
       }
@@ -744,13 +1318,14 @@ class World {
     if (keys.length===0) return;
 
     // 按纹理顺序合并
-    const allPos=[], allNrm=[], allUv=[], allIdx=[], matKeys=[];
+    const allPos=[], allNrm=[], allUv=[], allSky=[], allTorch=[], allIdx=[], matKeys=[];
     for (const tn of keys) {
       const g = grps[tn];
       const vo = allPos.length/3;
       for (let i=0; i<g.pos.length; i++) allPos.push(g.pos[i]);
       for (let i=0; i<g.nrm.length; i++) allNrm.push(g.nrm[i]);
       for (let i=0; i<g.uv.length; i++) allUv.push(g.uv[i]);
+      for (let i=0; i<g.sky.length; i++) { allSky.push(g.sky[i]); allTorch.push(g.torch[i]); }
       for (let i=0; i<g.vc; i+=4) {
         allIdx.push(vo+i, vo+i+1, vo+i+2, vo+i, vo+i+2, vo+i+3);
       }
@@ -761,11 +1336,17 @@ class World {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(allNrm, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(allUv, 2));
+    geo.setAttribute('aSky', new THREE.Float32BufferAttribute(allSky, 1));
+    geo.setAttribute('aTorch', new THREE.Float32BufferAttribute(allTorch, 1));
     geo.setIndex(allIdx);
 
-    const mats = matKeys.map(n => n==='water'
-      ? new THREE.MeshLambertMaterial({ map:this.tex[n], transparent:true, opacity:0.65, side:THREE.DoubleSide, depthWrite:false })
-      : new THREE.MeshLambertMaterial({ map:this.tex[n] }));
+    const mats = matKeys.map(n => {
+      if (n==='water') return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n],
+        transparent:true, opacity:0.65, side:THREE.DoubleSide, depthWrite:false }));
+      if (n==='torch') return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n],
+        transparent:true, alphaTest:0.5, side:THREE.DoubleSide }));
+      return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n] }));
+    });
     let idxOff = 0;
     for (let i=0; i<matKeys.length; i++) {
       const g = grps[matKeys[i]];
@@ -791,6 +1372,7 @@ class World {
     if (old) { this.scene.remove(old); this._dispose(old); }
     this.meshes.delete(key);
     this.chunks.delete(key);
+    this.tops.delete(key);
     this.dirty.delete(key);
     this.generating.delete(key);   // 卸载时清标记，保证将来再次进入视野能重新生成
   }
@@ -849,26 +1431,31 @@ class Player {
     this.yaw=0; this.pitch=0; this.ground=false;
     this.spd=5; this.jmp=8; this.grv=-25; this.w=0.6; this.h=1.8; this.eh=1.6;
     this.sneak=false; this.sprint=false; this._fov=75;
+    this.canSprint=true;         // 饥饿 ≤6 时禁止疾跑（MC 规则，由 Game 每帧更新）
     this.mode='survival';        // survival | creative
     this.flying=false;           // 创造飞行
     this.health=20; this.maxHealth=20;
     this._fallStart=25;          // 摔落起点（用于计算摔伤）
     this._lastHurt=-99;          // 上次受伤时刻（回血用）
     this.kbx=0; this.kbz=0;      // 击退冲量（独立于输入速度，按帧衰减）
+    this._moved=0;               // 本帧水平位移（饥饿消耗用）
+    this._jumped=false;          // 本帧是否起跳
   }
   reset(mode, x, y, z) {
     this.mode=mode; this.flying=false; this.health=this.maxHealth;
     this.pos.set(x, y, z); this.vel.set(0,0,0); this.kbx=0; this.kbz=0;
     this._fallStart=y; this._lastHurt=-99; this.yaw=0; this.pitch=0;
+    this._moved=0; this._jumped=false; this.canSprint=true;
   }
   // 护甲总点数
   armorPts() {
     const g = this.gear || {};
     return ARMOR_PTS[g.helmet||0]+ARMOR_PTS[g.chest||0]+ARMOR_PTS[g.legs||0]+ARMOR_PTS[g.boots||0];
   }
-  hurt(n, now) {
+  hurt(n, now, raw) {
     if (this.mode!=='survival' || n<=0) return false;
-    n = Math.max(1, Math.round(n*(1-this.armorPts()*0.04)));
+    // raw=true 表示无视护甲（饥饿伤害）
+    if (!raw) n = Math.max(1, Math.round(n*(1-this.armorPts()*0.04)));
     this.health = Math.max(0, this.health-n);
     this._lastHurt = now;
     if (this.onHurt) this.onHurt();   // 统一入口：受伤红闪 / 死亡重生都挂这里
@@ -893,6 +1480,8 @@ class Player {
   }
   tick(dt, w, keys, joy, now) {
     const water = this.inWater(w);
+    const _px=this.pos.x, _pz=this.pos.z;
+    this._jumped=false;
     const f=new THREE.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
     const r=new THREE.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw));
     const m=new THREE.Vector3();
@@ -902,7 +1491,7 @@ class Player {
     if (m.lengthSq()>1) m.normalize();
     // 潜行：Shift（键鼠）/ 潜行按钮（触屏）；疾跑：双击 W（keys.__sprint）/ 摇杆拉满（joy.f≥0.95）
     this.sneak = !!(keys['ShiftLeft']||keys['ShiftRight']||keys['Shift']||(joy&&joy.sneak));
-    this.sprint = !this.sneak && !this.flying && !!(keys.__sprint||(joy&&joy.f>=0.95));
+    this.sprint = !this.sneak && !this.flying && this.canSprint!==false && !!(keys.__sprint||(joy&&joy.f>=0.95));
     let mul = this.spd*(this.sneak?0.4:1)*(this.sprint?1.6:1);
     if (this.flying) mul = this.spd*1.9;
     else if (water) mul *= 0.55;
@@ -922,7 +1511,7 @@ class Player {
       if (jump) this.vel.y = 4;                     // 上浮
       this._fallStart = this.pos.y;                 // 水中不累积摔落
     } else {
-      if (jump && this.ground) { this.vel.y=this.jmp; this.ground=false; }
+      if (jump && this.ground) { this.vel.y=this.jmp; this.ground=false; this._jumped=true; }
       this.vel.y+=this.grv*dt; if (this.vel.y<-30) this.vel.y=-30;
     }
     this.vel.x=0; this.vel.z=0;
@@ -954,6 +1543,7 @@ class Player {
       this.pos.y = sy>=0 ? sy+1.5 : 40;   // 区块还没生成就先放高空，等它生成后自然落地
       this.vel.set(0,0,0); this._fallStart=this.pos.y;
     }
+    this._moved=Math.hypot(this.pos.x-_px, this.pos.z-_pz);
     const fov = this.sprint ? 82 : 75;
     if (fov !== this._fov) { this._fov=fov; this.cam.fov=fov; this.cam.updateProjectionMatrix(); }
     this.cam.position.copy(this.eye());
@@ -1051,9 +1641,9 @@ function rayAABB(ox,oy,oz, dx,dy,dz, min, max, tmax) {
 // ===================== 生物 =====================
 // hw=半宽 h=高 spd=移速 hp=生命 drops=[资源,最小,最大] hostile=主动攻击
 const MOB_TYPES = {
-  chicken: { hw:0.25, h:0.75, spd:1.8, hp:4,  drops:null, name:'鸡' },
-  sheep:   { hw:0.4,  h:1.25, spd:1.4, hp:8,  drops:['wool',1,2], name:'羊' },
-  cow:     { hw:0.45, h:1.35, spd:1.3, hp:10, drops:['leather',1,2], name:'牛' },
+  chicken: { hw:0.25, h:0.75, spd:1.8, hp:4,  drops:[['chicken_raw',1,1]], name:'鸡' },
+  sheep:   { hw:0.4,  h:1.25, spd:1.4, hp:8,  drops:[['wool',1,2]], name:'羊' },
+  cow:     { hw:0.45, h:1.35, spd:1.3, hp:10, drops:[['leather',1,2],['beef_raw',1,2]], name:'牛' },
   zombie:  { hw:0.3,  h:1.9,  spd:2.1, hp:20, drops:null, name:'僵尸', hostile:true, dmg:3 },
 };
 
@@ -1159,7 +1749,8 @@ class Mob {
         this.atkCd -= dt;
         if (dist<1.4 && Math.abs(p.pos.y-this.pos.y)<2 && this.atkCd<=0) {
           this.atkCd=1.2;
-          if (p.hurt(cfg.dmg, g.now)) {
+          const dmgMul=g.diffCfg().mobDmg;   // 简单 0.7 / 普通 1 / 困难 1.5 / 和平 0
+          if (dmgMul>0 && p.hurt(cfg.dmg*dmgMul, g.now)) {
             p.kbx += dx/Math.max(dist,0.1)*4; p.kbz += dz/Math.max(dist,0.1)*4;
           }
         }
@@ -1210,6 +1801,8 @@ class Game {
 
     dc.textContent = '创建世界...';
     try { this.w=new World(tex); } catch(e) { dc.textContent='世界创建失败: '+e.message; throw e; }
+    // 任何方块改动都排一次延迟自动存档（挖掘/放置/合成台都会走 setEdit）
+    this.w.onEdit = () => this._scheduleSave();
 
     dc.textContent = '创建玩家...';
     this.p=new Player(this.cam);
@@ -1223,106 +1816,560 @@ class Game {
     this.settingsPanel=document.getElementById('settingsPanel');
     this.debugEl=document.getElementById('debug');
     this.hotbarEl=document.getElementById('hotbar');
+    this.vitalsEl=document.getElementById('vitals');
     this.heartsEl=document.getElementById('hearts');
+    this.hungerEl=document.getElementById('hunger');
+    this.eatWrapEl=document.getElementById('eatBarWrap');
+    this.eatBarEl=document.getElementById('eatBar');
+    this.diffSelEl=document.getElementById('diffSel');
+    this.keepInvEl=document.getElementById('keepInv');
     this.armorEl=document.getElementById('armorLine');
     this.clockEl=document.getElementById('clock');
     this.mineWrap=document.getElementById('mineBarWrap');
     this.mineBar=document.getElementById('mineBar');
     this.toastEl=document.getElementById('toast');
     this.flashEl=document.getElementById('hurtFlash');
-    this.craftPanel=document.getElementById('craftPanel');
+    this.invPanel=document.getElementById('invPanel');
+    this.invMainEl=document.getElementById('invMain');
+    this.invHotEl=document.getElementById('invHot');
+    this.craftGridEl=document.getElementById('craftGrid');
+    this.craftOutEl=document.getElementById('craftOut');
+    this.bookPane=document.getElementById('bookPane');
+    this.creativePane=document.getElementById('creativePane');
+    this.creativeGridEl=document.getElementById('creativeGrid');
+    this.cursorEl=document.getElementById('cursorItem');
     this.menuBtn=document.getElementById('menuBtn');
 
-    this.gameActive=false;      // 是否有进行中的存档（决定"继续游戏"/合成可用）
-    this.craftOpen=false;
+    this.gameActive=false;      // 是否有进行中的存档（决定"继续游戏"/背包可用）
+    this.seedText='';           // 玩家输入的原始种子（空 = 随机数字种子）
+    this._saveTimer=null;       // 自动存档 debounce 计时器
+    this._saveFailed=false;     // 本地存储不可用/写满时置位，退出前会拦截提示
+    this._saveFailMsg='';
+    this._quotaWarned=false;
+    this.invOpen=false;         // 背包/合成台面板是否打开
     this.selSlot=0; this.keys={}; this.joy={f:0,s:0,sneak:false}; this.playing=false;
-    this.res={};                // 资源计数（生存）
+    this.inv=new Array(36).fill(null);    // 0-8 快捷栏，9-35 背包
+    this.craft=new Array(16).fill(null);  // 4×4 合成格
+    this.cursorItem=null;                 // 鼠标上"拿着"的一堆物品
     this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
     this.time=DAY_LEN*0.25; this.day=1; this.weather='clear';
     this._stormT=120+Math.random()*240;   // 距下次雷暴秒数
-    this._regenT=0; this.mobsT=0; this._lastSpace=0;
+    // 难度 / 规则 / 饥饿
+    this.difficulty='normal';             // 当前世界难度
+    this.keepInventory=false;             // 死亡不掉落
+    this.food=20; this.sat=5; this._exh=0;    // 饥饿值 / 饱和度 / 未结算消耗
+    try {
+      const md=localStorage.getItem('mcweb.menuDiff');
+      this.menuDifficulty = DIFFS[md] ? md : 'normal';   // 新世界默认难度（跨会话记住）
+    } catch(e) { this.menuDifficulty='normal'; }
+    this._regenT=0; this._starveT=0; this._starveWarned=false; this._foodWarned=false;
+    this._eatT=0; this._eatId=null; this._eatSlot=-1;
+    this._hungerKey='';
+    this.mobsT=0; this._lastSpace=0;
     this.mining=false; this.mineProg=0; this.mineKey=''; this._castR=null;
-    this.placeables=PLACE_CREATIVE;
     this._spawnX=8.5; this._spawnZ=8.5;
     this.lastT=performance.now(); this.frames=0; this.fpsT=0; this.fps=0; this.now=0;
 
     if (IS_TOUCH) { document.body.classList.add('touch'); this.w.viewDist=3; }
+    else this.w.viewDist=5;   // 桌面端多看两圈区块，山脉才有体量感
 
     dc.textContent = '构建界面...';
-    try { this._buildHotbar(); this._updateMenu(); this._hud(); } catch(e) { console.error('界面失败:',e); }
+    try { genItemIcons(); this._buildHotbar(); this._initInvDom(); this._updateMenu(); this._hud(); } catch(e) { console.error('界面失败:',e); }
 
     dc.textContent = '绑定控制...';
     this._bind();
+    this._bindAutoSave();
 
     dc.textContent = '启动循环...';
     this._loop();
     window.__MC_DEBUG__ = this;   // 调试/自动化测试句柄
   }
 
+  // ===================== 背包 / 4×4 合成台 =====================
   _buildHotbar() {
     this.hotbarEl.innerHTML='';
-    this._slotRes=[];
-    const list=this.placeables;
-    for (let i=0; i<list.length; i++) {
-      var s=document.createElement('div');
-      s.className='slot'+(i===this.selSlot?' active':'');
-      var h=document.createElement('span'); h.className='key-hint'; h.textContent=i+1; s.appendChild(h);
-      const id=list[i];
-      var def=BF[id], tn=def.all||def.top||def.side;
-      var cv=document.createElement('canvas'); cv.width=16; cv.height=16;
-      cv.style.cssText='width:32px;height:32px;image-rendering:pixelated;';
-      try {
-        var t=this.w.tex[tn];
-        if (t) cv.getContext('2d').drawImage(t.image,0,0,16,16);
-      } catch(e) { /* 热栏图标略过 */ }
-      s.appendChild(cv);
-      var cnt=document.createElement('span'); cnt.className='cnt'; s.appendChild(cnt);
-      var rk=null;
-      for (const k in RES_BLOCK) if (RES_BLOCK[k]===id) rk=k;
-      this._slotRes.push(rk);
+    for (let i=0; i<9; i++) {
+      const s=document.createElement('div');
+      s.className='slot';
+      const h=document.createElement('span'); h.className='key-hint'; h.textContent=i+1; s.appendChild(h);
+      const cv=document.createElement('canvas'); cv.width=16; cv.height=16; s.appendChild(cv);
+      const c=document.createElement('span'); c.className='cnt'; s.appendChild(c);
       s.addEventListener('click',()=>this._pick(i));
       this.hotbarEl.appendChild(s);
+    }
+    this._hotbarRender();
+  }
+
+  _hotbarRender() {
+    if (!this.inv) return;
+    const slots=this.hotbarEl.querySelectorAll('.slot');
+    for (let i=0;i<slots.length;i++) {
+      const s=slots[i], st=this.inv[i];
+      this._paint(s.querySelector('canvas'), st?st.id:null);
+      s.querySelector('.cnt').textContent = st && st.n>1 ? st.n : '';
+      s.classList.toggle('empty', !st);
+      s.classList.toggle('active', i===this.selSlot);
     }
   }
 
   _pick(i) {
-    if (i<0||i>=this.placeables.length) return;
+    if (i<0 || i>8) return;
     this.selSlot=i;
-    this.hotbarEl.querySelectorAll('.slot').forEach((s,j)=>s.classList.toggle('active',j===i));
+    this._hotbarRender();
+    if (this.invOpen) this._renderInvSlots();
   }
+
+  // 把物品画进 16×16 的画布：方块用贴图，资源用程序图标
+  _paint(cv, id) {
+    if (!cv) return;
+    const ctx=cv.getContext('2d');
+    ctx.clearRect(0,0,16,16);
+    if (!id) return;
+    const it=ITEMS[id]; if (!it) return;
+    let tn=it.tex;
+    if (!tn && it.block!=null) { const def=BF[it.block]; tn=def && (def.all||def.top||def.side); }
+    if (tn && this.w.tex[tn]) { ctx.drawImage(this.w.tex[tn].image,0,0,16,16); return; }
+    if (it.icon && ICON[it.icon]) ctx.drawImage(ICON[it.icon],0,0,16,16);
+  }
+  _paintGear(cv, kind, tier) {
+    const ctx=cv.getContext('2d'); ctx.clearRect(0,0,16,16);
+    const col=['#8a8a8a','#a06a3c','#c9ccd6','#e0c14a','#5fe0e0'][tier] || '#ccc';
+    ctx.fillStyle=col; ctx.fillRect(4,1,8,14);
+    ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(4,1,8,3);
+    ctx.fillStyle='#0d1014'; ctx.font='bold 9px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    const g={sword:'剑',axe:'斧',pick:'镐',shovel:'铲',hoe:'锄',helmet:'盔',chest:'甲',legs:'腿',boots:'靴'}[kind]||'?';
+    ctx.fillText(g,8,9);
+  }
+
+  _initInvDom() {
+    const mk=(host, area, n, hot) => {
+      host.innerHTML='';
+      for (let i=0;i<n;i++) {
+        const s=document.createElement('div');
+        s.className='slot2'+(hot?' hot':'');
+        s.dataset.area=area; s.dataset.i=i;
+        const cv=document.createElement('canvas'); cv.width=16; cv.height=16; s.appendChild(cv);
+        if (hot) { const k=document.createElement('span'); k.className='k'; k.textContent=i+1; s.appendChild(k); }
+        const c=document.createElement('span'); c.className='cnt'; s.appendChild(c);
+        host.appendChild(s);
+      }
+    };
+    mk(this.invHotEl,'hot',9,true);
+    mk(this.invMainEl,'main',27,false);
+    mk(this.craftGridEl,'craft',16,false);
+    this.craftOutEl.innerHTML='';
+    const ov=document.createElement('canvas'); ov.width=16; ov.height=16;
+    this.craftOutEl.appendChild(ov);
+    const oc=document.createElement('span'); oc.className='cnt'; this.craftOutEl.appendChild(oc);
+
+    this._renderInvSlots(); this._hotbarRender(); this._renderCursor();
+  }
+
+  _renderCursor() {
+    if (!this.cursorEl) return;
+    if (!this.cursorItem || !this.invOpen) { this.cursorEl.style.display='none'; return; }
+    this.cursorEl.style.display='block';
+    let cv=this.cursorEl.querySelector('canvas');
+    if (!cv) { cv=document.createElement('canvas'); cv.width=16; cv.height=16; this.cursorEl.appendChild(cv); }
+    this._paint(cv, this.cursorItem.id);
+    let ct=this.cursorEl.querySelector('.cnt');
+    if (!ct) { ct=document.createElement('span'); ct.className='cnt'; this.cursorEl.appendChild(ct); }
+    ct.textContent = this.cursorItem.n>1 ? this.cursorItem.n : '';
+  }
+
+  _renderInvSlots() {
+    if (!this.invMainEl) return;
+    const put=(el, st) => {
+      if (!el) return;
+      this._paint(el.querySelector('canvas'), st?st.id:null);
+      el.querySelector('.cnt').textContent = st && st.n>1 ? st.n : '';
+    };
+    const hot=this.invHotEl.children, main=this.invMainEl.children, cg=this.craftGridEl.children;
+    for (let i=0;i<9;i++) put(hot[i], this.inv[i]);
+    for (let i=0;i<27;i++) put(main[i], this.inv[9+i]);
+    for (let i=0;i<16;i++) put(cg[i], this.craft[i]);
+    // 产出格
+    const r=this._matchRecipe();
+    const ocv=this.craftOutEl.querySelector('canvas'), ocnt=this.craftOutEl.querySelector('.cnt');
+    if (!r) { this._paint(ocv,null); ocnt.textContent=''; this.craftOutEl.title=''; }
+    else if (r.gear) {
+      this._paintGear(ocv, r.gear, r.tier);
+      ocnt.textContent='';
+      this.craftOutEl.title=recipeName(r)+'（点击锻造）';
+    } else {
+      this._paint(ocv, r.out.id);
+      ocnt.textContent = r.out.n>1 ? r.out.n : '';
+      this.craftOutEl.title=recipeName(r)+'（点击取一份 · Shift/长按全部合成）';
+    }
+  }
+
+  // 合成格里的原料按"数量"无序匹配配方
+  // 无序配方匹配。材料可以"多放"：格子里某种材料 ≥ 需求量就行（同一格堆 64 个木板也能反复出木棍），
+  // 但格子里不能出现配方用不到的材料种类——否则 2 木板 + 1 木棍 会同时命中"木板→木棍"。
+  // 多个配方同时满足时，材料种类多的优先（更具体），再比谁消耗的总量少。
+  _matchRecipe() {
+    const have={}; let total=0, slots=[];
+    for (const s of this.craft) if (s) { have[s.id]=(have[s.id]||0)+s.n; total+=s.n; slots.push(s.n); }
+    if (!total) return null;
+    const ids=Object.keys(have);
+    // 装备：材料必须"一格一个"分开摆（相当于原版摆图案）。
+    // 这样 8 个木板堆成一格不会被当成木胸甲，批量木棍才不会被抢；只有每格 1 个时才认装备。
+    if (slots.every(n=>n===1)) {
+      for (const r of RECIPES) {
+        if (!r.gear) continue;
+        if (this.gear[r.gear]>=r.tier) continue;
+        const ks=Object.keys(r.need);
+        let sum=0; for (const k of ks) sum+=r.need[k];
+        if (sum!==total || ks.length!==ids.length) continue;
+        let ok=true;
+        for (const k of ks) if (have[k]!==r.need[k]) { ok=false; break; }
+        if (ok) return r;
+      }
+    }
+    // 普通配方：材料可以"多放"，格子里某种材料 ≥ 需求量就行（一格堆 64 个木板也能反复出木棍）。
+    // 格子里多余的材料只是不参与、不会被消耗（和原版 3×3 网格里多摆几个一样）。
+    // 多个配方同时满足时，材料种类多的优先（更具体），再比谁消耗的总量少。
+    let best=null, bestKinds=-1, bestCost=Infinity;
+    for (const r of RECIPES) {
+      if (r.gear) continue;
+      const ks=Object.keys(r.need);
+      let ok=true;
+      for (const k of ks) if ((have[k]||0) < r.need[k]) { ok=false; break; }
+      if (!ok) continue;
+      let cost=0; for (const k of ks) cost+=r.need[k];
+      if (ks.length>bestKinds || (ks.length===bestKinds && cost<bestCost)) {
+        best=r; bestKinds=ks.length; bestCost=cost;
+      }
+    }
+    return best;
+  }
+
+  // 背包还能再塞多少个 id（空格按满堆算）。批量合成前先问一句，放不下就别消耗材料。
+  _roomFor(id) {
+    let room=0;
+    for (const s of this.inv) {
+      if (!s) room+=STACK_MAX;
+      else if (s.id===id) room+=Math.max(0, STACK_MAX-s.n);
+    }
+    return room;
+  }
+
+  _addItem(id, n, silent) {
+    let left=n;
+    for (let i=0;i<36 && left>0;i++) { const s=this.inv[i]; if (s && s.id===id && s.n<STACK_MAX) { const a=Math.min(STACK_MAX-s.n,left); s.n+=a; left-=a; } }
+    for (let i=0;i<36 && left>0;i++) if (!this.inv[i]) { const a=Math.min(STACK_MAX,left); this.inv[i]={id,n:a}; left-=a; }
+    if (!silent) this._hotbarRender();
+    return left;
+  }
+
+  _onSlotClick(area, i, e) {
+    if (!this.gameActive || !this.invOpen) return;
+    // 触屏没有鼠标位置，用点击点摆光标，手上有物品时才看得见
+    if (e.clientX != null) { this.cursorEl.style.left=e.clientX+'px'; this.cursorEl.style.top=e.clientY+'px'; }
+    if (area==='out') { this._takeOutput(!!e.shiftKey); return; }
+    const arr = area==='craft' ? this.craft : this.inv;
+    const idx = area==='main' ? 9+i : i;
+    const st = arr[idx];
+    let cur = this.cursorItem;
+    const right = e.button===2;
+    if (e.shiftKey) { this._quickMove(area, idx); this._afterInvChange(); return; }
+    if (!cur) {
+      if (!st) return;
+      if (right) {
+        const half=Math.ceil(st.n/2);
+        this.cursorItem={id:st.id,n:half};
+        st.n-=half; if (st.n<=0) arr[idx]=null;
+      } else { this.cursorItem=st; arr[idx]=null; }
+    } else if (!st) {
+      if (right) { arr[idx]={id:cur.id,n:1}; cur.n--; if (cur.n<=0) this.cursorItem=null; }
+      else { arr[idx]=cur; this.cursorItem=null; }
+    } else if (st.id===cur.id) {
+      if (right) { if (st.n<STACK_MAX) { st.n++; cur.n--; if (cur.n<=0) this.cursorItem=null; } }
+      else {
+        const a=Math.min(STACK_MAX-st.n, cur.n);
+        st.n+=a; cur.n-=a;
+        if (cur.n<=0) this.cursorItem=null;
+      }
+    } else {
+      if (right) return;      // 右键不同物品不做交换，避免手滑
+      arr[idx]=cur; this.cursorItem=st;
+    }
+    this._afterInvChange();
+  }
+
+  // Shift+点击：合成格→背包；快捷栏↔背包
+  _quickMove(area, idx) {
+    if (area==='craft') {
+      const st=this.craft[idx]; if (!st) return;
+      const left=this._addItem(st.id, st.n);
+      this.craft[idx] = left>0 ? {id:st.id,n:left} : null;
+      return;
+    }
+    const st=this.inv[idx]; if (!st) return;
+    const from = idx<9 ? 9 : 0, to = idx<9 ? 36 : 9;
+    for (let i=from;i<to && st.n>0;i++) {
+      const t=this.inv[i];
+      if (t && t.id===st.id && t.n<STACK_MAX) { const a=Math.min(STACK_MAX-t.n, st.n); t.n+=a; st.n-=a; }
+    }
+    for (let i=from;i<to && st.n>0;i++) if (!this.inv[i]) { this.inv[i]={id:st.id,n:st.n}; st.n=0; }
+    if (st.n<=0) this.inv[idx]=null;
+  }
+
+  _consumeCraft(r) {
+    const need=Object.assign({}, r.need);
+    for (let i=0;i<this.craft.length;i++) {
+      const s=this.craft[i];
+      if (!s || !need[s.id]) continue;
+      const take=Math.min(s.n, need[s.id]);
+      s.n-=take; need[s.id]-=take;
+      if (s.n<=0) this.craft[i]=null;
+    }
+  }
+
+  // 取出合成产出。
+  //   单击：取一份放到光标上（光标已有同物品则叠加）——按住/连点就能一份一份地出，和原版一样。
+  //   Shift / 手机长按：一路合到材料用完，产物直接进背包；背包塞不下就停在原地，不白吞材料。
+  _takeOutput(shift) {
+    const r0=this._matchRecipe();
+    if (!r0) return false;
+    if (r0.gear) {
+      if (this.cursorItem) { this._toast('手上有东西：先清空光标再锻造'); return false; }
+      this._consumeCraft(r0);
+      this.gear[r0.gear]=r0.tier; this.p.gear=this.gear;
+      this._afterInvChange();
+      this._toast('已装备 '+TIER_N[r0.tier]+GEAR_N[r0.gear]);
+      return true;
+    }
+    // 批量时锁死"当前这个配方"：材料放多了也只合这一种，材料不够就停，
+    // 不会因为剩下别的材料就擅自换配方（原版图案固定，同理）。
+    const ks=Object.keys(r0.need);
+    const enough=() => ks.every(k => {
+      let have=0;
+      for (const s of this.craft) if (s && s.id===k) have+=s.n;
+      return have>=r0.need[k];
+    });
+    let made=0, outN=0;
+    const LIM = shift ? 9999 : 1;      // 上限只是防死循环，真正的天花板是材料量
+    while (made < LIM && enough()) {
+      if (shift) {
+        if (this._roomFor(r0.out.id) < r0.out.n) { this._toast('背包放不下了，先腾出空间'); break; }
+        this._consumeCraft(r0);
+        this._addItem(r0.out.id, r0.out.n, true);
+      } else {
+        // 单次：产物落在光标上，光标满 / 是别的东西就停（别把产出吞了）
+        if (this.cursorItem && (this.cursorItem.id!==r0.out.id || this.cursorItem.n+r0.out.n>STACK_MAX)) {
+          this._toast('光标上的东西满了，放回去再取'); break;
+        }
+        this._consumeCraft(r0);
+        if (this.cursorItem) this.cursorItem.n+=r0.out.n;
+        else this.cursorItem={id:r0.out.id, n:r0.out.n};
+      }
+      outN+=r0.out.n;
+      made++;
+    }
+    if (made) {
+      this._afterInvChange();
+      this._toast(made>1 ? ('合成 '+ITEMS[r0.out.id].cn+' ×'+outN+'（'+made+' 次）') : ('合成 '+recipeName(r0)));
+    }
+    return made>0;
+  }
+
+  _returnCraftItems() {
+    for (let i=0;i<this.craft.length;i++) {
+      const st=this.craft[i]; if (!st) continue;
+      const left=this._addItem(st.id, st.n);
+      this.craft[i] = left>0 ? {id:st.id,n:left} : null;
+    }
+  }
+
+  _afterInvChange() {
+    this._renderInvSlots();
+    this._hotbarRender();
+    this._renderCursor();
+    this._renderGear();
+    this._renderBook();
+    this._scheduleSave();
+  }
+
+  _renderGear() {
+    const g=document.getElementById('gearLine'); if (!g) return;
+    const gs=[];
+    for (const k in this.gear) if (this.gear[k]>0) gs.push(TIER_N[this.gear[k]]+GEAR_N[k]);
+    g.textContent = gs.length ? '已装备：'+gs.join('、')+'（锻造后自动穿上）' : '未装备套装（合成后自动穿上）';
+  }
+
+  _toggleInv(force) {
+    if (!this.gameActive) return;
+    if (this._eatT>0) this._stopEat();   // 打开背包会打断进食
+
+    this.invOpen = force!=null ? force : !this.invOpen;
+    this.invPanel.style.display = this.invOpen ? 'block' : 'none';
+    if (this.invOpen) {
+      // 背包是"游戏内"状态：先按住"继续游戏"菜单，别让它在面板背后闪一下
+      this.blocker.style.display='none';
+      this._syncCreative();
+      this._afterInvChange();
+    } else {
+      this._returnCraftItems();
+      if (this.cursorItem) {
+        const left=this._addItem(this.cursorItem.id, this.cursorItem.n);
+        this.cursorItem = left>0 ? {id:this.cursorItem.id,n:left} : null;
+        if (left>0) this._toast('背包已满，有物品没放下');
+      }
+      this.bookPane.style.display='none';
+      this._renderCursor(); this._hotbarRender();
+    }
+  }
+
+  // 关闭背包后直接回游戏：背包是"暂时松开鼠标"的状态，不是退出，
+  // 所以关面板时顺手把指针重新锁上（失败才落到"继续游戏"菜单）。
+  _closeInvResume() {
+    if (!this.gameActive) return;
+    if (this.invOpen) this._toggleInv(false);
+    if (IS_TOUCH) return;
+    if (document.pointerLockElement) return;
+    this.blocker.style.display='none';
+    this._requestLock();
+  }
+
+  _syncCreative() {
+    const show = this.mode==='creative';
+    this.creativePane.style.display = show ? 'block' : 'none';
+    if (!show || this.creativeGridEl.childElementCount) return;
+    for (const id of ITEM_IDS) {
+      const s=document.createElement('div');
+      s.className='slot2'; s.title=ITEMS[id].cn;
+      const cv=document.createElement('canvas'); cv.width=16; cv.height=16; s.appendChild(cv);
+      this._paint(cv, id);
+      s.addEventListener('click', ()=>{ this.cursorItem={id, n:STACK_MAX}; this._renderCursor(); });
+      this.creativeGridEl.appendChild(s);
+    }
+  }
+
+  _toggleBook(force) {
+    const show = force!=null ? force : this.bookPane.style.display==='none';
+    this.bookPane.style.display = show ? 'block' : 'none';
+    if (show) this._renderBook();
+  }
+
+  _renderBook() {
+    if (!this.bookPane || this.bookPane.style.display==='none') return;
+    // 材料算上已经摆在合成格里的（否则点完自动填充，那一行立刻变灰说"还缺"）
+    const counts={};
+    for (const s of this.inv) if (s) counts[s.id]=(counts[s.id]||0)+s.n;
+    for (const s of this.craft) if (s) counts[s.id]=(counts[s.id]||0)+s.n;
+    const catNames=['基础','工具','装备'];
+    let html='';
+    for (const cat of catNames) {
+      const list=RECIPES.filter(r=>r.cat===cat);
+      if (!list.length) continue;
+      html += '<div class="book-cat">'+cat+'</div>';
+      for (const r of list) {
+        const idx=RECIPES.indexOf(r);
+        const needTxt=Object.keys(r.need).map(k=>ITEMS[k].cn+'×'+r.need[k]).join(' + ');
+        const owned = r.gear && (this.gear[r.gear]||0)>=r.tier;
+        const ready = !owned && Object.keys(r.need).every(k=>(counts[k]||0)>=r.need[k]);
+        html += '<div class="book-row'+(ready?' ready':'')+'" data-r="'+idx+'">'
+             +  '<canvas width="16" height="16"></canvas>'
+             +  '<span>'+recipeName(r)+(owned?'（已装备）':'')+'</span>'
+             +  '<span class="bneed">'+(ready?'可合成 · ':'')+needTxt+'</span>'
+             +  '</div>';
+      }
+    }
+    this.bookPane.innerHTML=html;
+    const rows=this.bookPane.querySelectorAll('.book-row');
+    rows.forEach(row=>{
+      const r=RECIPES[+row.dataset.r];
+      const cv=row.querySelector('canvas');
+      if (r.gear) this._paintGear(cv, r.gear, r.tier);
+      else this._paint(cv, r.out.id);
+    });
+  }
+
+  // 点配方书：把材料从背包搬进 4×4 合成格
+  _fillRecipe(r) {
+    if (r.gear && (this.gear[r.gear]||0)>=r.tier) { this._toast('已经装备了同级或更好的'+GEAR_N[r.gear]); return; }
+    this._returnCraftItems();
+    if (this.cursorItem) {
+      const left=this._addItem(this.cursorItem.id, this.cursorItem.n);
+      this.cursorItem = left>0 ? {id:this.cursorItem.id,n:left} : null;
+      if (left>0) { this._toast('背包已满，先腾出空间'); this._afterInvChange(); return; }
+    }
+    const counts={}; for (const s of this.inv) if (s) counts[s.id]=(counts[s.id]||0)+s.n;
+    for (const k in r.need) {
+      if ((counts[k]||0) < r.need[k]) { this._toast('材料不够：还缺 '+ITEMS[k].cn); this._afterInvChange(); return; }
+    }
+    let slot=0;
+    for (const k in r.need) {
+      let want=r.need[k];
+      for (let i=0;i<36 && want>0;i++) {
+        const s=this.inv[i];
+        if (!s || s.id!==k) continue;
+        const take=Math.min(s.n, want);
+        s.n-=take; want-=take;
+        if (s.n<=0) this.inv[i]=null;
+      }
+      // 装备要"一格一个"分开摆（和原版图案一个意思），普通配方则整堆放一格
+      if (r.gear) { for (let j=0;j<r.need[k] && slot<16;j++) this.craft[slot++]={id:k, n:1}; }
+      else if (slot<16) this.craft[slot++]={id:k, n:r.need[k]};
+    }
+    this._afterInvChange();
+    this._toast('已填入合成台：'+recipeName(r));
+  }
+
 
   // ===================== 开局 / 存档 =====================
   _newGame(mode, seedStr) {
-    SEED = seedStr ? hashString(String(seedStr)) : ((Math.random()*4294967296)|0);
+    const ps = parseSeed(seedStr);
+    SEED = ps.seed; SEED_TEXT = ps.text;
+    this.seedText = ps.text;
     this.mode=mode;
+    this.difficulty = this.menuDifficulty || 'normal';
+    this.food=20; this.sat=5; this._exh=0;
+    this._regenT=0; this._starveT=0; this._starveWarned=false; this._foodWarned=false;
+    this._eatT=0; this._eatId=null; this._eatSlot=-1; this._hungerKey='';
     this.w.reset();
-    this.res={};
+    this.inv=new Array(36).fill(null);
+    this.craft=new Array(16).fill(null);
+    this.cursorItem=null;
     this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
     this.time=DAY_LEN*0.25; this.day=1; this.weather='clear'; this._stormT=120+Math.random()*240;
     this._clearMobs();
-    // 用地形函数找一块海平面以上的陆地做出生点（避免在海里出生）
+    // 找一块像样的陆地出生：高于海面、不是沙滩/高山、不是雪原
     let sx=8, sz=8;
     outer:
-    for (let r=0; r<=240; r+=8) {
-      for (let a=0; a<16; a++) {
-        const x=Math.round(8+Math.cos(a/16*2*Math.PI)*r), z=Math.round(8+Math.sin(a/16*2*Math.PI)*r);
-        if (th(x,z)>SEA_H+1) { sx=x+0.5; sz=z+0.5; break outer; }
+    for (let r=0; r<=320; r+=6) {
+      for (let a=0; a<20; a++) {
+        const x=Math.round(8+Math.cos(a/20*2*Math.PI)*r), z=Math.round(8+Math.sin(a/20*2*Math.PI)*r);
+        const hh=th(x,z), bio=biomeAt(x,z,hh);
+        if (hh>SEA_H+2 && hh<ROCK_H-2 && (bio==='plains'||bio==='forest')) { sx=x+0.5; sz=z+0.5; break outer; }
       }
     }
     this._spawnX=sx; this._spawnZ=sz;
     // 同步预生成出生点周围区块，落地即有地面
     this._spawnChunkSync(Math.floor(sx/CS), Math.floor(sz/CS));
     const sy=this.w.topY(sx, sz);
-    this.p.reset(mode, sx, (sy>=0?sy:30)+1.2, sz);
+    this.p.reset(mode, sx, (sy>=0?sy:64)+1.2, sz);
     this.p.gear=this.gear;
     this.gameActive=true;
     this.mining=false; this.mineProg=0;
-    this.placeables = mode==='creative' ? PLACE_CREATIVE : PLACE_SURVIVAL;
     this.selSlot=0;
+    if (mode==='creative') {
+      // 创造模式给一套常用方块，其余从创造物品栏里拿
+      const kit=['grass','dirt','stone','cobblestone','oak_planks','oak_log','spruce_log','sand','wool'];
+      for (let i=0;i<kit.length;i++) this.inv[i]={id:kit[i], n:STACK_MAX};
+    }
     this._buildHotbar();
+    this._syncCreative();
+    this._renderDiffMenu();
+    this._syncRuleUI();
     this._updateMenu();
     this._hud();
-    this._toast(mode==='creative' ? '创造模式：双击空格/跳跃键飞行，秒破方块' : '生存模式：收集资源，小心夜晚的僵尸！');
+    this._toast(mode==='creative' ? '创造模式：双击空格/跳跃键飞行，秒破方块'
+      : '生存模式 · '+DIFFS[this.difficulty].cn+'难度：注意生命与饥饿，小心夜晚的僵尸！');
+    // 新世界立即落盘：此时 edits 为空，代价很小
+    this._autoSave();
   }
 
   _spawnChunkSync(cx, cz) {
@@ -1332,42 +2379,179 @@ class Game {
 
   _saveObject() {
     const p=this.p;
-    return { v:1, seed:SEED, mode:this.mode, time:this.time, day:this.day, weather:this.weather,
+    return { v:5, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
+      difficulty:this.difficulty, keepInventory:this.keepInventory,
+      food:this.food, sat:this.sat, exh:this._exh,
+      time:this.time, day:this.day, weather:this.weather, savedAt:Date.now(),
       player:{x:p.pos.x, y:p.pos.y, z:p.pos.z, yaw:p.yaw, pitch:p.pitch, hp:p.health},
-      res:this.res, gear:this.gear, edits:[...this.w.edits.entries()] };
+      inv:this.inv, craft:this.craft, cursor:this.cursorItem,
+      gear:this.gear, edits:[...this.w.edits.entries()] };
   }
   exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(this._saveObject())))); }
 
+  // ---------- 浏览器本地自动存档 ----------
+  // 直接写 localStorage：刷新/关页面后点「继续游戏」就能回到上次的位置。
+  // 触发：方块改动(1.2s 防抖) · 背包变化 · 每 30 秒兜底 · 切后台 · 关页面前。
+  _autoSave() {
+    if (!this.gameActive) return false;
+    try {
+      const s=JSON.stringify(this._saveObject());
+      localStorage.setItem(LS_SAVE, s);
+      localStorage.setItem(LS_META, JSON.stringify({
+        seed:SEED, seedText:this.seedText||'', mode:this.mode, day:this.day,
+        savedAt:Date.now(), size:s.length, ver:GAME_VER
+      }));
+      this._saveFailed=false; this._saveFailMsg=''; this._quotaWarned=false;
+      this._refreshSaveInfo();
+      return true;
+    } catch(e) {
+      this._saveFailed=true;
+      this._saveFailMsg=(e && (e.name==='QuotaExceededError' || e.code===22))
+        ? '本地存储已满，存档太大' : '浏览器禁止了本地存储（隐私模式？）';
+      if (!this._quotaWarned) { this._quotaWarned=true; this._toast('⚠ 自动存档失败：'+this._saveFailMsg); }
+      this._refreshSaveInfo();
+      return false;
+    }
+  }
+  _scheduleSave() {
+    if (!this.gameActive) return;
+    if (this._saveTimer) clearTimeout(this._saveTimer);
+    this._saveTimer=setTimeout(()=>{ this._saveTimer=null; this._autoSave(); }, 1200);
+  }
+  _readMeta() {
+    try {
+      const m=JSON.parse(localStorage.getItem(LS_META)||'null');
+      return (m && typeof m.seed==='number') ? m : null;
+    } catch(e) { return null; }
+  }
+  _resumeAutoSave() {
+    let raw=null;
+    try { raw=localStorage.getItem(LS_SAVE); } catch(e) {}
+    if (!raw) return false;
+    try { this._applySave(JSON.parse(raw)); this._toast('已读取浏览器里的自动存档'); return true; }
+    catch(e) {
+      console.warn('自动存档读取失败:', e);
+      this._toast('自动存档损坏，无法继续（可在设置里清除本地存档）');
+      return false;
+    }
+  }
+  _clearSave() {
+    try { localStorage.removeItem(LS_SAVE); localStorage.removeItem(LS_META); } catch(e) {}
+    // 正在玩的世界也一并结束：否则 30 秒后的自动存档会把刚删的存档又写回去
+    if (this.gameActive) {
+      if (this.invOpen) this._toggleInv(false);
+      this.gameActive=false;
+      this.w.reset();
+      this._clearMobs();
+      this.inv=new Array(36).fill(null);
+      this.craft=new Array(16).fill(null);
+      this.cursorItem=null;
+      this._spawnX=8.5; this._spawnZ=8.5;
+      this._buildHotbar();
+      this._hud();
+    }
+    this._refreshSaveInfo();
+    this._updateMenu();
+  }
+  _refreshSaveInfo() {
+    const meta=this._readMeta();
+    // 没进游戏（刚打开页面）也要显示存档里的种子，否则用户以为没存上
+    const sv=document.getElementById('seedVal');
+    if (sv) sv.textContent = this.gameActive
+      ? seedLabel()
+      : (meta ? (meta.seedText || String(meta.seed)) : '—');
+    const el=document.getElementById('saveInfo');
+    if (!el) return;
+    if (this._saveFailed) { el.textContent='自动存档：失败 · '+this._saveFailMsg; el.className='warn'; return; }
+    let when=null, size=0;
+    if (this.gameActive) {
+      when=new Date();
+      try { size=(localStorage.getItem(LS_SAVE)||'').length; } catch(e) {}
+    } else if (meta) {
+      when=new Date(meta.savedAt||Date.now()); size=meta.size||0;
+    }
+    if (!when) { el.textContent='自动存档：—'; el.className=''; return; }
+    const hh=String(when.getHours()).padStart(2,'0'), mm=String(when.getMinutes()).padStart(2,'0');
+    el.textContent='自动存档：已存 '+hh+':'+mm+(size?' · '+(size/1024).toFixed(size>102400?0:1)+' KB':'');
+    el.className='';
+  }
+
   importSave(b64) {
     const json=JSON.parse(decodeURIComponent(escape(atob(b64.trim()))));
-    if (!json || json.v!==1 || typeof json.seed!=='number') throw new Error('不是有效的存档');
+    this._applySave(json);
+  }
+
+  _applySave(json) {
+    if (!json || !(json.v>=1 && json.v<=5) || typeof json.seed!=='number') throw new Error('不是有效的存档');
+    // v5.1 世界从 96 抬到 128、地形整体 +32：老存档的地形高度、挖掘记录、玩家和火把
+    // 都要按同一量平移，才能"原地不动"地搬进新世界。
+    const dy = (json.worldH===CH) ? 0 : SAVE_DY;
     SEED=json.seed|0;
+    SEED_TEXT = typeof json.seedText==='string' ? json.seedText : '';
+    this.seedText = SEED_TEXT;
     this.mode = json.mode==='creative' ? 'creative' : 'survival';
+    this.difficulty = DIFFS[json.difficulty] ? json.difficulty : 'normal';
+    this.keepInventory = !!json.keepInventory;
+    if (json.v>=4) {
+      this.food=clamp(+json.food||0, 0, 20);
+      this.sat =clamp(+json.sat||0, 0, 20);
+      this._exh=clamp(+json.exh||0, 0, 4);
+    } else { this.food=20; this.sat=5; this._exh=0; }
+    this._regenT=0; this._starveT=0; this._starveWarned=false; this._foodWarned=false;
+    this._eatT=0; this._eatId=null; this._hungerKey='';
     this.w.reset();
     for (const [k, id] of (json.edits||[])) {
       const a=k.split(',');
-      if (a.length===3) this.w.setEdit(+a[0], +a[1], +a[2], id);
+      if (a.length===3) this.w.setEdit(+a[0], +a[1]+dy, +a[2], id);
     }
     this.time=+json.time||0; this.day=json.day||1; this.weather=json.weather==='storm'?'storm':'clear';
     this._stormT=120+Math.random()*240;
-    this.res=json.res||{};
     this.gear=Object.assign({sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0}, json.gear||{});
+    // 背包
+    this.inv=new Array(36).fill(null);
+    this.craft=new Array(16).fill(null);
+    this.cursorItem=null;
+    if (json.v>=2 && Array.isArray(json.inv)) {
+      for (let i=0;i<36;i++) {
+        const s=json.inv[i];
+        if (s && ITEMS[s.id] && s.n>0) this.inv[i]={id:s.id, n:Math.min(STACK_MAX, s.n|0)};
+      }
+      if (Array.isArray(json.craft)) for (let i=0;i<16;i++) {
+        const s=json.craft[i];
+        if (s && ITEMS[s.id] && s.n>0) this.craft[i]={id:s.id, n:s.n|0};
+      }
+    } else if (json.res) {
+      // v1 存档：旧版只有资源计数器，按种类折算成物品堆
+      const map={ planks:'oak_planks', log:'oak_log' };
+      for (const k in json.res) {
+        const id=map[k]||k, n=json.res[k]|0;
+        if (n>0 && ITEMS[id]) this._addItem(id, n);
+      }
+    }
+    // 存档时手上还拿着的一堆物品：直接并回背包（放不下就丢弃），避免进来后卡在光标上
+    if (json.cursor && ITEMS[json.cursor.id] && json.cursor.n>0) {
+      this._addItem(json.cursor.id, Math.min(STACK_MAX, json.cursor.n|0));
+    }
     this._clearMobs();
     const pl=json.player||{};
     const cx=Math.floor((pl.x||8)/CS), cz=Math.floor((pl.z||8)/CS);
     this._spawnChunkSync(cx, cz);
-    this.p.reset(this.mode, pl.x!=null?pl.x:8.5, pl.y!=null?pl.y:40, pl.z!=null?pl.z:8.5);
+    this.p.reset(this.mode, pl.x!=null?pl.x:8.5, (pl.y!=null?pl.y:64)+dy, pl.z!=null?pl.z:8.5);
     this.p.yaw=pl.yaw||0; this.p.pitch=pl.pitch||0;
     this.p.health=(pl.hp!=null?pl.hp:20);
     this.p.gear=this.gear;
     this._spawnX=this.p.pos.x; this._spawnZ=this.p.pos.z;
     this.gameActive=true;
     this.mining=false; this.mineProg=0;
-    this.placeables = this.mode==='creative' ? PLACE_CREATIVE : PLACE_SURVIVAL;
     this.selSlot=0;
     this._buildHotbar();
+    this._syncCreative();
+    this._renderDiffMenu();
+    this._syncRuleUI();
     this._updateMenu();
     this._hud();
+    // 读档后立刻回写本地：保证「继续游戏」摘要（种子/天数）和存档内容同步
+    this._autoSave();
   }
 
   // ===================== 昼夜 / 天气 =====================
@@ -1388,6 +2572,8 @@ class Game {
     this.w.scene.background.copy(sky);
     this.w.scene.fog.color.copy(sky);
     this.w.amb.intensity=0.5*df+0.12;
+    // 白天用中性白光，夜里偏冷蓝：否则岩石/雪面会整体泛紫
+    this.w.amb.color.copy(new THREE.Color(0x5566aa)).lerp(new THREE.Color(0xffffff), df);
     this.w.sun.intensity=0.8*df+0.08;
     this.w.hemi.intensity=0.3*df+0.1;
     // 雷暴计时 + 闪电
@@ -1404,36 +2590,140 @@ class Game {
       this.flashEl.style.opacity=0.4;
       setTimeout(()=>{ this.flashEl.style.opacity=0; setTimeout(()=>{ this.flashEl.style.background='#f00'; },300); }, 90);
     }
-    // 生存缓慢回血
-    if (this.mode==='survival' && this.p.health>0 && this.p.health<20 && this.now-this.p._lastHurt>8) {
-      this._regenT+=dt;
-      if (this._regenT>=4) { this._regenT=0; this.p.health=Math.min(20, this.p.health+1); this._hud(); }
+  }
+
+  // ===================== 饥饿 =====================
+  // MC 模型：20 点饥饿 + 隐藏饱和度；行为累积 exhaustion，满 4 点先扣饱和度再扣饥饿。
+  // 难度只影响消耗倍率与饥饿伤害下限（和平不消耗、不刷怪、不饿死）。
+  diffCfg() { return DIFFS[this.difficulty] || DIFFS.normal; }
+  _addExh(n) { if (this.mode==='survival') this._exh += n; }
+
+  _hudHunger() {
+    const key=this.food+'|'+this.sat;
+    if (key===this._hungerKey) return;
+    this._hungerKey=key;
+    if (!this.hungerEl) return;
+    let html='';
+    for (let i=0;i<10;i++) {
+      const v=this.food-i*2;                       // 每格 2 点，1 点算半格
+      html += '<span class="'+(v>=2?'full':(v===1?'half':''))+'">🍗</span>';
     }
+    this.hungerEl.innerHTML=html;
+    this.hungerEl.title='饥饿 '+this.food+'/20 · 饱和度 '+Math.round(this.sat);
+  }
+
+  _hungerTick(dt) {
+    if (this.mode!=='survival' || this.p.health<=0) return;
+    const cfg=this.diffCfg();
+    this.p.canSprint = this.food>6;   // 饥饿 ≤6 不能疾跑（同 MC）
+    // 和平：不消耗，每 5 秒回 1 点饥饿；回血也不花饥饿
+    if (this.difficulty==='peaceful') {
+      this._peaceT=(this._peaceT||0)+dt;
+      if (this._peaceT>=5) {
+        this._peaceT=0;
+        if (this.food<20) { this.food=Math.min(20,this.food+1); this.sat=Math.min(this.food,this.sat+1); }
+      }
+      if (this.p.health<20 && this.now-this.p._lastHurt>2) {
+        this._regenT+=dt;
+        if (this._regenT>=0.5) { this._regenT=0; this.p.health=Math.min(20,this.p.health+1); this._hud(); }
+      } else this._regenT=0;
+      this._hudHunger();
+      return;
+    }
+    // 行为消耗：走路 0.01/米 疾跑 0.1/米 跳跃 0.05（疾跑跳 0.2），挖掘/攻击/受伤另计
+    let add=0;
+    if (!this.p.flying) {
+      add += this.p._moved * (this.p.sprint?0.1:0.01);
+      if (this.p._jumped) add += this.p.sprint?0.2:0.05;
+    }
+    this._exh += add*cfg.hunger;
+    while (this._exh>=4) {
+      this._exh-=4;
+      if (this.sat>0) this.sat=Math.max(0,this.sat-1);
+      else this.food=Math.max(0,this.food-1);
+    }
+    // 自然回血：饥饿 ≥18 才回。有饱和度 0.5 秒/点，没饱和度 4 秒/点（并额外消耗 6 点 exhaustion）
+    if (this.food>=18 && this.p.health<20 && this.now-this.p._lastHurt>3) {
+      this._regenT+=dt;
+      if (this._regenT >= (this.sat>0?0.5:4)) {
+        this._regenT=0;
+        this.p.health=Math.min(20,this.p.health+1);
+        this._exh+=6;
+        this._hud();
+      }
+    } else this._regenT=0;
+    // 饿到 0：每 4 秒 1 点伤害（无视护甲），生命不会低于难度下限
+    if (this.food<=0) {
+      if (!this._starveWarned) { this._starveWarned=true; this._toast('饥饿！生命值正在下降，快找点吃的'); }
+      this._starveT+=dt;
+      if (this._starveT>=4) {
+        this._starveT=0;
+        if (this.p.health>cfg.starveFloor) this.p.hurt(1, this.now, true);
+      }
+    } else {
+      this._starveT=0; this._starveWarned=false;
+      if (this.food<=6 && !this._foodWarned) {
+        this._foodWarned=true;
+        this._toast('肚子饿了：打牛/鸡吃肉，或打破树叶找苹果');
+      }
+      if (this.food>8) this._foodWarned=false;
+    }
+    this._hudHunger();
+  }
+
+  // 进食：右键食物开始读条，移动/跳跃/切换物品会中断（同 MC）
+  _startEat() {
+    const st=this.inv[this.selSlot];
+    if (!st || !ITEMS[st.id] || !ITEMS[st.id].food) return false;
+    if (this.mode==='creative') { this._toast('创造模式不需要进食'); return true; }
+    if (this._eatT>0) return true;
+    this._eatId=st.id; this._eatSlot=this.selSlot; this._eatT=1.6;
+    this.eatWrapEl.style.display='block';
+    this.eatBarEl.style.width='0%';
+    return true;
+  }
+  _stopEat() {
+    this._eatT=0; this._eatId=null; this._eatSlot=-1;
+    if (this.eatWrapEl) this.eatWrapEl.style.display='none';
+  }
+  _eatTick(dt) {
+    if (this._eatT<=0) return;
+    const st=this.inv[this._eatSlot];
+    if (!st || st.id!==this._eatId || this.selSlot!==this._eatSlot
+        || this.p._moved>0.02 || this.p._jumped) { this._stopEat(); return; }
+    this._eatT-=dt;
+    this.eatBarEl.style.width=Math.min(100,(1-this._eatT/1.6)*100)+'%';
+    if (this._eatT>0) return;
+    const it=ITEMS[this._eatId];
+    if (it && it.food) {
+      this.food=Math.min(20,this.food+it.food.food);
+      this.sat=Math.min(this.food, this.sat+it.food.sat);
+      st.n--;
+      if (st.n<=0) this.inv[this._eatSlot]=null;
+      this._hotbarRender();
+      if (this.invOpen) this._renderInvSlots();
+      this._toast('吃了 '+it.cn+'（饥饿 '+this.food+'/20）');
+      this._hungerKey='';
+      this._hudHunger();
+      this._scheduleSave();
+    }
+    this._stopEat();
   }
 
   // ===================== HUD =====================
   _hud() {
     if (this.mode==='survival') {
-      this.heartsEl.style.display='block';
+      this.vitalsEl.style.display='flex';
       const full=Math.floor(this.p.health/2), half=this.p.health%2;
       this.heartsEl.textContent='❤'.repeat(full)+(half?'♥':'');
-    } else this.heartsEl.style.display='none';
+      this._hudHunger();
+    } else this.vitalsEl.style.display='none';
     const ap=this.p.armorPts();
     this.armorEl.textContent = ap>0 ? '🛡 护甲 '+ap+' 点（减伤 '+Math.min(80, ap*4)+'%）' : '';
     const t=(this.time%DAY_LEN)/DAY_LEN;
     const hf=(t*24+6)%24, hour=Math.floor(hf), min=Math.floor((hf-hour)*60);
     this.clockEl.textContent='第'+this.day+'天 '+String(hour).padStart(2,'0')+':'+String(min).padStart(2,'0')
       +(this.weather==='storm'?' ⛈':(this.isNight()?' 🌙':' ☀'));
-    // 热栏资源计数
-    const slots=this.hotbarEl.querySelectorAll('.slot');
-    slots.forEach((s,i)=>{
-      const rk=this._slotRes[i];
-      if (!rk) return;
-      const n=this.mode==='survival'?(this.res[rk]||0):Infinity;
-      const c=s.querySelector('.cnt');
-      if (c) c.textContent=this.mode==='survival'?(n>0?n:''):'∞';
-      s.classList.toggle('empty', n<=0);
-    });
   }
 
   _toast(msg) {
@@ -1441,53 +2731,6 @@ class Game {
     this.toastEl.style.opacity=1;
     clearTimeout(this._toastT);
     this._toastT=setTimeout(()=>{ this.toastEl.style.opacity=0; }, 2200);
-  }
-
-  // ===================== 合成 =====================
-  _toggleCraft(force) {
-    if (!this.gameActive) return;
-    this.craftOpen = force!=null ? force : !this.craftOpen;
-    this.craftPanel.style.display = this.craftOpen ? 'block' : 'none';
-    if (this.craftOpen) this._renderCraft();
-  }
-  _renderCraft() {
-    const resLine=document.getElementById('resLine');
-    if (this.mode==='creative') resLine.textContent='创造模式：资源无限，无需合成。';
-    else {
-      const parts=[];
-      for (const k in RES_N) if ((this.res[k]||0)>0) parts.push(RES_N[k]+'×'+this.res[k]);
-      resLine.textContent = parts.length ? '资源：'+parts.join('、') : '资源：空（去挖矿、砍树、打怪收集吧）';
-    }
-    const gs=[];
-    for (const k in this.gear) if (this.gear[k]>0) gs.push(TIER_N[this.gear[k]]+GEAR_N[k]);
-    document.getElementById('gearLine').textContent = gs.length ? '已装备：'+gs.join('、') : '未装备套装（锻造后自动穿上）';
-    const list=document.getElementById('craftList');
-    list.innerHTML='';
-    if (this.mode==='creative') return;
-    for (const c of CRAFTS) {
-      const row=document.createElement('div'); row.className='craft-row';
-      const name=c.gear ? TIER_N[c.tier]+GEAR_N[c.gear] : RES_N[c.out]+(c.n>1?' ×'+c.n:'');
-      const cost=Object.entries(c.cost).map(([k,n])=>{
-        const ok=(this.res[k]||0)>=n;
-        return '<span class="'+(ok?'ok':'no')+'">'+RES_N[k]+'×'+n+'</span>';
-      }).join(' + ');
-      row.innerHTML='<span>'+name+' <span class="cost">'+cost+'</span></span>';
-      const btn=document.createElement('button');
-      btn.textContent=c.gear?'锻造':'合成';
-      const can=Object.entries(c.cost).every(([k,n])=>(this.res[k]||0)>=n)
-        && (!c.gear || (this.gear[c.gear]||0)<c.tier);
-      btn.disabled=!can;
-      btn.addEventListener('click',()=>this._craft(c));
-      row.appendChild(btn);
-      list.appendChild(row);
-    }
-  }
-  _craft(c) {
-    for (const [k,n] of Object.entries(c.cost)) if ((this.res[k]||0)<n) return;
-    for (const [k,n] of Object.entries(c.cost)) this.res[k]-=n;
-    if (c.gear) { this.gear[c.gear]=c.tier; this.p.gear=this.gear; this._toast('已装备 '+TIER_N[c.tier]+GEAR_N[c.gear]); }
-    else { this.res[c.out]=(this.res[c.out]||0)+c.n; this._toast('合成了 '+RES_N[c.out]+' ×'+c.n); }
-    this._hud(); this._renderCraft();
   }
 
   // ===================== 挖掘 / 攻击 / 放置 / 用床 =====================
@@ -1508,11 +2751,19 @@ class Game {
     this.mineBar.style.width=Math.min(100, this.mineProg*100)+'%';
     if (this.mineProg>=1) {
       this.mineProg=0; this.mineKey='';
+      this._addExh(0.005);   // MC：挖掉一个方块消耗 0.005 exhaustion
       let drop=bd.drop;
-      if (bd.tier && (this.gear.pick||0)<bd.tier) { drop=''; this._toast('需要更高级的镐才能采集'+BN[this.w.gb(r.x,r.y,r.z)]); }
+      const bid=this.w.gb(r.x,r.y,r.z);
+      if (bd.tier && (this.gear.pick||0)<bd.tier) { drop=''; this._toast('需要更高级的镐才能采集'+BN[bid]); }
       this.w.sb(r.x,r.y,r.z,B.AIR);
-      if (drop) { this.res[drop]=(this.res[drop]||0)+1; this._toast('+1 '+RES_N[drop]); }
-      this._hud();
+      this._popTorchAbove(r.x,r.y,r.z);
+      if (drop) {
+        const left=this._addItem(drop, 1);
+        this._toast(left>0 ? '背包已满，'+ITEMS[drop].cn+'没捡起来' : '+1 '+ITEMS[drop].cn);
+      } else if ((bid===B.OAK_LEAVES || bid===B.SPRUCE_LEAVES) && Math.random()<0.05) {
+        // 树叶偶尔掉苹果：给生存前期一个稳定食物来源
+        if (this._addItem('apple', 1)===0) this._toast('树叶里掉出了苹果');
+      }
     }
   }
 
@@ -1520,20 +2771,59 @@ class Game {
     const r=this.ia.cast();
     if (r.hit) {
       const bd=BD[this.w.gb(r.x,r.y,r.z)];
-      if (bd && isFinite(bd.t)) this.w.sb(r.x,r.y,r.z,B.AIR);
+      if (bd && isFinite(bd.t)) { this.w.sb(r.x,r.y,r.z,B.AIR); this._popTorchAbove(r.x,r.y,r.z); }
+    }
+  }
+
+  // 挖掉支撑方块后，依附着它的火把掉下来（MC 行为）：
+  // 顶面火把看正上方，挂墙火把看四个水平邻格里"墙正好是这块"的那些
+  _popTorchAbove(x, y, z) {
+    const cand = [[x,y+1,z], [x-1,y,z], [x+1,y,z], [x,y,z-1], [x,y,z+1]];
+    for (const [tx,ty,tz] of cand) {
+      const id = this.w.gb(tx,ty,tz);
+      if (!isTorch(id)) continue;
+      // 支撑位：地面火把在下方一格，挂墙火把在"法线指向"的那一格
+      if (id!==B.TORCH) {
+        const n = TORCH_N[id];
+        if (!n || tx+n[0]!==x || tz+n[1]!==z || ty!==y) continue;
+      } else if (ty!==y+1) continue;
+      this.w.sb(tx,ty,tz, B.AIR);
+      if (this.mode==='survival') this._addItem('torch', 1);
+      this._toast('火把失去支撑，掉了下来');
     }
   }
 
   _useOrPlace() {
     const r=this.ia.cast();
     if (r && r.hit && this.w.gb(r.x,r.y,r.z)===B.BED) { this._sleep(); return; }
-    const id=this.placeables[this.selSlot];
-    if (id==null) return;
+    const st=this.inv[this.selSlot];
+    if (!st) return;
+    const it=ITEMS[st.id];
+    // 食物优先：右键开始读条进食（创造模式只提示）
+    if (it && it.food) { this._startEat(); return; }
+    if (!it || it.block==null) { this._toast((it?it.cn:'这个物品')+'不能放置'); return; }
+    // 火把：点方块顶面 → 立式；点方块四个侧面 → 挂墙斜插（原版行为）
+    let pid = it.block;
+    if (it.block===B.TORCH) {
+      if (!r || !r.hit) return;
+      const dx=r.x-r.px, dy=r.y-r.py, dz=r.z-r.pz;
+      if (dy===-1) {
+        if (!isS(this.w.gb(r.px, r.py-1, r.pz))) { this._toast('火把要放在方块上面或侧面'); return; }
+        pid = B.TORCH;
+      } else if (dy===0 && Math.abs(dx)+Math.abs(dz)===1 && isS(this.w.gb(r.x,r.y,r.z))) {
+        pid = dx===1 ? B.TORCH_PX : dx===-1 ? B.TORCH_NX : dz===1 ? B.TORCH_PZ : B.TORCH_NZ;
+      } else {
+        this._toast('火把只能插在方块顶面或侧面'); return;
+      }
+    }
     if (this.mode==='survival') {
-      const rk=this._slotRes[this.selSlot];
-      if ((this.res[rk]||0)<=0) { this._toast('没有'+(RES_N[rk]||'方块')+'了'); return; }
-      if (this.ia.plc(r, id)) { this.res[rk]--; this._hud(); }
-    } else this.ia.plc(r, id);
+      if (this.ia.plc(r, pid)) {
+        st.n--;
+        if (st.n<=0) this.inv[this.selSlot]=null;
+        this._hotbarRender();
+        if (this.invOpen) this._renderInvSlots();
+      }
+    } else this.ia.plc(r, pid);
   }
 
   _sleep() {
@@ -1562,6 +2852,7 @@ class Game {
     return best;
   }
   _attackMob(mob) {
+    this._addExh(0.1);   // MC：每次攻击消耗 0.1 exhaustion
     const dmg=this.mode==='creative' ? 100 : SWORD_DMG[this.gear.sword||0];
     const d=new THREE.Vector3(0,0,-1).applyQuaternion(this.cam.quaternion);
     d.y=0; d.normalize();
@@ -1569,27 +2860,49 @@ class Game {
     if (mob.dead) this._mobDrops(mob);
   }
   _mobDrops(mob) {
-    if (this.mode!=='survival') return;
+    if (this.mode!=='survival' || mob.dropped) return;   // 防止击杀帧与清理帧各掉一次
+    mob.dropped=true;
     const dr=mob.cfg.drops;
-    if (dr) {
-      const n=dr[1]+Math.floor(Math.random()*(dr[2]-dr[1]+1));
-      this.res[dr[0]]=(this.res[dr[0]]||0)+n;
-      this._toast('获得 '+RES_N[dr[0]]+' ×'+n);
-      this._hud();
+    if (!dr || !dr.length) return;
+    // 兼容单条 ['id',min,max] 与多条 [['id',min,max], ...]
+    const list = Array.isArray(dr[0]) ? dr : [dr];
+    for (const d of list) {
+      const n=d[1]+Math.floor(Math.random()*(d[2]-d[1]+1));
+      const left=this._addItem(d[0], n);
+      if (ITEMS[d[0]]) this._toast('获得 '+ITEMS[d[0]].cn+' ×'+(n-left));
     }
   }
   onPlayerHurt() {
     this.flashEl.style.background='#f00';
     this.flashEl.style.opacity=0.35;
     setTimeout(()=>{ this.flashEl.style.opacity=0; }, 180);
+    this._addExh(0.1);   // MC：受伤消耗 0.1 exhaustion
     this._hud();
-    if (this.p.health<=0) {
-      this._toast('你死了！已重生');
-      const sy=this.w.topY(this._spawnX, this._spawnZ);
-      this.p.pos.set(this._spawnX, (sy>=0?sy:30)+1.5, this._spawnZ);
-      this.p.health=20; this.p.vel.set(0,0,0); this.p._fallStart=this.p.pos.y;
-      this._hud();
+    if (this.p.health<=0) this._die();
+  }
+
+  _die() {
+    const keep = this.keepInventory && this.mode==='survival';
+    if (this.mode==='survival' && !keep) {
+      this.inv=new Array(36).fill(null);
+      this.craft=new Array(16).fill(null);
+      this.cursorItem=null;
+      this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
+      this.p.gear=this.gear;
     }
+    this._stopEat();
+    const sy=this.w.topY(this._spawnX, this._spawnZ);
+    this.p.pos.set(this._spawnX, (sy>=0?sy:64)+1.5, this._spawnZ);
+    this.p.health=20; this.p.vel.set(0,0,0); this.p._fallStart=this.p.pos.y;
+    // 重生后饥饿回满（同 MC）
+    this.food=20; this.sat=5; this._exh=0;
+    this._starveT=0; this._starveWarned=false; this._foodWarned=false; this._hungerKey='';
+    this._buildHotbar();
+    if (this.invOpen) { this._renderInvSlots(); this._renderGear(); }
+    this._toast(this.mode!=='survival' ? '你死了！已重生'
+      : (keep ? '你死了！背包已保留（死亡不掉落）' : '你死了！物品已清空，回出生点重来'));
+    this._hud();
+    this._scheduleSave();
   }
 
   // ===================== 生物 =====================
@@ -1603,10 +2916,14 @@ class Game {
     this.mobsT-=dt;
     if (this.mobsT<=0) {
       this.mobsT=2;
+      // 和平难度：不刷敌对生物，已有的一并清掉
+      if (!this.diffCfg().hostile) {
+        if (this.mobs.some(m=>m.cfg.hostile)) this._clearHostiles();
+      }
       const passive=this.mobs.filter(m=>!m.cfg.hostile).length;
       const hostile=this.mobs.length-passive;
       if (passive<8) this._spawnMob(['chicken','sheep','cow'][Math.floor(Math.random()*3)]);
-      if (this.isNight() && hostile<5) this._spawnMob('zombie');
+      if (this.diffCfg().hostile && this.isNight() && hostile<5) this._spawnMob('zombie');
     }
     this.mobs=this.mobs.filter(m=>{
       if (Math.hypot(m.pos.x-this.p.pos.x, m.pos.z-this.p.pos.z)>72) { this.w.scene.remove(m.mesh); return false; }
@@ -1640,40 +2957,70 @@ class Game {
         if (now-this._lastSpace<280) { this.p.flying=!this.p.flying; this.p.vel.y=0; }
         this._lastSpace=now;
       }
-      // E 打开/关闭合成（游戏中按 E 会先解锁鼠标）
+      // E 打开/关闭背包（游戏中按 E 会先解锁鼠标，关闭时再锁回去）
       if (e.code==='KeyE' && !e.repeat && this.gameActive) {
-        if (this.playing && !IS_TOUCH) { document.exitPointerLock(); this._toggleCraft(true); }
-        else if (!this.playing) this._toggleCraft();
+        if (this.playing && !IS_TOUCH) { document.exitPointerLock(); this._toggleInv(true); }
+        else if (this.invOpen) this._closeInvResume();
+        else this._toggleInv();
       }
+      // Esc 先关背包面板（浏览器本身也会退出鼠标锁定）
+      if (e.code==='Escape' && this.invOpen) this._closeInvResume();
       this.keys[e.code]=true;
       const n=parseInt(e.key);
-      if (n>=1 && n<=this.placeables.length) this._pick(n-1);
+      if (n>=1 && n<=9) this._pick(n-1);
     });
     addEventListener('keyup',e=>{ this.keys[e.code]=false; if (e.code==='KeyW') this.keys.__sprint=false; });
     // 全游戏唯一的锁定入口：只有点击按钮才请求指针锁定，
     // 点遮罩其他区域不发生任何事；游戏未开始前绝不锁定鼠标。
     this._lockRequested = false;
+    this._lockAt = 0;
     this._requestLock = () => {
       if (IS_TOUCH) { this._startTouch(); return; }
-      this._toggleCraft(false);
+      if (this.invOpen) this._toggleInv(false);
       this._lockRequested = true;
+      const el = this.r.domElement;
+      // 老浏览器没有参数版/Promise 版，先准备好最朴素的调用当退路
+      const plain = () => {
+        try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(()=>this._lockFail()); }
+        catch(err) { this._lockFail(); }
+      };
       try {
-        const p = this.r.domElement.requestPointerLock();
-        // 部分浏览器只给 Promise 拒绝、不发 pointerlockerror 事件，两条路都接到 _lockFail
-        if (p && p.catch) p.catch(()=>this._lockFail());
-      } catch(err) { this._lockFail(); }
+        // unadjustedMovement：要求原始位移（不走系统鼠标加速）。不支持的浏览器会 reject，
+        // 立刻退回普通锁定——Promise 的 catch 还在用户手势的有效期内；失败一次就记住，之后直接用普通锁定。
+        if (this._rawUnsupported) { plain(); return; }
+        const p = el.requestPointerLock({ unadjustedMovement: true });
+        if (p && p.catch) p.catch(()=>{ this._rawUnsupported = true; plain(); });
+      } catch(err) { this._rawUnsupported = true; plain(); }
     };
     document.getElementById('startBtn').addEventListener('click', (e) => {
       e.stopPropagation();
+      // 内存里没有世界（刚打开页面）→ 先从 localStorage 读档，再锁鼠标进游戏
+      if (!this.gameActive && !this._resumeAutoSave()) { this._updateMenu(); return; }
       this._requestLock();
     });
-    document.getElementById('newSurvival').addEventListener('click', ()=>{
-      this._newGame('survival', document.getElementById('seedInput').value.trim());
+    const startNew = (mode) => {
+      // 有上次会话的存档、当前又没有活动世界时提醒一次，避免手滑覆盖
+      if (this._readMeta()) {
+        if (!confirm('浏览器里已有自动存档，开始新世界会覆盖它（当前世界也会结束）。确定吗？')) return;
+      }
+      this._newGame(mode, document.getElementById('seedInput').value.trim());
       this._requestLock();
+    };
+    document.getElementById('newSurvival').addEventListener('click', ()=>startNew('survival'));
+    document.getElementById('newCreative').addEventListener('click', ()=>startNew('creative'));
+    // 菜单难度：只决定下一个新世界，不改当前世界
+    document.querySelectorAll('#diffRow .diff-btn').forEach(b=>{
+      b.addEventListener('click', ()=>this._setMenuDiff(b.dataset.d));
     });
-    document.getElementById('newCreative').addEventListener('click', ()=>{
-      this._newGame('creative', document.getElementById('seedInput').value.trim());
-      this._requestLock();
+    // 设置面板：难度与死亡不掉落（有游戏时立即生效）
+    this.diffSelEl.addEventListener('change', ()=>{
+      if (this.gameActive) this._setDifficulty(this.diffSelEl.value);
+      else { this._setMenuDiff(this.diffSelEl.value); this._syncRuleUI(); }
+    });
+    this.keepInvEl.addEventListener('change', ()=>{
+      this.keepInventory=this.keepInvEl.checked;
+      this._scheduleSave();
+      this._toast(this.keepInventory?'已开启死亡不掉落':'已关闭：死亡会清空物品');
     });
     // 设置与存档面板
     document.getElementById('settingsBtn').addEventListener('click', ()=>{
@@ -1682,6 +3029,25 @@ class Game {
       document.getElementById('saveText').value='';
       const msg=document.getElementById('settingsMsg');
       msg.textContent=''; msg.style.color='#ffd9d9';
+      this._refreshSaveInfo();
+      this._syncRuleUI();
+    });
+    document.getElementById('copySeed').addEventListener('click', ()=>{
+      const msg=document.getElementById('settingsMsg');
+      const seed=this.gameActive ? seedLabel() : (this._readMeta() ? (this._readMeta().seedText || String(this._readMeta().seed)) : '');
+      if (!seed) { msg.style.color='#ffd9d9'; msg.textContent='还没有进行中的世界'; return; }
+      const done=(ok)=>{ msg.style.color=ok?'#9f9':'#ffd9d9'; msg.textContent=ok?'已复制种子：'+seed:'复制失败，请手动记下：'+seed; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(seed).then(()=>done(true)).catch(()=>done(false));
+      } else done(false);
+    });
+    document.getElementById('clearSave').addEventListener('click', ()=>{
+      const msg=document.getElementById('settingsMsg');
+      if (!this._readMeta()) { msg.style.color='#ffd9d9'; msg.textContent='没有本地存档可清除'; return; }
+      if (!confirm('清除浏览器里的自动存档？正在游戏的世界也会结束，「继续游戏」将无法恢复（已导出的 Base64 不受影响）。')) return;
+      this._clearSave();
+      msg.style.color='#9f9';
+      msg.textContent='已清除本地存档';
     });
     document.getElementById('closeSettings').addEventListener('click', ()=>{
       this.settingsPanel.style.display='none'; this.mainMenu.style.display='';
@@ -1714,8 +3080,87 @@ class Game {
         setTimeout(()=>{ this.settingsPanel.style.display='none'; this.mainMenu.style.display=''; this._requestLock(); }, 350);
       } catch(e) { msg.style.color='#ffd9d9'; msg.textContent='导入失败：'+e.message; }
     });
-    document.getElementById('craftBtn').addEventListener('click', ()=>this._toggleCraft());
-    document.getElementById('craftClose').addEventListener('click', ()=>this._toggleCraft(false));
+    document.getElementById('craftBtn').addEventListener('click', ()=>this._toggleInv());
+    document.getElementById('invClose').addEventListener('click', ()=>this._closeInvResume());
+    document.getElementById('bookBtn').addEventListener('click', ()=>this._toggleBook());
+    // 配方书点一行 → 自动把材料搬进合成格（原来是忘了接这个监听，行只是"看起来能点"）
+    this.bookPane.addEventListener('click', e=>{
+      const row=e.target.closest ? e.target.closest('.book-row') : null;
+      if (!row || !this.invOpen) return;
+      const r=RECIPES[+row.dataset.r];
+      if (r) this._fillRecipe(r);
+    });
+    document.getElementById('craftClear').addEventListener('click', ()=>{ this._returnCraftItems(); this._afterInvChange(); });
+    // 产出格用独立监听：Shift 连做，左键做一次
+    this.craftOutEl.addEventListener('click', e=>{ e.stopPropagation(); this._takeOutput(!!e.shiftKey); });
+    // 背包槽位统一用事件委托，左右键都走同一套规则
+    this.invPanel.addEventListener('click', e=>{
+      const el=e.target.closest('.slot2');
+      if (el && el.dataset.area) this._onSlotClick(el.dataset.area, +el.dataset.i, e);
+    });
+    this.invPanel.addEventListener('contextmenu', e=>{
+      e.preventDefault();
+      const el=e.target.closest('.slot2');
+      if (!el || !el.dataset.area) return;
+      if (IS_TOUCH) return;      // 触屏的右键行为交给下面的长按，别重复执行
+      this._onSlotClick(el.dataset.area, +el.dataset.i, {button:2, shiftKey:false});
+    });
+    // ---- 触屏背包：长按 = 右键（拿一半 / 放一个），长按后不松手拖动 = 每格放一个 ----
+    // 手机上只有"点"没有左右键，原先木棍这种"要正好 2 个"的配方根本摆不出来。
+    let lpTimer=null, lpFired=false, dragSlot=null, swallowClick=false;
+    const slotOf = t => (t && t.closest) ? t.closest('.slot2') : null;
+    this.invPanel.addEventListener('pointerdown', e=>{
+      if (e.pointerType!=='touch' || !this.invOpen) return;
+      const el=slotOf(e.target);
+      if (!el) return;
+      swallowClick=false; lpFired=false; dragSlot=null;
+      clearTimeout(lpTimer);
+      // 手机没有 Shift：长按产出格 = 全部合成（短点仍然是取一份）
+      if (el===this.craftOutEl) {
+        lpTimer=setTimeout(()=>{ lpFired=true; swallowClick=true; this._takeOutput(true); }, 420);
+        return;
+      }
+      if (!el.dataset.area) return;
+      dragSlot=el;
+      lpTimer=setTimeout(()=>{
+        lpFired=true; swallowClick=true;
+        this._onSlotClick(el.dataset.area, +el.dataset.i,
+          {button:2, shiftKey:false, clientX:e.clientX, clientY:e.clientY});
+        dragSlot=el;
+      }, 240);
+    });
+    this.invPanel.addEventListener('pointermove', e=>{
+      if (e.pointerType!=='touch') return;
+      if (!lpFired || !this.cursorItem) return;
+      if (e.cancelable) e.preventDefault();
+      this.cursorEl.style.left=e.clientX+'px'; this.cursorEl.style.top=e.clientY+'px';
+      const el=slotOf(document.elementFromPoint(e.clientX, e.clientY));
+      if (el && el!==dragSlot && el.dataset.area) {
+        dragSlot=el;             // 同一个格子只放一次，免得按住不动一直加
+        this._onSlotClick(el.dataset.area, +el.dataset.i,
+          {button:2, shiftKey:false, clientX:e.clientX, clientY:e.clientY});
+      }
+    }, {passive:false});
+    const touchEnd = e => {
+      clearTimeout(lpTimer); lpTimer=null;
+      if (lpFired && e && e.type==='pointerup' && e.cancelable) e.preventDefault();
+      dragSlot=null;
+      // 长按之后浏览器还会补一个 click，吃掉它，别让它再"放一整个"
+      if (lpFired) setTimeout(()=>{ swallowClick=false; }, 500);
+      lpFired=false;
+    };
+    this.invPanel.addEventListener('pointerup', touchEnd);
+    this.invPanel.addEventListener('pointercancel', touchEnd);
+    this.invPanel.addEventListener('click', e=>{
+      if (!swallowClick) return;
+      swallowClick=false;
+      e.preventDefault(); e.stopPropagation();     // 捕获阶段，先于槽位委托
+    }, true);
+    addEventListener('mousemove', e=>{
+      if (!this.invOpen) return;
+      this.cursorEl.style.left=e.clientX+'px';
+      this.cursorEl.style.top=e.clientY+'px';
+    });
     // 触屏暂停按钮
     this.menuBtn.addEventListener('click', ()=>{
       if (this.playing) { this.playing=false; this._updateMenu(); }
@@ -1725,15 +3170,30 @@ class Game {
     this._lockFail = () => {
       if (IS_TOUCH) return;
       this._lockRequested = false;
+      this.playing = false;
+      // 锁定没成功就一定要把菜单放出来，否则会卡在"鼠标没锁、按钮又点不到"的状态；
+      // 背包开着的时候例外——面板本身就是前台，菜单别挤到它背后
+      this.blocker.style.display = this.invOpen ? 'none' : 'flex';
+      if (!this.invOpen) this._updateMenu();
       // 按 Esc 退出后浏览器有约 1 秒冷却期，期间请求会被拒绝
       document.getElementById('startHint').textContent = '浏览器暂时拒绝了鼠标锁定（刚按 Esc 会有约 1 秒冷却），稍等一下再点按钮';
     };
     // 注意：不监听 pointerlockchange——部分浏览器内核锁定鼠标后不发该事件，
     // 或 pointerLockElement 与请求元素不一致，靠事件会卡在"鼠标锁死但游戏没开始"。
     // 状态改由每帧 _syncLock() 直接读取 document.pointerLockElement 自愈同步。
+    // 视角：内核有两个坑会让人感觉"镜头突然抽一下"——
+    //   1) 刚锁定指针 / 指针被系统重新居中时，会吐出一个巨大的 movementX/Y（常见几百上千像素）
+    //   2) Windows 的鼠标加速会把同一段位移放大成不确定的增量
+    // 对策：锁定后前 150ms 的事件整段丢弃；单次增量超阈值判为内核跳变、整帧丢弃；
+    // 锁定优先请求 unadjustedMovement（拿原始位移，绕开系统加速曲线）。
     addEventListener('mousemove',e=>{
       if (!this.playing) return;
-      this.p.yaw-=e.movementX*0.002; this.p.pitch-=e.movementY*0.002;
+      if (!document.pointerLockElement) return;
+      if (performance.now()-(this._lockAt||0) < 150) return;
+      const dx=e.movementX||0, dy=e.movementY||0;
+      const LIM=420;                                  // px/事件，正常甩视角到不了这么大的单次增量
+      if (Math.abs(dx)>LIM || Math.abs(dy)>LIM) return;
+      this.p.yaw-=dx*0.002; this.p.pitch-=dy*0.002;
       this.p.pitch=clamp(this.p.pitch,-Math.PI/2+0.01,Math.PI/2-0.01);
     });
     addEventListener('mousedown',e=>{
@@ -1751,7 +3211,7 @@ class Game {
     addEventListener('wheel',e=>{
       if (!this.playing) return;
       let ns=this.selSlot+(e.deltaY>0?1:-1);
-      if (ns<0) ns=this.placeables.length-1; if (ns>=this.placeables.length) ns=0;
+      if (ns<0) ns=8; if (ns>8) ns=0;
       this._pick(ns);
     });
     if (IS_TOUCH) this._bindTouch();
@@ -1768,19 +3228,77 @@ class Game {
       return;
     }
     this.playing = locked;
-    this.blocker.style.display = locked ? 'none' : 'flex';
+    if (locked) this._lockAt = performance.now();     // 视角热身在 mousemove 里用
+    // 打开背包时虽然没锁鼠标，但也不该同时挂着"继续游戏"菜单
+    this.blocker.style.display = (locked || this.invOpen) ? 'none' : 'flex';
     if (locked) {
-      this.craftPanel.style.display='none'; this.craftOpen=false;
+      if (this.invOpen) this._toggleInv(false);
     } else {
       this._lockRequested = false;
       document.getElementById('startHint').textContent = '';
+      // 按 Esc 回到菜单：立即落盘并刷新「继续游戏」文案，不用等 30 秒兜底
+      if (this.gameActive) { this._autoSave(); this._updateMenu(); }
     }
     this.menuBtn.style.display = (IS_TOUCH && locked && this.gameActive) ? 'block' : 'none';
   }
 
+  // 页面级自动存档触发：定时兜底 + 切后台/关页面/刷新
+  _bindAutoSave() {
+    setInterval(()=>{ if (this.gameActive) this._autoSave(); }, 30000);
+    const flush=()=>{ if (this.gameActive) this._autoSave(); };
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
+    addEventListener('beforeunload', (e)=>{
+      // 自动存档成功就安静退出；只有写不进去（隐私模式/配额满）才拦截提示
+      if (this.gameActive && !this._autoSave()) { e.preventDefault(); e.returnValue=''; }
+    });
+  }
+
   _updateMenu() {
-    document.getElementById('startBtn').style.display = this.gameActive ? '' : 'none';
-    document.getElementById('craftBtn').style.display = this.gameActive ? '' : 'none';
+    const btn=document.getElementById('startBtn');
+    const meta=this._readMeta();
+    const canContinue=this.gameActive || !!meta;
+    btn.style.display=canContinue ? '' : 'none';
+    if (canContinue) {
+      if (this.gameActive) btn.textContent='继续游戏';
+      else {
+        const label=meta.seedText || String(meta.seed);
+        btn.textContent='继续游戏 · 种子 '+label+' · 第 '+(meta.day||1)+' 天';
+      }
+    }
+    document.getElementById('craftBtn').style.display=this.gameActive ? '' : 'none';
+    this._refreshSaveInfo();
+  }
+
+  // ===================== 难度 / 规则 UI =====================
+  _renderDiffMenu() {
+    document.querySelectorAll('#diffRow .diff-btn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.d===this.menuDifficulty);
+    });
+  }
+  _syncRuleUI() {
+    if (this.diffSelEl) this.diffSelEl.value = this.gameActive ? this.difficulty : this.menuDifficulty;
+    if (this.keepInvEl) this.keepInvEl.checked = !!this.keepInventory;
+  }
+  _setMenuDiff(d) {
+    if (!DIFFS[d]) return;
+    this.menuDifficulty=d;
+    try { localStorage.setItem('mcweb.menuDiff', d); } catch(e) {}
+    this._renderDiffMenu();
+    if (!this.gameActive && this.diffSelEl) this.diffSelEl.value=d;
+  }
+  _setDifficulty(d) {
+    if (!DIFFS[d]) return;
+    this.difficulty=d;
+    this._setMenuDiff(d);            // 下次开新世界沿用
+    if (d==='peaceful') {
+      this._clearHostiles();          // 和平立即清除敌对生物
+      this.food=20; this.sat=5; this._exh=0; this._hungerKey='';
+    }
+    this._syncRuleUI();
+    this._hud();
+    this._scheduleSave();
+    this._toast('难度：'+DIFFS[d].cn+(d==='peaceful'?'（不刷怪、不会饿）':''));
   }
 
   _startTouch() { this.playing=true; this.blocker.style.display='none'; }
@@ -1895,7 +3413,7 @@ class Game {
         this.w.setView(Math.floor(this.p.pos.x/CS), Math.floor(this.p.pos.z/CS));
         this.w.updateLoading();
         this._castR=this.ia.cast();
-        if (this.mode==='survival') this._mineTick(dt);
+        if (this.mode==='survival') { this._mineTick(dt); this._hungerTick(dt); this._eatTick(dt); }
         this._mobTick(dt);
         this._envTick(dt);
         this._hud();
@@ -1908,9 +3426,10 @@ class Game {
       if (this.gameActive) {
         var foot=this.w.gb(Math.floor(this.p.pos.x),Math.floor(this.p.pos.y),Math.floor(this.p.pos.z));
         var hint=IS_TOUCH?'摇杆移动（拉满疾跑）· 拖动转视角 · 潜/跳/挖/放 · ☰菜单'
-                         :'WASD移动 空格跳跃 Shift潜行 双击W疾跑 左键攻击/按住挖掘 右键放置/点床睡觉 E合成';
+                         :'WASD移动 空格跳跃 Shift潜行 双击W疾跑 左键攻击/按住挖掘 右键放置/点床睡觉 E背包与合成';
         this.debugEl.innerHTML='FPS: '+this.fps+' | '+this.p.pos.x.toFixed(1)+', '+this.p.pos.y.toFixed(1)+', '+this.p.pos.z.toFixed(1)+' | '+(BN[foot]||'?')
-          +(this.mode==='creative'?' | 创造'+(this.p.flying?'·飞行':''):' | ❤'+this.p.health)+'<br>'+hint;
+          +(this.mode==='creative'?' | 创造'+(this.p.flying?'·飞行':'')
+            :' | ❤'+this.p.health+' 🍗'+this.food+' · '+DIFFS[this.difficulty].cn+'难度'+(this.keepInventory?' · 死亡不掉落':''))+'<br>'+hint;
       } else this.debugEl.textContent='MC Web — 选择模式开始游戏';
     } catch(e) { console.error('循环错误:',e); this.debugEl.textContent='错误: '+e.message; }
   }
