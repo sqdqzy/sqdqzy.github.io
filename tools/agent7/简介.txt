@@ -1,0 +1,2 @@
+agent7 · Win7 单文件 AI Agent
+Windows 7 32 位单文件 AI Agent：一个 exe，零运行时依赖，自带 Mbed TLS 2.28.9 与 113 张根证书，可读写文件、执行命令、联网搜索、截图并点击。
