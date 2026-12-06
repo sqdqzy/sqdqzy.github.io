@@ -434,7 +434,7 @@ body.touch #act-btns { display: flex; }
     </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v5.5</div>
+  <div id="ver">v5.6</div>
 </div>
 
 <div id="crosshair"></div>
@@ -1111,7 +1111,7 @@ function needName(id) { return NEED_CN[id] || (ITEMS[id] ? ITEMS[id].cn : id); }
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
-const GAME_VER = '5.5';
+const GAME_VER = '5.6';
 const LS_SAVE = 'mcweb.autosave.v3';
 const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
@@ -3963,9 +3963,32 @@ class Game {
     if (this.p.health<=0) this._die();
   }
 
+  // 死亡时把背包 / 合成格 / 手上那摞撒在死亡点（原版行为：跑得回去就能捡回）
+  // 工具与护甲没有物品形态（合成即穿），跟耐久一起清掉；掉落物本身不进存档
+  _dropLoot() {
+    const at=this.p.pos.clone();                 // 先固定死亡点，重生会改 p.pos
+    const stacks=[];
+    for (const s of this.inv) if (s && s.n>0 && ITEMS[s.id]) stacks.push(s);
+    for (const s of this.craft) if (s && s.n>0 && ITEMS[s.id]) stacks.push(s);
+    if (this.cursorItem && this.cursorItem.n>0 && ITEMS[this.cursorItem.id]) stacks.push(this.cursorItem);
+    const n=stacks.length;
+    if (!n) return 0;
+    const gy=this.w.topY(at.x, at.z);
+    // 人站在地表就贴着地面撒；掉进坑里/虚空就别用地面高度，不然东西会瞬间"飞回地表"活下来
+    const baseY=(gy>=0 && gy<=at.y+0.5) ? gy+0.4 : at.y+0.4;
+    stacks.forEach((s,i)=>{
+      const a=(i/n)*Math.PI*2 + Math.random()*0.6;
+      const r=n>1 ? 0.32+1.0*Math.sqrt((i+1)/n) : 0.15;   // 圆周撒开，别叠成一坨
+      this._spawnDrop(s.id, s.n, at.x+Math.cos(a)*r, baseY, at.z+Math.sin(a)*r, 0.3);
+    });
+    return n;
+  }
+
   _die() {
     const keep = this.keepInventory && this.mode==='survival';
+    let lost=0;
     if (this.mode==='survival' && !keep) {
+      lost=this._dropLoot();
       this.inv=new Array(36).fill(null);
       this.craft=new Array(16).fill(null);
       this.cursorItem=null;
@@ -3983,7 +4006,8 @@ class Game {
     this._buildHotbar();
     if (this.invOpen) { this._renderInvSlots(); this._renderGear(); }
     this._toast(this.mode!=='survival' ? '你死了！已重生'
-      : (keep ? '你死了！背包已保留（死亡不掉落）' : '你死了！物品已清空，回出生点重来'));
+      : (keep ? '你死了！背包已保留（死亡不掉落）'
+        : (lost ? '你死了！'+lost+' 样物品撒在死亡点，快跑回去捡' : '你死了！回出生点重来')));
     this._hud();
     this._scheduleSave();
   }
@@ -4577,6 +4601,8 @@ class Game {
         var foot=this.w.gb(Math.floor(this.p.pos.x),Math.floor(this.p.pos.y),Math.floor(this.p.pos.z));
         var hint=IS_TOUCH?'摇杆移动（拉满疾跑）· 拖动转视角 · 潜/跳/挖/放 · ☰菜单'
                          :'WASD移动 空格跳跃 Shift潜行 双击W疾跑 左键攻击/按住挖掘 右键放置/点床睡觉/点熔炉 E背包与合成';
+        // 窄屏（手机竖屏、小窗口）放不下这么长的提示，会横穿到右上角的天数上面，改短版
+        if (innerWidth<640) hint = IS_TOUCH ? '摇杆移动 · 拖动转视角 · 按钮挖放' : 'WASD移动 · 左键挖 · 右键放';
         this.debugEl.innerHTML='FPS: '+this.fps+' | '+this.p.pos.x.toFixed(1)+', '+this.p.pos.y.toFixed(1)+', '+this.p.pos.z.toFixed(1)+' | '+(BN[foot]||'?')
           +(this.mode==='creative'?' | 创造'+(this.p.flying?'·飞行':'')
             :' | ❤'+this.p.health+' 🍗'+this.food+' · '+DIFFS[this.difficulty].cn+'难度'+(this.keepInventory?' · 死亡不掉落':''))+'<br>'+hint;
