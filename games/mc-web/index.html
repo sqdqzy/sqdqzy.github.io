@@ -157,7 +157,10 @@ canvas { display: block; }
 }
 #invPanel .inv-head button:hover, #craftClear:hover { background: rgba(255,255,255,0.24); }
 .craft-wrap { display: flex; align-items: center; gap: 10px; padding: 8px 0 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-.craft-grid { display: grid; grid-template-columns: repeat(4, var(--slot)); grid-template-rows: repeat(4, var(--slot)); gap: 3px; }
+.craft-grid { display: grid; grid-template-columns: repeat(3, var(--slot)); grid-template-rows: repeat(3, var(--slot)); gap: 3px; }
+/* 背包里的合成格缩成 2×2：第 5 格以后直接不显示（数组仍留 16 格，存档兼容） */
+.craft-grid.small { grid-template-columns: repeat(2, var(--slot)); grid-template-rows: repeat(2, var(--slot)); }
+.craft-grid.small .slot2:nth-child(n+5) { display: none; }
 .craft-arrow { color: #7d8794; font-size: 20px; }
 .craft-hint { font-size: 11.5px; color: #7f8a99; padding: 3px 0 7px; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .inv-label { font-size: 12px; color: #8d97a5; margin: 10px 0 6px; letter-spacing: 1px; }
@@ -197,8 +200,8 @@ canvas { display: block; }
 .book-row { display: flex; align-items: center; gap: 7px; padding: 3px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; cursor: pointer; }
 .book-row:hover { background: rgba(255,255,255,0.09); }
 .book-row canvas { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
-.book-row .bname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.book-row .bneed { color: #8d97a5; font-size: 10.5px; margin-left: auto; white-space: nowrap; }
+.book-row .bname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.book-row .bneed { color: #8d97a5; font-size: 10.5px; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .book-row.ready .bneed { color: #7ed07e; }
 .book-row.off { opacity: 0.45; }
 .gear-line { font-size: 12.5px; color: #bcd; margin: 8px 0 0; line-height: 1.7; }
@@ -224,21 +227,26 @@ canvas { display: block; }
 #toolHud .tg.low s { background: #d9534f; }
 #toolHud .tg.low b { color: #ff9a95; }
 #toolHud .tg em { font-style: normal; font-size: 10.5px; color: #9aa4b0; }
-/* ===== 熔炉 ===== */
-#furnPanel {
+/* ===== 熔炉 / 箱子 ===== */
+#furnPanel, #chestPanel {
   position: fixed; left: 50%; top: 50%; z-index: 120; transform: translate(-50%,-50%);
   --slot: 46px;
   background: rgba(20,22,28,0.97); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
   color: #e3e6eb; padding: 14px 16px 12px; display: none;
   box-shadow: 0 10px 44px rgba(0,0,0,0.65);
+  max-height: 94vh; overflow-y: auto;
 }
-#furnPanel .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
-#furnPanel .inv-title { font-size: 14px; letter-spacing: 2px; color: #aab4c2; }
-#furnPanel .inv-head button {
+#furnPanel .inv-head, #chestPanel .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+#furnPanel .inv-title, #chestPanel .inv-title { font-size: 14px; letter-spacing: 2px; color: #aab4c2; }
+#furnPanel .inv-head button, #chestPanel .inv-head button {
   font-size: 12.5px; color: #fff; background: rgba(255,255,255,0.13);
   border: 1px solid rgba(255,255,255,0.28); border-radius: 5px; padding: 5px 11px; cursor: pointer;
 }
-#furnPanel .inv-head button:hover { background: rgba(255,255,255,0.24); }
+#furnPanel .inv-head button:hover, #chestPanel .inv-head button:hover { background: rgba(255,255,255,0.24); }
+/* 箱子里那 27 格用白色淡底、背包用默认底色，眼睛能立刻分清哪半边是箱子 */
+#chestGrid .slot2 { background: rgba(255,255,255,0.11); }
+#chestPanel .inv-label { margin: 8px 0 5px; }
+.chest-note { margin-left: 8px; font-size: 10.5px; color: #6f7986; letter-spacing: 0; }
 .furn-wrap { display: flex; align-items: center; gap: 16px; padding: 2px 0 12px; }
 .furn-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* 火焰：燃烧中才点亮，高度/亮度随剩余燃料收缩 */
@@ -255,6 +263,8 @@ canvas { display: block; }
 #furnStatus { border-bottom: 0; }
 @media (max-width: 600px) {
   #furnPanel { --slot: 40px; padding: 10px 12px; }
+  /* 箱子是 9 列 × 4 行，手机上把格子再缩一点，别横向顶出屏幕 */
+  #chestPanel { --slot: 34px; padding: 10px 8px; }
   .furn-wrap { gap: 10px; }
   .furn-arrow { width: 36px; }
 }
@@ -424,7 +434,7 @@ body.touch #act-btns { display: flex; }
     </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v5.3</div>
+  <div id="ver">v5.4</div>
 </div>
 
 <div id="crosshair"></div>
@@ -449,7 +459,7 @@ body.touch #act-btns { display: flex; }
 <div id="menuBtn">☰ 菜单</div>
 <div id="invPanel">
   <div class="inv-head">
-    <span class="inv-title">背包 · 4×4 合成台</span>
+    <span class="inv-title" id="invTitle">背包 · 2×2 合成</span>
     <span>
       <button id="bookBtn">📖 配方书</button>
       <button id="invClose">关闭 (E)</button>
@@ -461,7 +471,7 @@ body.touch #act-btns { display: flex; }
     <div class="slot2 out" id="craftOut"></div>
     <button id="craftClear">清空合成格</button>
   </div>
-  <div class="craft-hint">产出格：单击取一份 · Shift+单击（手机长按）一次合到材料用完</div>
+  <div class="craft-hint">产出格：单击取一份 · Shift+单击（手机长按）一次合到材料用完。工具、护甲、箱子要 3×3 工作台</div>
   <div class="gear-line" id="gearLine"></div>
   <div id="creativePane" style="display:none">
     <div class="inv-label">创造物品栏（点击拿一组）</div>
@@ -490,6 +500,18 @@ body.touch #act-btns { display: flex; }
     <div class="slot2 out" id="furnOut" title="产物"></div>
   </div>
   <div class="craft-hint" id="furnStatus"></div>
+</div>
+<div id="chestPanel">
+  <div class="inv-head">
+    <span class="inv-title">箱子</span>
+    <span><button id="chestClose">关闭 (E)</button></span>
+  </div>
+  <div class="inv-label">箱子（27 格）<span class="chest-note" id="chestNote">Shift+点击 = 整堆转移</span></div>
+  <div class="inv-area" id="chestGrid"></div>
+  <div class="inv-label">背包（27 格）</div>
+  <div class="inv-area" id="chestMain"></div>
+  <div class="inv-label">快捷栏</div>
+  <div class="inv-area" id="chestHot"></div>
 </div>
 <div id="cursorItem"></div>
 
@@ -597,8 +619,53 @@ function genTex() {
     ctx.fillStyle='#f6fdff';
     ctx.beginPath(); ctx.moveTo(2,11); ctx.lineTo(10,3); ctx.lineTo(11,4); ctx.lineTo(3,12); ctx.closePath(); ctx.fill();
   });
-  mk('oak_log_top', (ctx, s) => {
-    fl(ctx, s, '#9b8a5a'); ctx.fillStyle = '#6a5a2a';
+  // 工作台顶面：木纹 + 深色 3×3 网格（原版就是一张刻了格子的桌面）
+  mk('table_top', (ctx, s) => {
+    fl(ctx, s, '#b09258');
+    for (let y = 0; y < s; y += 4) hl(ctx, 0, y, s, '#9c7f46');
+    for (let y = 2; y < s; y += 4) hl(ctx, 0, y, s, '#c2a468');
+    // 桌面四周压深，中间三横三竖划出 3×3
+    ctx.fillStyle='#7e6434'; ctx.fillRect(0,0,s,1); ctx.fillRect(0,0,1,s); ctx.fillRect(0,s-1,s,1); ctx.fillRect(s-1,0,1,s);
+    ctx.fillStyle='#8a6d38';
+    ctx.fillRect(5,2,1,12); ctx.fillRect(10,2,1,12);
+    ctx.fillRect(2,5,12,1); ctx.fillRect(2,10,12,1);
+    ctx.fillStyle='#cbb078';
+    ctx.fillRect(6,2,1,12); ctx.fillRect(11,2,1,12);
+  });
+  // 工作台侧面：木板 + 上下木框，中间摆一件工具的剪影（锯/锤都行，认得出是"做工的台子"）
+  mk('table_side', (ctx, s) => {
+    fl(ctx, s, '#a98c54');
+    for (let y = 0; y < s; y += 4) hl(ctx, 0, y, s, '#93783f');
+    ctx.fillStyle='#7c6234'; ctx.fillRect(0,0,s,2); ctx.fillRect(0,s-2,s,2);
+    ctx.fillStyle='#c0a468'; ctx.fillRect(0,2,s,1);
+    // 锯：斜柄 + 锯齿
+    ctx.fillStyle='#5d4a24';
+    ctx.fillRect(3,7,2,7);
+    ctx.fillRect(5,7,7,2);
+    ctx.fillStyle='#8f8f8f';
+    ctx.fillRect(5,9,7,1);
+    for (let x=5;x<12;x+=2) ctx.fillRect(x,10,1,1);
+  });
+  // 箱子顶盖：木板 + 深色盖缝
+  mk('chest_top', (ctx, s) => {
+    fl(ctx, s, '#9a7642');
+    for (let y = 0; y < s; y += 5) hl(ctx, 0, y, s, '#856335');
+    ctx.fillStyle='#6b4f28'; ctx.fillRect(0,0,s,1); ctx.fillRect(0,0,1,s); ctx.fillRect(0,s-1,s,1); ctx.fillRect(s-1,0,1,s);
+    ctx.fillStyle='#7d5c2f'; ctx.fillRect(0,6,s,1);
+  });
+  // 箱子侧面：木板 + 顶部盖沿 + 中间铁锁扣
+  mk('chest_side', (ctx, s) => {
+    fl(ctx, s, '#a17c46');
+    for (let y = 0; y < s; y += 5) hl(ctx, 0, y, s, '#8a6939');
+    ctx.fillStyle='#6b4f28'; ctx.fillRect(0,0,s,1); ctx.fillRect(0,0,1,s); ctx.fillRect(0,s-1,s,1); ctx.fillRect(s-1,0,1,s);
+    // 盖缝
+    ctx.fillStyle='#6f5229'; ctx.fillRect(0,5,s,1);
+    // 锁扣
+    ctx.fillStyle='#4a4a4a'; ctx.fillRect(7,4,2,6);
+    ctx.fillStyle='#c9c19a'; ctx.fillRect(6,6,4,3);
+    ctx.fillStyle='#8b855f'; ctx.fillRect(7,7,2,1);
+  });
+  mk('oak_log_top', (ctx, s) => {    fl(ctx, s, '#9b8a5a'); ctx.fillStyle = '#6a5a2a';
     ctx.fillRect(3, 3, 10, 10); ctx.fillRect(7, 0, 2, 16); ctx.fillRect(0, 7, 16, 2);
     ctx.fillStyle = '#8b7a4a'; ctx.fillRect(5, 5, 6, 6);
     ctx.fillStyle = '#5a4a1a'; ctx.fillRect(7, 7, 2, 2);
@@ -732,9 +799,12 @@ const B = { AIR:0, GRASS:1, DIRT:2, STONE:3, COBBLESTONE:4, OAK_LOG:5, OAK_PLANK
   // 挂墙火把：id 记录"墙在哪一边"（附着面法线方向），渲染时按这个方向倾斜
   TORCH_NX:21, TORCH_PX:22, TORCH_NZ:23, TORCH_PZ:24,
   // 熔炉：id 记录"正面朝哪一边"（原版放置时正面朝向玩家），渲染时该面换成炉口纹理
-  FURNACE_ZP:25, FURNACE_ZN:26, FURNACE_XN:27, FURNACE_XP:28, GLASS:29 };
+  FURNACE_ZP:25, FURNACE_ZN:26, FURNACE_XN:27, FURNACE_XP:28, GLASS:29,
+  // 工作台 / 箱子：没有朝向（哪面都一样），右键打开各自的界面
+  CRAFTING_TABLE:30, CHEST:31 };
 function isTorch(id) { return id>=B.TORCH && id<=B.TORCH_PZ; }
 function isFurnace(id) { return id>=B.FURNACE_ZP && id<=B.FURNACE_XP; }
+function isChest(id) { return id===B.CHEST; }
 // 熔炉正面所在的面索引（this.faces 的顺序：0顶 1底 2+Z 3-Z 4-X 5+X）
 const FURN_FACE = { [B.FURNACE_ZP]:2, [B.FURNACE_ZN]:3, [B.FURNACE_XN]:4, [B.FURNACE_XP]:5 };
 // 玩家朝向 → 熔炉 id（正面朝向玩家，跟原版一致）
@@ -752,6 +822,7 @@ BN[B.TORCH]='火把';
 BN[B.TORCH_NX]='火把'; BN[B.TORCH_PX]='火把'; BN[B.TORCH_NZ]='火把'; BN[B.TORCH_PZ]='火把';
 BN[B.FURNACE_ZP]='熔炉'; BN[B.FURNACE_ZN]='熔炉'; BN[B.FURNACE_XN]='熔炉'; BN[B.FURNACE_XP]='熔炉';
 BN[B.GLASS]='玻璃';
+BN[B.CRAFTING_TABLE]='工作台'; BN[B.CHEST]='箱子';
 
 const BF = {
   [B.GRASS]:{top:'grass_top',bottom:'dirt',side:'grass_side'}, [B.DIRT]:{all:'dirt'},
@@ -776,6 +847,9 @@ const BF = {
   [B.FURNACE_XN]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
   [B.FURNACE_XP]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
   [B.GLASS]:{all:'glass'},
+  // 工作台：顶面 3×3 网格，侧面木框 + 工具剪影；箱子：顶盖 + 带锁扣的侧面
+  [B.CRAFTING_TABLE]:{top:'table_top', bottom:'oak_planks', side:'table_side'},
+  [B.CHEST]:{top:'chest_top', bottom:'chest_top', side:'chest_side'},
 };
 // 透明方块：邻面照常渲染（水面/树叶/玻璃后能看见实心面）
 const BT = { [B.AIR]:true, [B.OAK_LEAVES]:true, [B.SPRUCE_LEAVES]:true, [B.WATER]:true,
@@ -816,6 +890,8 @@ BD[B.FURNACE_ZN] ={t:5,    drop:'furnace', cls:'pick', tier:1};
 BD[B.FURNACE_XN] ={t:5,    drop:'furnace', cls:'pick', tier:1};
 BD[B.FURNACE_XP] ={t:5,    drop:'furnace', cls:'pick', tier:1};
 BD[B.GLASS]      ={t:0.4,  drop:'glass'};
+BD[B.CRAFTING_TABLE]={t:2.5, drop:'crafting_table', cls:'axe'};
+BD[B.CHEST]      ={t:2.5,  drop:'chest', cls:'axe'};
 BD[B.BEDROCK]    ={t:Infinity, drop:''};
 BD[B.WATER]      ={t:Infinity, drop:''};
 
@@ -835,6 +911,8 @@ const ITEMS = {
   bed:        { cn:'床',       block:B.BED,         tex:'bed_top' },
   torch:      { cn:'火把',     block:B.TORCH,       tex:'torch' },
   furnace:    { cn:'熔炉',     block:B.FURNACE_ZP,  tex:'furnace_side' },
+  crafting_table:{ cn:'工作台', block:B.CRAFTING_TABLE, tex:'table_top' },
+  chest:      { cn:'箱子',     block:B.CHEST,       tex:'chest_side' },
   glass:      { cn:'玻璃',     block:B.GLASS,       tex:'glass' },
   coal:       { cn:'煤炭',     tex:'coal_ore' },
   charcoal:   { cn:'木炭',     icon:'charcoal' },
@@ -988,6 +1066,11 @@ const RECIPES = [
   { out:{id:'torch',      n:4}, need:{coal:1, stick:1}, cat:'基础' },
   { out:{id:'bed',        n:1}, need:{wool:3, oak_planks:3}, cat:'基础' },
   { out:{id:'furnace',    n:1}, need:{cobblestone:8}, cat:'基础' },
+  // 工作台 / 箱子照原版摆图案：4 块木板摆满 2×2、8 块摆满 3×3 的框。
+  // 这套合成是"无序 + 一格堆叠"的，所以必须加 strict：每格只许放 1 个，
+  // 否则 8 块木板堆在一格里会被当成要搓木棍（成本更低的配方先命中）。
+  { out:{id:'crafting_table', n:1}, need:{oak_planks:4}, cat:'基础', strict:true },
+  { out:{id:'chest',          n:1}, need:{oak_planks:8}, cat:'基础', strict:true },
 ];
 
 // ===================== 熔炉 / 冶炼 =====================
@@ -1020,10 +1103,15 @@ for (let tier=1; tier<=4; tier++) for (const k of ARMOR_KINDS) {
 function recipeName(r) {
   return r.gear ? tierNameOf(r.gear, r.tier)+GEAR_N[r.gear] : ITEMS[r.out.id].cn + (r.out.n>1 ? ' ×'+r.out.n : '');
 }
+// 配方书右侧的材料名用简称：双列排版里 "橡木木板×3+木棍×2" 会把行撑爆，写成 "木板×3+木棍×2" 正好
+const NEED_CN = { oak_planks:'木板', oak_log:'原木', spruce_log:'云杉木', cobblestone:'圆石', coal:'煤',
+  stick:'木棍', wool:'羊毛', iron_ingot:'铁锭', gold_ingot:'金锭', diamond:'钻石', leather:'皮革',
+  sand:'沙子', iron:'铁矿', gold:'金矿', charcoal:'木炭', beef_raw:'生牛肉', chicken_raw:'生鸡肉' };
+function needName(id) { return NEED_CN[id] || (ITEMS[id] ? ITEMS[id].cn : id); }
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
-const GAME_VER = '5.3';
+const GAME_VER = '5.4';
 const LS_SAVE = 'mcweb.autosave.v3';
 const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
@@ -2108,6 +2196,11 @@ class Game {
     this.furnFlameEl=document.getElementById('furnFlame');
     this.furnProgEl=document.getElementById('furnProg');
     this.furnStatusEl=document.getElementById('furnStatus');
+    // 箱子面板
+    this.chestPanel=document.getElementById('chestPanel');
+    this.chestGridEl=document.getElementById('chestGrid');
+    this.chestMainEl=document.getElementById('chestMain');
+    this.chestHotEl=document.getElementById('chestHot');
     this.creativePane=document.getElementById('creativePane');
     this.creativeGridEl=document.getElementById('creativeGrid');
     this.cursorEl=document.getElementById('cursorItem');
@@ -2145,6 +2238,12 @@ class Game {
     // 熔炉：每个熔炉一份状态（原料 / 燃料 / 产物 / 剩余燃烧秒 / 当前进度）
     this.furnaces=new Map();
     this.furnaceOpen=false; this.furnaceKey=null; this._furnKey='';
+    // 箱子：'x,y,z' → 27 格物品数组（第一次被打开时才建）
+    this.chests=new Map();
+    this.chestOpen=false; this.chestKey=null; this.chestArr=null;
+    // 合成格是 2×2 还是 3×3（工作台）。这个开关只在面板打开时才有意义：
+    // 背包面板会设 false、工作台面板设 true，两边打开时都会显式赋值。
+    this.craftBig=true;
     this._spawnX=8.5; this._spawnZ=8.5;
     this.lastT=performance.now(); this.frames=0; this.fpsT=0; this.fps=0; this.now=0;
 
@@ -2239,7 +2338,14 @@ class Game {
     };
     mk(this.invHotEl,'hot',9,true);
     mk(this.invMainEl,'main',27,false);
-    mk(this.craftGridEl,'craft',16,false);
+    mk(this.craftGridEl,'craft',9,false);
+    // 箱子面板：27 格存储 + 玩家背包 / 快捷栏各一份（要和背包面板分开展示）
+    mk(this.chestGridEl,'chest',27,false);
+    mk(this.chestMainEl,'cmain',27,false);
+    mk(this.chestHotEl,'chot',9,true);
+    // 手机没有 Shift：长按 = 拿一半 / 放一个
+    const note=document.getElementById('chestNote');
+    if (note) note.textContent = IS_TOUCH ? '长按 = 拿一半 / 放一个' : 'Shift+点击 = 整堆转移';
     this.craftOutEl.innerHTML='';
     const ov=document.createElement('canvas'); ov.width=16; ov.height=16;
     this.craftOutEl.appendChild(ov);
@@ -2250,7 +2356,7 @@ class Game {
 
   _renderCursor() {
     if (!this.cursorEl) return;
-    if (!this.cursorItem || !this.invOpen) { this.cursorEl.style.display='none'; return; }
+    if (!this.cursorItem || !(this.invOpen || this.furnaceOpen || this.chestOpen)) { this.cursorEl.style.display='none'; return; }
     this.cursorEl.style.display='block';
     let cv=this.cursorEl.querySelector('canvas');
     if (!cv) { cv=document.createElement('canvas'); cv.width=16; cv.height=16; this.cursorEl.appendChild(cv); }
@@ -2270,7 +2376,7 @@ class Game {
     const hot=this.invHotEl.children, main=this.invMainEl.children, cg=this.craftGridEl.children;
     for (let i=0;i<9;i++) put(hot[i], this.inv[i]);
     for (let i=0;i<27;i++) put(main[i], this.inv[9+i]);
-    for (let i=0;i<16;i++) put(cg[i], this.craft[i]);
+    for (let i=0;i<cg.length;i++) put(cg[i], this.craft[i]);
     // 产出格
     const r=this._matchRecipe();
     const ocv=this.craftOutEl.querySelector('canvas'), ocnt=this.craftOutEl.querySelector('.cnt');
@@ -2290,17 +2396,24 @@ class Game {
   // 无序配方匹配。材料可以"多放"：格子里某种材料 ≥ 需求量就行（同一格堆 64 个木板也能反复出木棍），
   // 但格子里不能出现配方用不到的材料种类——否则 2 木板 + 1 木棍 会同时命中"木板→木棍"。
   // 多个配方同时满足时，材料种类多的优先（更具体），再比谁消耗的总量少。
+  // 合成格"实际可用"的格数：背包自带 2×2（4 格），右键工作台才是 3×3（9 格）。
+  // 严格配方（装备、工作台、箱子）要一格摆一个，格数不够就摆不出来——
+  // 工具要 3 材料 + 2 棍 = 5 格、胸甲 8 格、箱子 8 格，自然只能在 3×3 上做，
+  // 这就是工作台存在的意义（原版同理：2×2 摆不下镐）。
+  _craftCap() { return this.craftBig ? 9 : 4; }
+
   _matchRecipe() {
     const have={}; let total=0, slots=[];
-    for (const s of this.craft) if (s) { have[s.id]=(have[s.id]||0)+s.n; total+=s.n; slots.push(s.n); }
+    const cap=this._craftCap();
+    for (let i=0;i<cap;i++) { const s=this.craft[i]; if (s) { have[s.id]=(have[s.id]||0)+s.n; total+=s.n; slots.push(s.n); } }
     if (!total) return null;
     const ids=Object.keys(have);
-    // 装备：材料必须"一格一个"分开摆（相当于原版摆图案）。
-    // 这样 8 个木板堆成一格不会被当成木胸甲，批量木棍才不会被抢；只有每格 1 个时才认装备。
+    // 严格配方：材料必须"一格一个"分开摆（相当于原版摆图案）。
+    // 装备、工作台、箱子都走这条；这样 8 个木板堆成一格不会被当成木胸甲/箱子。
     if (slots.every(n=>n===1)) {
       for (const r of RECIPES) {
-        if (!r.gear) continue;
-        if (this._gearBlocked(r)) continue;
+        if (!r.gear && !r.strict) continue;
+        if (r.gear && this._gearBlocked(r)) continue;
         const ks=Object.keys(r.need);
         let sum=0; for (const k of ks) sum+=r.need[k];
         if (sum!==total || ks.length!==ids.length) continue;
@@ -2314,7 +2427,7 @@ class Game {
     // 多个配方同时满足时，材料种类多的优先（更具体），再比谁消耗的总量少。
     let best=null, bestKinds=-1, bestCost=Infinity;
     for (const r of RECIPES) {
-      if (r.gear) continue;
+      if (r.gear || r.strict) continue;
       const ks=Object.keys(r.need);
       let ok=true;
       for (const k of ks) if ((have[k]||0) < r.need[k]) { ok=false; break; }
@@ -2347,6 +2460,8 @@ class Game {
 
   _onSlotClick(area, i, e) {
     if (!this.gameActive || !this.invOpen) return;
+    // 2×2 模式下第 5 格以后是隐藏的，别让它们被塞进看不见的材料
+    if (area==='craft' && i>=this._craftCap()) return;
     // 触屏没有鼠标位置，用点击点摆光标，手上有物品时才看得见
     if (e.clientX != null) { this.cursorEl.style.left=e.clientX+'px'; this.cursorEl.style.top=e.clientY+'px'; }
     if (area==='out') { this._takeOutput(!!e.shiftKey); return; }
@@ -2547,6 +2662,22 @@ class Game {
     g.textContent = gs.length ? '已装备：'+gs.join('、') : '未装备套装（合成后自动穿上 · 工具有耐久，用坏要重做）';
   }
 
+  // 切换合成格大小：背包 2×2 ↔ 工作台 3×3。
+  // 缩回 2×2 时第 5 格以后的东西会先还回背包，别让它们藏在看不见的格子里。
+  _setCraftMode(big) {
+    this.craftBig = !!big;
+    if (this.craftGridEl) this.craftGridEl.classList.toggle('small', !big);
+    const t=document.getElementById('invTitle');
+    if (t) t.textContent = big ? '工作台 · 3×3 合成台' : '背包 · 2×2 合成';
+    if (!big) {
+      for (let i=this._craftCap(); i<this.craft.length; i++) {
+        const st=this.craft[i]; if (!st) continue;
+        const left=this._addItem(st.id, st.n, true);
+        this.craft[i] = left>0 ? {id:st.id, n:left} : null;
+      }
+    }
+  }
+
   _toggleInv(force) {
     if (!this.gameActive) return;
     if (this._eatT>0) this._stopEat();   // 打开背包会打断进食
@@ -2554,10 +2685,12 @@ class Game {
     this.invOpen = force!=null ? force : !this.invOpen;
     this.invPanel.style.display = this.invOpen ? 'block' : 'none';
     if (this.invOpen) {
-      // 熔炉面板和背包互斥
+      // 熔炉 / 箱子面板和背包互斥
       if (this.furnaceOpen) this._closeFurnace();
+      if (this.chestOpen) this._closeChest();
       // 背包是"游戏内"状态：先按住"继续游戏"菜单，别让它在面板背后闪一下
       this.blocker.style.display='none';
+      this._setCraftMode(false);
       this._syncCreative();
       this._afterInvChange();
     } else {
@@ -2567,9 +2700,26 @@ class Game {
         this.cursorItem = left>0 ? {id:this.cursorItem.id,n:left} : null;
         if (left>0) this._toast('背包已满，有物品没放下');
       }
+      this._setCraftMode(false);
       this.bookPane.style.display='none';
       this._renderCursor(); this._hotbarRender();
     }
+    this._syncBookMode();
+  }
+
+  // 右键工作台：复用背包面板，但合成格扩成 3×3（工具/护甲/箱子只在这里摆得下）
+  _openTable() {
+    if (!this.gameActive) return;
+    if (this._eatT>0) this._stopEat();
+    if (this.furnaceOpen) this._closeFurnace();
+    if (this.chestOpen) this._closeChest();
+    this.invOpen=true;
+    this.invPanel.style.display='block';
+    this.blocker.style.display='none';
+    this._setCraftMode(true);
+    if (!IS_TOUCH && document.pointerLockElement) document.exitPointerLock();
+    this._syncCreative();
+    this._afterInvChange();
     this._syncBookMode();
   }
 
@@ -2609,6 +2759,8 @@ class Game {
   _syncBookMode() {
     const on = this.invOpen && this.bookPane && this.bookPane.style.display!=='none';
     if (this.invSections) this.invSections.style.display = on ? 'none' : 'block';
+    // 创造模式的物品栏也一样收起来，否则 3×3 + 创造栏 + 40 条配方一定超出 94vh
+    if (this.creativePane) this.creativePane.style.display = (this.mode==='creative' && !on) ? 'block' : 'none';
     if (this.invPanel) this.invPanel.classList.toggle('book-open', on);
   }
 
@@ -2628,14 +2780,19 @@ class Game {
     html += '</div><div class="book-grid">';
     for (const r of RECIPES.filter(r=>r.cat===this._bookCat)) {
       const idx=RECIPES.indexOf(r);
-      const needTxt=Object.keys(r.need).map(k=>ITEMS[k].cn+'×'+r.need[k]).join('+');
+      const needTxt=Object.keys(r.need).map(k=>needName(k)+'×'+r.need[k]).join('+');
       const cur = r.gear ? (this.gear[r.gear]||0) : 0;
       const blocked = r.gear && this._gearBlocked(r);
       const lower = blocked && r.tier < cur;
       const repair = r.gear && !blocked && this._gearWorn(r.gear) && cur===r.tier;
-      const tag = !blocked ? (repair?'（可修理）':'') : (lower?'（已有更好）':'（已装备）');
-      const ready = !blocked && Object.keys(r.need).every(k=>(counts[k]||0)>=r.need[k]);
-      html += '<div class="book-row'+(ready?' ready':'')+(lower?' off':'')+'" data-r="'+idx+'">'
+      // 严格配方摆不下（工具 5 格 / 箱子 8 格…）：标出来，让人知道要去工作台
+      let needSlots=0;
+      if (r.gear || r.strict) for (const k in r.need) needSlots+=r.need[k];
+      const tooBig = needSlots > this._craftCap();
+      const tag = tooBig ? '（需工作台）'
+        : (!blocked ? (repair?'（可修理）':'') : (lower?'（已有更好）':'（已装备）'));
+      const ready = !blocked && !tooBig && Object.keys(r.need).every(k=>(counts[k]||0)>=r.need[k]);
+      html += '<div class="book-row'+(ready?' ready':'')+((lower||tooBig)?' off':'')+'" data-r="'+idx+'">'
            +  '<canvas width="16" height="16"></canvas>'
            +  '<span class="bname">'+recipeName(r)+tag+'</span>'
            +  '<span class="bneed">'+(ready?'可合成 · ':'')+needTxt+'</span>'
@@ -2652,13 +2809,22 @@ class Game {
     });
   }
 
-  // 点配方书：把材料从背包搬进 4×4 合成格
+  // 点配方书：把材料从背包搬进合成格（背包 2×2 / 工作台 3×3）
   _fillRecipe(r) {
     if (r.gear && this._gearBlocked(r)) {
       const cur=this.gear[r.gear]||0;
       this._toast(r.tier<cur ? ('已经有更好的'+GEAR_N[r.gear]+'（'+tierNameOf(r.gear,cur)+'）了')
         : ('已经装备了完好的'+GEAR_N[r.gear]));
       return;
+    }
+    // 严格配方要一格摆一个：格数不够就是"3×3 才做得出来"的意思
+    if (r.gear || r.strict) {
+      let needSlots=0;
+      for (const k in r.need) needSlots+=r.need[k];
+      if (needSlots > this._craftCap()) {
+        this._toast('这套合成要占 '+needSlots+' 格，背包 2×2 放不下：先做一只工作台（4 木板），放下后右键它');
+        return;
+      }
     }
     this._returnCraftItems();
     if (this.cursorItem) {
@@ -2671,6 +2837,7 @@ class Game {
       if ((counts[k]||0) < r.need[k]) { this._toast('材料不够：还缺 '+ITEMS[k].cn); this._afterInvChange(); return; }
     }
     let slot=0;
+    const cap=this._craftCap();
     for (const k in r.need) {
       let want=r.need[k];
       for (let i=0;i<36 && want>0;i++) {
@@ -2680,9 +2847,9 @@ class Game {
         s.n-=take; want-=take;
         if (s.n<=0) this.inv[i]=null;
       }
-      // 装备要"一格一个"分开摆（和原版图案一个意思），普通配方则整堆放一格
-      if (r.gear) { for (let j=0;j<r.need[k] && slot<16;j++) this.craft[slot++]={id:k, n:1}; }
-      else if (slot<16) this.craft[slot++]={id:k, n:r.need[k]};
+      // 严格配方要"一格一个"分开摆（和原版摆图案一个意思），普通配方则整堆放一格
+      if (r.gear || r.strict) { for (let j=0;j<r.need[k] && slot<cap;j++) this.craft[slot++]={id:k, n:1}; }
+      else if (slot<cap) this.craft[slot++]={id:k, n:r.need[k]};
     }
     this._afterInvChange();
     this._toast('已填入合成台：'+recipeName(r));
@@ -2701,6 +2868,7 @@ class Game {
     this._eatT=0; this._eatId=null; this._eatSlot=-1; this._hungerKey='';
     this.w.reset();
     this.furnaces=new Map(); this.furnaceOpen=false; this.furnaceKey=null;
+    this.chests=new Map(); this.chestOpen=false; this.chestKey=null; this.chestArr=null;
     this.inv=new Array(36).fill(null);
     this.craft=new Array(16).fill(null);
     this.cursorItem=null;
@@ -2751,7 +2919,7 @@ class Game {
 
   _saveObject() {
     const p=this.p;
-    return { v:7, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
+    return { v:8, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
       difficulty:this.difficulty, keepInventory:this.keepInventory,
       food:this.food, sat:this.sat, exh:this._exh,
       time:this.time, day:this.day, weather:this.weather, savedAt:Date.now(),
@@ -2759,7 +2927,9 @@ class Game {
       inv:this.inv, craft:this.craft, cursor:this.cursorItem,
       gear:this.gear, gearDur:this.gearDur, edits:[...this.w.edits.entries()],
       // 熔炉内容物与燃烧进度：不存的话读档回来原料和产物就没了
-      furnaces:[...this.furnaces.entries()] };
+      furnaces:[...this.furnaces.entries()],
+      // 箱子：只存有东西的，空的箱子不占存档空间（被打开过的空箱子重新打开时再建）
+      chests:[...this.chests.entries()].filter(e => Array.isArray(e[1]) && e[1].some(Boolean)) };
   }
   exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(this._saveObject())))); }
 
@@ -2815,7 +2985,9 @@ class Game {
     if (this.gameActive) {
       if (this.invOpen) this._toggleInv(false);
       if (this.furnaceOpen) this._closeFurnace();
+      if (this.chestOpen) this._closeChest();
       this.furnaces.clear();
+      this.chests.clear();
       this.gameActive=false;
       this.w.reset();
       this._clearMobs();
@@ -2858,7 +3030,7 @@ class Game {
   }
 
   _applySave(json) {
-    if (!json || !(json.v>=1 && json.v<=7) || typeof json.seed!=='number') throw new Error('不是有效的存档');
+    if (!json || !(json.v>=1 && json.v<=8) || typeof json.seed!=='number') throw new Error('不是有效的存档');
     // v5.1 世界从 96 抬到 128、地形整体 +32：老存档的地形高度、挖掘记录、玩家和火把
     // 都要按同一量平移，才能"原地不动"地搬进新世界。
     const dy = (json.worldH===CH) ? 0 : SAVE_DY;
@@ -2918,6 +3090,21 @@ class Game {
           in:clean(f.in), fuel:clean(f.fuel), out:clean(f.out),
           burn:Math.max(0, +f.burn||0), burnMax:Math.max(0, +f.burnMax||0), cook:Math.max(0, +f.cook||0),
         });
+      }
+    }
+    // 箱子：坐标 y 同样随地形平移；每格逐项校验之后收进 27 格定长数组
+    this.chests=new Map();
+    this.chestOpen=false; this.chestKey=null; this.chestArr=null;
+    if (json.v>=8 && Array.isArray(json.chests)) {
+      const clean = s => (s && ITEMS[s.id] && s.n>0) ? {id:s.id, n:Math.min(STACK_MAX, s.n|0)} : null;
+      for (const e of json.chests) {
+        if (!Array.isArray(e) || e.length!==2 || !Array.isArray(e[1])) continue;
+        const a=String(e[0]).split(',');
+        if (a.length!==3) continue;
+        const nk=(+a[0])+','+((+a[1])+dy)+','+(+a[2]);
+        const arr=new Array(27).fill(null);
+        for (let i=0;i<27;i++) arr[i]=clean(e[1][i]);
+        if (arr.some(Boolean)) this.chests.set(nk, arr);
       }
     }
     // 背包
@@ -3172,6 +3359,7 @@ class Game {
       this.w.sb(r.x,r.y,r.z,B.AIR);
       this._popTorchAbove(r.x,r.y,r.z);
       this._spillFurnace(r.x,r.y,r.z);
+      this._spillChest(r.x,r.y,r.z);
       if (drop) {
         const left=this._addItem(drop, 1);
         this._toast(left>0 ? '背包已满，'+ITEMS[drop].cn+'没捡起来' : '+1 '+ITEMS[drop].cn);
@@ -3188,7 +3376,7 @@ class Game {
     const r=this.ia.cast();
     if (r.hit) {
       const bd=BD[this.w.gb(r.x,r.y,r.z)];
-      if (bd && isFinite(bd.t)) { this.w.sb(r.x,r.y,r.z,B.AIR); this._popTorchAbove(r.x,r.y,r.z); this._spillFurnace(r.x,r.y,r.z); }
+      if (bd && isFinite(bd.t)) { this.w.sb(r.x,r.y,r.z,B.AIR); this._popTorchAbove(r.x,r.y,r.z); this._spillFurnace(r.x,r.y,r.z); this._spillChest(r.x,r.y,r.z); }
     }
   }
 
@@ -3290,8 +3478,9 @@ class Game {
     this.furnaceKey=this._furnKeyOf(x,y,z);
     this.furnaceOpen=true;
     if (this._eatT>0) this._stopEat();
-    // 面板和背包互斥，别让两个界面叠在一起
+    // 面板和背包/箱子互斥，别让两个界面叠在一起
     if (this.invOpen) this._toggleInv(false);
+    if (this.chestOpen) this._closeChest();
     this.invPanel.style.display='none';
     this.furnPanel.style.display='block';
     this.blocker.style.display='none';
@@ -3407,14 +3596,146 @@ class Game {
     }
   }
 
+  // ===================== 箱子 =====================
+  // 每个箱子一份 27 格存储：'x,y,z' → Array(27)。第一次打开/存档时按需建。
+  _chestKeyOf(x,y,z) { return x+','+y+','+z; }
+  _chestAt(x,y,z) {
+    const k=this._chestKeyOf(x,y,z);
+    let arr=this.chests.get(k);
+    if (!arr) { arr=new Array(27).fill(null); this.chests.set(k, arr); }
+    return arr;
+  }
+  _openChest(x,y,z) {
+    if (!this.gameActive) return;
+    if (this._eatT>0) this._stopEat();
+    if (this.invOpen) this._toggleInv(false);
+    if (this.furnaceOpen) this._closeFurnace();
+    this.chestArr=this._chestAt(x,y,z);
+    this.chestKey=this._chestKeyOf(x,y,z);
+    this.chestOpen=true;
+    this.invPanel.style.display='none';
+    this.furnPanel.style.display='none';
+    this.chestPanel.style.display='block';
+    this.blocker.style.display='none';
+    if (!IS_TOUCH && document.pointerLockElement) document.exitPointerLock();
+    this._renderChest();
+    this._renderCursor();
+  }
+  _closeChest() {
+    if (!this.chestOpen) return;
+    this.chestOpen=false; this.chestArr=null; this.chestKey=null;
+    this.chestPanel.style.display='none';
+    if (this.cursorItem) {
+      const left=this._addItem(this.cursorItem.id, this.cursorItem.n);
+      this.cursorItem = left>0 ? {id:this.cursorItem.id, n:left} : null;
+      if (left>0) this._toast('背包已满，有物品没放下');
+    }
+    this._renderCursor(); this._hotbarRender(); this._scheduleSave();
+  }
+  _closeChestResume() {
+    if (!this.gameActive) return;
+    this._closeChest();
+    if (IS_TOUCH) return;
+    if (document.pointerLockElement) return;
+    this.blocker.style.display='none';
+    this._requestLock();
+  }
+  _renderChest() {
+    if (!this.chestOpen || !this.chestPanel || this.chestPanel.style.display==='none') return;
+    const put=(el, st) => {
+      if (!el) return;
+      this._paint(el.querySelector('canvas'), st ? st.id : null);
+      el.querySelector('.cnt').textContent = st && st.n>1 ? st.n : '';
+    };
+    const cg=this.chestGridEl.children;
+    for (let i=0;i<cg.length;i++) put(cg[i], this.chestArr ? this.chestArr[i] : null);
+    const mn=this.chestMainEl.children, ht=this.chestHotEl.children;
+    for (let i=0;i<ht.length;i++) put(ht[i], this.inv[i]);
+    for (let i=0;i<mn.length;i++) put(mn[i], this.inv[9+i]);
+  }
+  _afterChestChange() {
+    this._renderChest(); this._renderCursor(); this._hotbarRender(); this._scheduleSave();
+  }
+  // 箱子的取放规则和背包一致：左键拿/放整堆、右键一半/一个、Shift 整堆转移
+  _chestClick(area, i, e) {
+    if (!this.gameActive || !this.chestOpen) return;
+    if (e && e.clientX != null) { this.cursorEl.style.left=e.clientX+'px'; this.cursorEl.style.top=e.clientY+'px'; }
+    if (e && e.shiftKey) { this._chestQuick(area, i); this._afterChestChange(); return; }
+    const arr = area==='chest' ? this.chestArr : this.inv;
+    const idx = area==='chest' ? i : (area==='cmain' ? 9+i : i);
+    if (!arr) return;
+    const st = arr[idx];
+    const right = !!(e && e.button===2);
+    let cur = this.cursorItem;
+    if (!cur) {
+      if (!st) return;
+      if (right) {
+        const half=Math.ceil(st.n/2);
+        this.cursorItem={id:st.id,n:half};
+        st.n-=half; if (st.n<=0) arr[idx]=null;
+      } else { this.cursorItem=st; arr[idx]=null; }
+    } else if (!st) {
+      if (right) { arr[idx]={id:cur.id,n:1}; cur.n--; if (cur.n<=0) this.cursorItem=null; }
+      else { arr[idx]=cur; this.cursorItem=null; }
+    } else if (st.id===cur.id) {
+      if (right) { if (st.n<STACK_MAX) { st.n++; cur.n--; if (cur.n<=0) this.cursorItem=null; } }
+      else {
+        const a=Math.min(STACK_MAX-st.n, cur.n);
+        st.n+=a; cur.n-=a;
+        if (cur.n<=0) this.cursorItem=null;
+      }
+    } else {
+      if (right) return;
+      arr[idx]=cur; this.cursorItem=st;
+    }
+    this._afterChestChange();
+  }
+  _chestQuick(area, i) {
+    const arr=this.chestArr; if (!arr) return;
+    if (area==='chest') {
+      const st=arr[i]; if (!st) return;
+      const left=this._addItem(st.id, st.n);
+      arr[i] = left>0 ? {id:st.id, n:left} : null;
+      return;
+    }
+    const idx = area==='cmain' ? 9+i : i;
+    const st=this.inv[idx]; if (!st) return;
+    for (let j=0;j<27 && st.n>0;j++) {
+      const t=arr[j];
+      if (t && t.id===st.id && t.n<STACK_MAX) { const a=Math.min(STACK_MAX-t.n, st.n); t.n+=a; st.n-=a; }
+    }
+    for (let j=0;j<27 && st.n>0;j++) if (!arr[j]) { arr[j]={id:st.id, n:st.n}; st.n=0; }
+    if (st.n<=0) this.inv[idx]=null;
+  }
+  // 箱子被挖掉/替换：东西倒进背包，状态删除（放不下就丢，提示一句）
+  _spillChest(x,y,z) {
+    const k=this._chestKeyOf(x,y,z);
+    const arr=this.chests.get(k);
+    if (!arr) return;
+    this.chests.delete(k);
+    if (this.chestOpen && this.chestKey===k) this._closeChest();
+    if (this.mode!=='survival') return;
+    let lost=false;
+    for (const s of arr) if (s && s.n>0 && this._addItem(s.id, s.n)>0) lost=true;
+    if (lost) this._toast('背包放不下，箱子里的东西掉了一些');
+  }
+
   _useOrPlace() {
     const r=this.ia.cast();
     if (r && r.hit && this.w.gb(r.x,r.y,r.z)===B.BED) { this._sleep(); return; }
-    // 熔炉：空手（或手里不是方块）右键开炉；手里拿着方块时照常放置到炉子上
-    if (r && r.hit && isFurnace(this.w.gb(r.x,r.y,r.z))) {
-      const st0=this.inv[this.selSlot];
-      const it0=st0 && ITEMS[st0.id];
-      if (!st0 || !it0 || it0.block==null) { this._openFurnace(r.x,r.y,r.z); return; }
+    // 熔炉 / 工作台 / 箱子：空手（或手里不是方块）右键打开界面；手里拿着方块时照常放置到上面
+    if (r && r.hit) {
+      const bid0=this.w.gb(r.x,r.y,r.z);
+      if (isFurnace(bid0) || bid0===B.CRAFTING_TABLE || isChest(bid0)) {
+        const st0=this.inv[this.selSlot];
+        const it0=st0 && ITEMS[st0.id];
+        if (!st0 || !it0 || it0.block==null) {
+          if (isFurnace(bid0)) this._openFurnace(r.x,r.y,r.z);
+          else if (bid0===B.CRAFTING_TABLE) this._openTable();
+          else this._openChest(r.x,r.y,r.z);
+          return;
+        }
+      }
     }
     const st=this.inv[this.selSlot];
     if (!st) return;
@@ -3438,8 +3759,9 @@ class Game {
     }
     // 熔炉：按玩家朝向挑一个 id（正面朝向自己）
     if (it.block===B.FURNACE_ZP) pid = this._furnacePidForPlayer();
-    // 往已有熔炉的位置再放一个方块，先把炉子里的东西倒出来，别留下孤儿状态
+    // 往已有熔炉/箱子的位置再放一个方块，先把里面的东西倒出来，别留下孤儿状态
     if (r && r.hit && isFurnace(this.w.gb(r.px,r.py,r.pz))) this._spillFurnace(r.px,r.py,r.pz);
+    if (r && r.hit && isChest(this.w.gb(r.px,r.py,r.pz))) this._spillChest(r.px,r.py,r.pz);
     if (this.mode==='survival') {
       if (this.ia.plc(r, pid)) {
         st.n--;
@@ -3592,16 +3914,18 @@ class Game {
         if (now-this._lastSpace<280) { this.p.flying=!this.p.flying; this.p.vel.y=0; }
         this._lastSpace=now;
       }
-      // E 打开/关闭背包（游戏中按 E 会先解锁鼠标，关闭时再锁回去）；熔炉面板开着时先关熔炉
+      // E 打开/关闭背包（游戏中按 E 会先解锁鼠标，关闭时再锁回去）；熔炉/箱子面板开着时先关它们
       if (e.code==='KeyE' && !e.repeat && this.gameActive) {
-        if (this.furnaceOpen) this._closeFurnaceResume();
+        if (this.chestOpen) this._closeChestResume();
+        else if (this.furnaceOpen) this._closeFurnaceResume();
         else if (this.playing && !IS_TOUCH) { document.exitPointerLock(); this._toggleInv(true); }
         else if (this.invOpen) this._closeInvResume();
         else this._toggleInv();
       }
       // Esc 先关面板（浏览器本身也会退出鼠标锁定）
       if (e.code==='Escape') {
-        if (this.furnaceOpen) this._closeFurnaceResume();
+        if (this.chestOpen) this._closeChestResume();
+        else if (this.furnaceOpen) this._closeFurnaceResume();
         else if (this.invOpen) this._closeInvResume();
       }
       this.keys[e.code]=true;
@@ -3617,6 +3941,7 @@ class Game {
       if (IS_TOUCH) { this._startTouch(); return; }
       if (this.invOpen) this._toggleInv(false);
       if (this.furnaceOpen) this._closeFurnace();
+      if (this.chestOpen) this._closeChest();
       this._lockRequested = true;
       const el = this.r.domElement;
       // 老浏览器没有参数版/Promise 版，先准备好最朴素的调用当退路
@@ -3734,6 +4059,38 @@ class Game {
     bindFurnSlot(this.furnInEl,'in');
     bindFurnSlot(this.furnFuelEl,'fuel');
     bindFurnSlot(this.furnOutEl,'out');
+    // 箱子面板：关闭按钮 + 槽位点击（触屏长按当右键，和背包一致）
+    document.getElementById('chestClose').addEventListener('click', ()=>this._closeChestResume());
+    this.chestPanel.addEventListener('click', e=>{
+      const el=e.target.closest('.slot2');
+      if (el && el.dataset.area) this._chestClick(el.dataset.area, +el.dataset.i, e);
+    });
+    this.chestPanel.addEventListener('contextmenu', e=>{
+      e.preventDefault();
+      const el=e.target.closest('.slot2');
+      if (!el || !el.dataset.area || IS_TOUCH) return;
+      this._chestClick(el.dataset.area, +el.dataset.i, {button:2, shiftKey:false});
+    });
+    let chestLp=null, chestLpFired=false;
+    this.chestPanel.addEventListener('pointerdown', e=>{
+      if (e.pointerType!=='touch' || !this.chestOpen) return;
+      const el=e.target.closest('.slot2');
+      if (!el || !el.dataset.area) return;
+      chestLpFired=false;
+      clearTimeout(chestLp);
+      chestLp=setTimeout(()=>{
+        chestLpFired=true;
+        this._chestClick(el.dataset.area, +el.dataset.i,
+          {button:2, shiftKey:false, clientX:e.clientX, clientY:e.clientY});
+      }, 300);
+    });
+    const chestEnd = () => { clearTimeout(chestLp); chestLp=null; if (chestLpFired) setTimeout(()=>{ chestLpFired=false; }, 400); };
+    this.chestPanel.addEventListener('pointerup', chestEnd);
+    this.chestPanel.addEventListener('pointercancel', chestEnd);
+    this.chestPanel.addEventListener('click', e=>{
+      if (!chestLpFired) return;
+      e.preventDefault(); e.stopPropagation();
+    }, true);
     document.getElementById('invClose').addEventListener('click', ()=>this._closeInvResume());
     document.getElementById('bookBtn').addEventListener('click', ()=>this._toggleBook());
     // 配方书点一行 → 自动把材料搬进合成格（原来是忘了接这个监听，行只是"看起来能点"）
@@ -3812,7 +4169,7 @@ class Game {
       e.preventDefault(); e.stopPropagation();     // 捕获阶段，先于槽位委托
     }, true);
     addEventListener('mousemove', e=>{
-      if (!this.invOpen) return;
+      if (!(this.invOpen || this.chestOpen || this.furnaceOpen)) return;
       this.cursorEl.style.left=e.clientX+'px';
       this.cursorEl.style.top=e.clientY+'px';
     });
@@ -3884,11 +4241,12 @@ class Game {
     }
     this.playing = locked;
     if (locked) this._lockAt = performance.now();     // 视角热身在 mousemove 里用
-    // 打开背包/熔炉时虽然没锁鼠标，但也不该同时挂着"继续游戏"菜单
-    this.blocker.style.display = (locked || this.invOpen || this.furnaceOpen) ? 'none' : 'flex';
+    // 打开背包/熔炉/箱子时虽然没锁鼠标，但也不该同时挂着"继续游戏"菜单
+    this.blocker.style.display = (locked || this.invOpen || this.furnaceOpen || this.chestOpen) ? 'none' : 'flex';
     if (locked) {
       if (this.invOpen) this._toggleInv(false);
       if (this.furnaceOpen) this._closeFurnace();
+      if (this.chestOpen) this._closeChest();
     } else {
       this._lockRequested = false;
       document.getElementById('startHint').textContent = '';
