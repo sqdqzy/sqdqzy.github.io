@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>agent7 · Win7 单文件 AI Agent</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#1a1d24; --fg:#e8eaed; --sub:#9aa0a6;
+  --accent:#4c8dff; --ok:#28c76f; --warn:#ff9f43;
+  --line:#2a2f3a; --input:#0b0d11;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;padding:16px;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  display:flex;flex-direction:column;gap:14px;min-height:100vh;
+  padding-bottom:40px;max-width:620px;margin:0 auto;width:100%;
+}
+h1{font-size:15px;font-weight:600;color:var(--sub);margin:0;text-align:center;letter-spacing:2px}
+h2{font-size:16px;font-weight:700;margin:0;color:var(--fg)}
+.card{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card-title{font-size:13px;color:var(--sub);font-weight:600;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--accent)}
+.hero{text-align:center;padding:22px 14px 18px}
+.hero-icon{font-size:44px;line-height:1}
+.hero h2{font-size:21px;margin:10px 0 6px}
+.hero p{font-size:13px;color:var(--sub);margin:0;line-height:1.7}
+.dl{
+  display:block;text-align:center;text-decoration:none;
+  background:var(--accent);color:#fff;font-weight:800;font-size:17px;
+  padding:16px;border-radius:13px;letter-spacing:1px;
+}
+.dl:active{transform:scale(.98)}
+.dl-sub{text-align:center;font-size:12px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:6px 0;vertical-align:top;border-bottom:1px solid var(--line)}
+td:first-child{color:var(--sub);width:104px;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+code,.mono{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px;background:var(--input);border:1px solid var(--line);
+  border-radius:6px;padding:1px 6px;color:#c9d1d9;word-break:break-all;
+}
+ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px}
+li{font-size:13.5px;line-height:1.75;color:#d5d9de}
+li b{color:var(--fg)}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.links a{
+  flex:1;min-width:120px;text-align:center;text-decoration:none;
+  background:var(--line);color:var(--fg);font-size:13px;font-weight:600;
+  padding:11px;border-radius:10px;
+}
+.note{font-size:12px;color:var(--sub);line-height:1.8}
+.tag{
+  display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;
+  background:rgba(76,141,255,.16);color:var(--accent);letter-spacing:.5px;
+}
+.tag.ok{background:rgba(40,199,111,.16);color:var(--ok)}
+.tag.warn{background:rgba(255,159,67,.16);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<h1>AGENT7</h1>
+
+<div class="card hero">
+  <div class="hero-icon">🖥️</div>
+  <h2>agent7</h2>
+  <p>Windows 7 32 位 单文件 AI Agent<br>一个 exe，零运行时依赖</p>
+</div>
+
+<a class="dl" href="./agent7.exe" download>⬇ 下载 agent7.exe</a>
+<div class="dl-sub">811,008 字节 · 无需安装 · 拖进 Win7 直接双击运行</div>
+
+<div class="card">
+  <div class="card-title">文件信息</div>
+  <table>
+    <tr><td>文件名</td><td><code>agent7.exe</code></td></tr>
+    <tr><td>大小</td><td>811,008 字节</td></tr>
+    <tr><td>架构</td><td>x86 (32 位)</td></tr>
+    <tr><td>SHA256</td><td><code>3b1b9aff6ba6566aa193339680fdce5e569686219498f5c4706f9889190b858b</code></td></tr>
+    <tr><td>TLS 栈</td><td>Mbed TLS 2.28.9（静态内置）</td></tr>
+    <tr><td>根证书</td><td>Mozilla CA bundle，113 张（已内置）</td></tr>
+    <tr><td>DLL 依赖</td><td><code>KERNEL32 USER32 GDI32 ADVAPI32 CRYPT32 WS2_32 msvcrt</code><br><span class="note">全部为 Windows 7 自带</span></td></tr>
+    <tr><td>源码</td><td><a class="mono" href="https://github.com/sqdqzy/agent7" target="_blank" rel="noopener">github.com/sqdqzy/agent7</a></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title">在 Windows 7 里怎么跑</div>
+  <ol>
+    <li>下载完成后，把 <code>agent7.exe</code> 放到 <code>C:\Users\Public\</code>。</li>
+    <li>双击运行。窗口里填 <b>API 地址</b>、<b>API Key</b>、<b>模型名</b>，点「保存」。</li>
+    <li>点「测试连接」验证链路通畅。</li>
+    <li>直接提问即可，它会调用工具读写文件、执行命令、联网搜索、截图并点击。</li>
+    <li>屏幕操作期间窗口会自动隐藏；<b>再双击一次 exe 即可强制中断</b>当前屏幕任务。</li>
+  </ol>
+</div>
+
+<div class="card">
+  <div class="card-title">为什么需要自带 TLS 栈</div>
+  <p class="note">
+    Windows 7 的 Schannel 只带 CBC 套件，而现在的 API 服务端普遍强制
+    TLS 1.2 + ECDHE + AES-GCM。<br><br>
+    也就是说：<b style="color:var(--warn)">即便把注册表里的 cipher suite 全部写满，Win7 也握手不上</b> ——
+    这是系统限制，不是配置问题。<br><br>
+    所以 agent7 直接把 Mbed TLS 静态编译进 exe，自带 113 张根证书，
+    不依赖系统证书库、不依赖 WinHTTP，也就不需要额外安装任何运行库。
+  </p>
+  <div>
+    <span class="tag">单文件</span>
+    <span class="tag ok">零依赖</span>
+    <span class="tag warn">Win7 专用 TLS</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">配置存放位置</div>
+  <p class="note">
+    配置写在注册表 <code>HKCU\Software\Agent7</code>，API Key 使用
+    Windows DPAPI 加密后存储（同一用户同一台机器才能解密）。
+  </p>
+</div>
+
+<div class="links">
+  <a href="https://github.com/sqdqzy/agent7" target="_blank" rel="noopener">GitHub 源码</a>
+  <a href="https://github.com/sqdqzy/agent7/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
+</div>
+
+<p class="dl-sub" style="margin-top:4px">© 2026 神奇的乔治亚 · 页面由 AI 协作完成</p>
+
+</body>
+</html>
