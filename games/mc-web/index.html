@@ -132,7 +132,7 @@ canvas { display: block; }
 }
 #mineBar { height: 100%; width: 0%; background: #fff; border-radius: 4px; }
 #toast {
-  position: fixed; left: 50%; bottom: 150px; z-index: 60; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 176px; z-index: 60; transform: translateX(-50%);
   color: #fff; font-size: 15px; background: rgba(0,0,0,0.65); padding: 8px 16px; border-radius: 6px;
   opacity: 0; transition: opacity 0.3s; pointer-events: none; user-select: none; max-width: 80vw; text-align: center;
 }
@@ -185,14 +185,45 @@ canvas { display: block; }
   position: absolute; right: -2px; bottom: -4px; font: 700 13px/1 ui-monospace, monospace;
   color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none;
 }
-#bookPane { border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; padding-top: 8px; max-height: 30vh; overflow-y: auto; }
-.book-cat { font-size: 12px; color: #7f8a99; margin: 8px 0 2px; letter-spacing: 1px; }
-.book-row { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; cursor: pointer; }
+#bookPane { border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; padding-top: 8px; max-height: 46vh; overflow-y: auto; }
+/* 分类页签：工具有 5 档 25 条，平铺一列要翻半天，所以按 基础/工具/装备 分开看 */
+.book-tabs { display: flex; gap: 6px; margin: 0 0 6px; position: sticky; top: -8px; background: rgba(20,22,28,0.98); padding: 4px 0; z-index: 1; }
+.book-tab {
+  flex: 1; font-size: 12px; color: #aab4c2; background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; padding: 4px 0; cursor: pointer;
+}
+.book-tab.on { color: #fff; background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); }
+.book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.book-row { display: flex; align-items: center; gap: 7px; padding: 3px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12.5px; cursor: pointer; }
 .book-row:hover { background: rgba(255,255,255,0.09); }
-.book-row canvas { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
-.book-row .bneed { color: #8d97a5; font-size: 11.5px; margin-left: auto; white-space: nowrap; }
+.book-row canvas { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
+.book-row .bname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book-row .bneed { color: #8d97a5; font-size: 10.5px; margin-left: auto; white-space: nowrap; }
 .book-row.ready .bneed { color: #7ed07e; }
-.gear-line { font-size: 12.5px; color: #bcd; margin: 8px 0 0; }
+.book-row.off { opacity: 0.45; }
+.gear-line { font-size: 12.5px; color: #bcd; margin: 8px 0 0; line-height: 1.7; }
+/* 工具耐久条：挂在快捷栏正上方，只在装备了工具时出现 */
+#toolHud {
+  position: fixed; bottom: 140px; left: 50%; z-index: 50; transform: translateX(-50%);
+  display: none; flex-wrap: wrap; justify-content: center; gap: 4px 10px;
+  width: max-content; max-width: 92vw; pointer-events: none;
+}
+#toolHud .tg {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(0,0,0,0.5); border-radius: 3px; padding: 2px 6px;
+  font-size: 11.5px; color: #dfe4ea; white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+#toolHud .tg b { font-weight: 500; }
+#toolHud .tg i {
+  display: block; width: 44px; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,0.2); overflow: hidden;
+}
+#toolHud .tg s { display: block; height: 100%; background: #6ec06e; }
+#toolHud .tg.mid s { background: #e0c14a; }
+#toolHud .tg.low s { background: #d9534f; }
+#toolHud .tg.low b { color: #ff9a95; }
+#toolHud .tg em { font-style: normal; font-size: 10.5px; color: #9aa4b0; }
 /* ===== 熔炉 ===== */
 #furnPanel {
   position: fixed; left: 50%; top: 50%; z-index: 120; transform: translate(-50%,-50%);
@@ -329,6 +360,11 @@ body.touch #act-btns { display: flex; }
   #hotbar { bottom: 10px; }
   #hotbar .slot { width: 44px; height: 44px; }
   #hotbar .slot canvas { width: 26px; height: 26px; }
+  #toolHud { bottom: 140px; gap: 3px 6px; max-width: 96vw; }
+  #toolHud .tg { font-size: 10.5px; padding: 1px 4px; gap: 4px; }
+  #toolHud .tg i { width: 30px; }
+  #toolHud .tg em { display: none; }
+  .book-grid { grid-template-columns: 1fr; }
   #debug { font-size: 11px; padding: 6px 8px; }
   #blocker .title { font-size: 34px; }
   #startBtn { font-size: 19px; padding: 10px 30px; }
@@ -388,7 +424,7 @@ body.touch #act-btns { display: flex; }
     </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v5.2</div>
+  <div id="ver">v5.3</div>
 </div>
 
 <div id="crosshair"></div>
@@ -402,6 +438,7 @@ body.touch #act-btns { display: flex; }
 <div id="toast"></div>
 <div id="hurtFlash"></div>
 <div id="hotbar"></div>
+<div id="toolHud"></div>
 <div id="joy"><div class="knob"></div></div>
 <div id="act-btns">
   <div class="abtn" id="btn-sneak">潜</div>
@@ -430,10 +467,12 @@ body.touch #act-btns { display: flex; }
     <div class="inv-label">创造物品栏（点击拿一组）</div>
     <div class="inv-area" id="creativeGrid"></div>
   </div>
-  <div class="inv-label">背包（27 格）</div>
-  <div class="inv-area" id="invMain"></div>
-  <div class="inv-label">快捷栏（1-9 / 滚轮切换）</div>
-  <div class="inv-area" id="invHot"></div>
+  <div id="invSections">
+    <div class="inv-label">背包（27 格）</div>
+    <div class="inv-area" id="invMain"></div>
+    <div class="inv-label">快捷栏（1-9 / 滚轮切换）</div>
+    <div class="inv-area" id="invHot"></div>
+  </div>
   <div id="bookPane" style="display:none"></div>
 </div>
 <div id="furnPanel">
@@ -911,16 +950,30 @@ function genItemIcons() {
   });
 }
 
-// 装备等级：0=无 1=皮革 2=铁 3=金 4=钻石
-// 2/3 级要的是"锭"——铁矿石和金矿石必须先过熔炉，这是冶炼这步的意义所在
-const TIER_N = ['', '皮革', '铁', '金', '钻石'];
-const TIER_MAT = ['', 'leather', 'iron_ingot', 'gold_ingot', 'diamond'];
+// 工具与护甲走两条不同的材料线（和原版一致：工具没有皮革档，护甲没有木/石档）：
+//   工具 1木 2石 3铁 4金 5钻石 —— 木镐就能挖石头，石镐才能挖金，铁镐才能挖钻石
+//   护甲 1皮革 2铁 3金 4钻石
+// 工具档位刻意和方块 tier 对齐：BD 里的 tier 1/2/3 正好等于木/石/铁。
+const TOOL_TIER_N = ['', '木', '石', '铁', '金', '钻石'];
+const TOOL_TIER_MAT = ['', 'oak_planks', 'cobblestone', 'iron_ingot', 'gold_ingot', 'diamond'];
+const ARMOR_TIER_N = ['', '皮革', '铁', '金', '钻石'];
+const ARMOR_TIER_MAT = ['', 'leather', 'iron_ingot', 'gold_ingot', 'diamond'];
 const GEAR_N = { sword:'剑', axe:'斧', pick:'镐', shovel:'铲', hoe:'锄', helmet:'头盔', chest:'胸甲', legs:'护腿', boots:'靴子' };
 const TOOL_KINDS = ['sword', 'axe', 'pick', 'shovel', 'hoe'];
 const ARMOR_KINDS = ['helmet', 'chest', 'legs', 'boots'];
-const TIER_SPEED = [1, 2.5, 4, 6, 9];                    // 对应工具类方块的挖掘速度倍率
-const SWORD_DMG = [1, 4, 5, 5, 7];                       // 剑攻击力（按等级，0=空手）
-const ARMOR_PTS = [0, 1, 2, 2, 3];                       // 每件护甲点数（每点减伤 4%）
+function isToolKind(k) { return TOOL_KINDS.indexOf(k) >= 0; }
+function tierNameOf(k, t) { return (isToolKind(k) ? TOOL_TIER_N : ARMOR_TIER_N)[t] || ''; }
+function tierMatOf(k, t) { return (isToolKind(k) ? TOOL_TIER_MAT : ARMOR_TIER_MAT)[t]; }
+function tierMaxOf(k) { return isToolKind(k) ? 5 : 4; }
+// 挖掘速度倍率（工具类方块）/ 剑攻击力 / 每件护甲点数（每点减伤 4%）
+// 金：快但脆（耐久 32），和原版一样是"用得爽但一天就坏"的定位
+const TIER_SPEED = [1, 2, 4, 6, 7, 8];
+const SWORD_DMG  = [1, 4, 5, 6, 4, 7];
+const ARMOR_PTS  = [0, 1, 2, 2, 3];
+// 耐久上限（原版数值）：每次挖对应方块 / 挥剑 / 挨打各扣 1 点，归零就碎
+const DUR_TOOL  = [0, 59, 131, 250, 32, 1561];
+const DUR_ARMOR = [0, 80, 240, 112, 528];
+function durMaxOf(k, t) { return ((isToolKind(k) ? DUR_TOOL : DUR_ARMOR)[t]) || 0; }
 const GEAR_COST = { sword:2, axe:3, pick:3, shovel:1, hoe:2, helmet:5, chest:8, legs:7, boots:4 };
 // 木棍数刻意各不相同：这套合成是"无序配方"（不看摆位），斧和镐在原版都是 3 材料 + 2 棍，
 // 照着抄会导致永远只合出斧（先匹配到的那条），所以给斧多要一根当"长柄"。
@@ -954,19 +1007,23 @@ const SMELT = {
 const FUELS = { coal:80, charcoal:80, oak_planks:15, oak_log:15, spruce_log:15, stick:5 };
 function fuelValue(id) { return FUELS[id]||0; }
 function smeltOf(id) { return SMELT[id]||null; }
-// 套装合成：四种材料 × 9 件
-for (let tier=1; tier<=4; tier++) for (const k of TOOL_KINDS.concat(ARMOR_KINDS)) {
-  const need = {}; need[TIER_MAT[tier]] = GEAR_COST[k];
-  if (GEAR_STICK[k]) need.stick = GEAR_STICK[k];
-  RECIPES.push({ gear:k, tier, need, cat: TOOL_KINDS.indexOf(k)>=0 ? '工具' : '装备' });
+// 套装合成：工具 5 档 × 5 件，护甲 4 档 × 4 件
+for (let tier=1; tier<=5; tier++) for (const k of TOOL_KINDS) {
+  const need = {}; need[tierMatOf(k, tier)] = GEAR_COST[k];
+  need.stick = GEAR_STICK[k];
+  RECIPES.push({ gear:k, tier, need, cat:'工具' });
+}
+for (let tier=1; tier<=4; tier++) for (const k of ARMOR_KINDS) {
+  const need = {}; need[tierMatOf(k, tier)] = GEAR_COST[k];
+  RECIPES.push({ gear:k, tier, need, cat:'装备' });
 }
 function recipeName(r) {
-  return r.gear ? TIER_N[r.tier]+GEAR_N[r.gear] : ITEMS[r.out.id].cn + (r.out.n>1 ? ' ×'+r.out.n : '');
+  return r.gear ? tierNameOf(r.gear, r.tier)+GEAR_N[r.gear] : ITEMS[r.out.id].cn + (r.out.n>1 ? ' ×'+r.out.n : '');
 }
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
-const GAME_VER = '5.2';
+const GAME_VER = '5.3';
 const LS_SAVE = 'mcweb.autosave.v3';
 const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
@@ -2022,6 +2079,7 @@ class Game {
     this.settingsPanel=document.getElementById('settingsPanel');
     this.debugEl=document.getElementById('debug');
     this.hotbarEl=document.getElementById('hotbar');
+    this.toolHudEl=document.getElementById('toolHud');
     this.vitalsEl=document.getElementById('vitals');
     this.heartsEl=document.getElementById('hearts');
     this.hungerEl=document.getElementById('hunger');
@@ -2036,6 +2094,7 @@ class Game {
     this.toastEl=document.getElementById('toast');
     this.flashEl=document.getElementById('hurtFlash');
     this.invPanel=document.getElementById('invPanel');
+    this.invSections=document.getElementById('invSections');
     this.invMainEl=document.getElementById('invMain');
     this.invHotEl=document.getElementById('invHot');
     this.craftGridEl=document.getElementById('craftGrid');
@@ -2061,11 +2120,13 @@ class Game {
     this._saveFailMsg='';
     this._quotaWarned=false;
     this.invOpen=false;         // 背包/合成台面板是否打开
+    this._bookCat='基础';       // 配方书当前页签
     this.selSlot=0; this.keys={}; this.joy={f:0,s:0,sneak:false}; this.playing=false;
     this.inv=new Array(36).fill(null);    // 0-8 快捷栏，9-35 背包
     this.craft=new Array(16).fill(null);  // 4×4 合成格
     this.cursorItem=null;                 // 鼠标上"拿着"的一堆物品
     this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
+    this.gearDur={}; this._durWarn={};    // 每件装备的剩余耐久（键同 gear）
     this.time=DAY_LEN*0.25; this.day=1; this.weather='clear';
     this._stormT=120+Math.random()*240;   // 距下次雷暴秒数
     // 难度 / 规则 / 饥饿
@@ -2150,7 +2211,11 @@ class Game {
   }
   _paintGear(cv, kind, tier) {
     const ctx=cv.getContext('2d'); ctx.clearRect(0,0,16,16);
-    const col=['#8a8a8a','#a06a3c','#c9ccd6','#e0c14a','#5fe0e0'][tier] || '#ccc';
+    // 工具和护甲的档位材料不同，颜色表也分开（木=棕、石=灰蓝）
+    const cols = isToolKind(kind)
+      ? ['#8a8a8a','#b07a44','#98a0a8','#c9ccd6','#e0c14a','#5fe0e0']
+      : ['#8a8a8a','#a06a3c','#c9ccd6','#e0c14a','#5fe0e0'];
+    const col=cols[tier] || '#ccc';
     ctx.fillStyle=col; ctx.fillRect(4,1,8,14);
     ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.fillRect(4,1,8,3);
     ctx.fillStyle='#0d1014'; ctx.font='bold 9px sans-serif';
@@ -2235,7 +2300,7 @@ class Game {
     if (slots.every(n=>n===1)) {
       for (const r of RECIPES) {
         if (!r.gear) continue;
-        if (this.gear[r.gear]>=r.tier) continue;
+        if (this._gearBlocked(r)) continue;
         const ks=Object.keys(r.need);
         let sum=0; for (const k of ks) sum+=r.need[k];
         if (sum!==total || ks.length!==ids.length) continue;
@@ -2353,9 +2418,13 @@ class Game {
     if (r0.gear) {
       if (this.cursorItem) { this._toast('手上有东西：先清空光标再锻造'); return false; }
       this._consumeCraft(r0);
-      this.gear[r0.gear]=r0.tier; this.p.gear=this.gear;
+      this.gear[r0.gear]=r0.tier;
+      this.gearDur[r0.gear]=durMaxOf(r0.gear, r0.tier);
+      this.p.gear=this.gear;
+      this._durWarn={};
       this._afterInvChange();
-      this._toast('已装备 '+TIER_N[r0.tier]+GEAR_N[r0.gear]);
+      this._hud();
+      this._toast('已装备 '+recipeName(r0)+'（耐久 '+durMaxOf(r0.gear, r0.tier)+'）');
       return true;
     }
     // 批量时锁死"当前这个配方"：材料放多了也只合这一种，材料不够就停，
@@ -2409,11 +2478,73 @@ class Game {
     this._scheduleSave();
   }
 
+  // ===================== 装备耐久 =====================
+  _gearMax(kind) { return durMaxOf(kind, this.gear[kind]||0); }
+  // 剩余耐久：老存档没存 gearDur，按满耐久处理
+  _gearLeft(kind) {
+    const t=this.gear[kind]||0; if (!t) return 0;
+    const max=durMaxOf(kind,t), d=this.gearDur ? this.gearDur[kind] : null;
+    return (d==null || !isFinite(d)) ? max : clamp(d, 0, max);
+  }
+  _gearWorn(kind) { const t=this.gear[kind]||0; return t>0 && this._gearLeft(kind) < durMaxOf(kind,t); }
+  // 这一条还值不值得做：已有更高档 → 不做（别浪费材料）；同档且完好 → 不做；
+  // 同档但磨损了 → 允许，等于"重做一把当修理"。
+  _gearBlocked(r) {
+    const cur=this.gear[r.gear]||0;
+    if (!cur) return false;
+    if (r.tier < cur) return true;
+    if (r.tier > cur) return false;
+    return !this._gearWorn(r.gear);
+  }
+  _wearGear(kind, amt) {
+    const t=this.gear[kind]||0;
+    if (!t || this.mode==='creative') return;
+    const max=durMaxOf(kind,t);
+    let d=this.gearDur[kind]; if (d==null || !isFinite(d)) d=max;
+    d=Math.max(0, d-(amt||1));
+    this.gearDur[kind]=d;
+    const name=tierNameOf(kind,t)+GEAR_N[kind];
+    if (d<=0) {
+      this.gear[kind]=0; this.gearDur[kind]=0; this.p.gear=this.gear;
+      this._toast(name+'用坏了'+(kind==='pick'?'（挖石头会慢很多）':''));
+      this._afterInvChange(); this._hud();
+    } else {
+      // 耐久见底前提醒一次（每次换新工具重新计）
+      this._durWarn=this._durWarn||{};
+      const low=Math.max(3, Math.round(max*0.12));
+      if (d<=low && this._durWarn[kind]!==t) {
+        this._durWarn[kind]=t;
+        this._toast('⚠ '+name+'快用坏了（剩 '+d+' 次）');
+      }
+      this._hudTool();
+    }
+    this._scheduleSave();
+  }
+
+  _hudTool() {
+    if (!this.toolHudEl) return;
+    let html='';
+    for (const k of TOOL_KINDS) {
+      const t=this.gear[k]||0; if (!t) continue;
+      const max=this._gearMax(k), d=this._gearLeft(k), pct=d/max;
+      const cls = pct<=0.12 ? 'low' : (pct<=0.4 ? 'mid' : '');
+      html += '<span class="tg '+(cls||'')+'"><b>'+tierNameOf(k,t)+GEAR_N[k]+'</b>'
+           +  '<i><s style="width:'+Math.max(0,(pct*100)).toFixed(0)+'%"></s></i>'
+           +  '<em>'+d+'/'+max+'</em></span>';
+    }
+    this.toolHudEl.innerHTML=html;
+    this.toolHudEl.style.display = html ? 'flex' : 'none';
+  }
+
   _renderGear() {
     const g=document.getElementById('gearLine'); if (!g) return;
     const gs=[];
-    for (const k in this.gear) if (this.gear[k]>0) gs.push(TIER_N[this.gear[k]]+GEAR_N[k]);
-    g.textContent = gs.length ? '已装备：'+gs.join('、')+'（锻造后自动穿上）' : '未装备套装（合成后自动穿上）';
+    for (const k in this.gear) {
+      const t=this.gear[k]||0; if (!t) continue;
+      const max=durMaxOf(k,t), d=this._gearLeft(k);
+      gs.push(tierNameOf(k,t)+GEAR_N[k]+(max?(' '+d+'/'+max):''));
+    }
+    g.textContent = gs.length ? '已装备：'+gs.join('、') : '未装备套装（合成后自动穿上 · 工具有耐久，用坏要重做）';
   }
 
   _toggleInv(force) {
@@ -2439,6 +2570,7 @@ class Game {
       this.bookPane.style.display='none';
       this._renderCursor(); this._hotbarRender();
     }
+    this._syncBookMode();
   }
 
   // 关闭背包后直接回游戏：背包是"暂时松开鼠标"的状态，不是退出，
@@ -2469,7 +2601,15 @@ class Game {
   _toggleBook(force) {
     const show = force!=null ? force : this.bookPane.style.display==='none';
     this.bookPane.style.display = show ? 'block' : 'none';
+    this._syncBookMode();
     if (show) this._renderBook();
+  }
+  // 配方书展开时把背包/快捷栏收起来：47 条配方 + 4×4 合成台 + 27 格背包同时摆，
+  // 屏幕矮一点就会挤成两层滚动条。点一行会自动从背包取料，收起不影响用。
+  _syncBookMode() {
+    const on = this.invOpen && this.bookPane && this.bookPane.style.display!=='none';
+    if (this.invSections) this.invSections.style.display = on ? 'none' : 'block';
+    if (this.invPanel) this.invPanel.classList.toggle('book-open', on);
   }
 
   _renderBook() {
@@ -2479,23 +2619,29 @@ class Game {
     for (const s of this.inv) if (s) counts[s.id]=(counts[s.id]||0)+s.n;
     for (const s of this.craft) if (s) counts[s.id]=(counts[s.id]||0)+s.n;
     const catNames=['基础','工具','装备'];
-    let html='';
-    for (const cat of catNames) {
-      const list=RECIPES.filter(r=>r.cat===cat);
-      if (!list.length) continue;
-      html += '<div class="book-cat">'+cat+'</div>';
-      for (const r of list) {
-        const idx=RECIPES.indexOf(r);
-        const needTxt=Object.keys(r.need).map(k=>ITEMS[k].cn+'×'+r.need[k]).join(' + ');
-        const owned = r.gear && (this.gear[r.gear]||0)>=r.tier;
-        const ready = !owned && Object.keys(r.need).every(k=>(counts[k]||0)>=r.need[k]);
-        html += '<div class="book-row'+(ready?' ready':'')+'" data-r="'+idx+'">'
-             +  '<canvas width="16" height="16"></canvas>'
-             +  '<span>'+recipeName(r)+(owned?'（已装备）':'')+'</span>'
-             +  '<span class="bneed">'+(ready?'可合成 · ':'')+needTxt+'</span>'
-             +  '</div>';
-      }
+    if (!catNames.includes(this._bookCat)) this._bookCat='基础';
+    let html='<div class="book-tabs">';
+    for (const c of catNames) {
+      const n=RECIPES.filter(r=>r.cat===c).length;
+      html += '<button class="book-tab'+(c===this._bookCat?' on':'')+'" data-c="'+c+'">'+c+' '+n+'</button>';
     }
+    html += '</div><div class="book-grid">';
+    for (const r of RECIPES.filter(r=>r.cat===this._bookCat)) {
+      const idx=RECIPES.indexOf(r);
+      const needTxt=Object.keys(r.need).map(k=>ITEMS[k].cn+'×'+r.need[k]).join('+');
+      const cur = r.gear ? (this.gear[r.gear]||0) : 0;
+      const blocked = r.gear && this._gearBlocked(r);
+      const lower = blocked && r.tier < cur;
+      const repair = r.gear && !blocked && this._gearWorn(r.gear) && cur===r.tier;
+      const tag = !blocked ? (repair?'（可修理）':'') : (lower?'（已有更好）':'（已装备）');
+      const ready = !blocked && Object.keys(r.need).every(k=>(counts[k]||0)>=r.need[k]);
+      html += '<div class="book-row'+(ready?' ready':'')+(lower?' off':'')+'" data-r="'+idx+'">'
+           +  '<canvas width="16" height="16"></canvas>'
+           +  '<span class="bname">'+recipeName(r)+tag+'</span>'
+           +  '<span class="bneed">'+(ready?'可合成 · ':'')+needTxt+'</span>'
+           +  '</div>';
+    }
+    html += '</div>';
     this.bookPane.innerHTML=html;
     const rows=this.bookPane.querySelectorAll('.book-row');
     rows.forEach(row=>{
@@ -2508,7 +2654,12 @@ class Game {
 
   // 点配方书：把材料从背包搬进 4×4 合成格
   _fillRecipe(r) {
-    if (r.gear && (this.gear[r.gear]||0)>=r.tier) { this._toast('已经装备了同级或更好的'+GEAR_N[r.gear]); return; }
+    if (r.gear && this._gearBlocked(r)) {
+      const cur=this.gear[r.gear]||0;
+      this._toast(r.tier<cur ? ('已经有更好的'+GEAR_N[r.gear]+'（'+tierNameOf(r.gear,cur)+'）了')
+        : ('已经装备了完好的'+GEAR_N[r.gear]));
+      return;
+    }
     this._returnCraftItems();
     if (this.cursorItem) {
       const left=this._addItem(this.cursorItem.id, this.cursorItem.n);
@@ -2554,6 +2705,7 @@ class Game {
     this.craft=new Array(16).fill(null);
     this.cursorItem=null;
     this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
+    this.gearDur={}; this._durWarn={};
     this.time=DAY_LEN*0.25; this.day=1; this.weather='clear'; this._stormT=120+Math.random()*240;
     this._clearMobs();
     // 找一块像样的陆地出生：高于海面、不是沙滩/高山、不是雪原
@@ -2599,13 +2751,13 @@ class Game {
 
   _saveObject() {
     const p=this.p;
-    return { v:6, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
+    return { v:7, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
       difficulty:this.difficulty, keepInventory:this.keepInventory,
       food:this.food, sat:this.sat, exh:this._exh,
       time:this.time, day:this.day, weather:this.weather, savedAt:Date.now(),
       player:{x:p.pos.x, y:p.pos.y, z:p.pos.z, yaw:p.yaw, pitch:p.pitch, hp:p.health},
       inv:this.inv, craft:this.craft, cursor:this.cursorItem,
-      gear:this.gear, edits:[...this.w.edits.entries()],
+      gear:this.gear, gearDur:this.gearDur, edits:[...this.w.edits.entries()],
       // 熔炉内容物与燃烧进度：不存的话读档回来原料和产物就没了
       furnaces:[...this.furnaces.entries()] };
   }
@@ -2706,7 +2858,7 @@ class Game {
   }
 
   _applySave(json) {
-    if (!json || !(json.v>=1 && json.v<=6) || typeof json.seed!=='number') throw new Error('不是有效的存档');
+    if (!json || !(json.v>=1 && json.v<=7) || typeof json.seed!=='number') throw new Error('不是有效的存档');
     // v5.1 世界从 96 抬到 128、地形整体 +32：老存档的地形高度、挖掘记录、玩家和火把
     // 都要按同一量平移，才能"原地不动"地搬进新世界。
     const dy = (json.worldH===CH) ? 0 : SAVE_DY;
@@ -2730,7 +2882,27 @@ class Game {
     }
     this.time=+json.time||0; this.day=json.day||1; this.weather=json.weather==='storm'?'storm':'clear';
     this._stormT=120+Math.random()*240;
-    this.gear=Object.assign({sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0}, json.gear||{});
+    // 装备：v5.3 起工具改为"木/石/铁/金/钻石"五档（原版顺序），旧档的
+    // 皮革/铁/金/钻石 = 1/2/3/4 要整体后移一档，否则旧铁镐读进来会变成石镐。
+    // 护甲档位没动（皮革/铁/金/钻石），原样保留。
+    const g0=Object.assign({sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0}, json.gear||{});
+    if ((json.v||1) <= 6) for (const k of TOOL_KINDS) {
+      const t=g0[k]|0;
+      g0[k] = t<=0 ? 0 : (t===1 ? 1 : t+1);
+    }
+    for (const k in g0) g0[k]=clamp(g0[k]|0, 0, tierMaxOf(k));
+    this.gear=g0;
+    // 耐久：v7 之前没这字段，按满耐久处理；存到 0 的直接当已碎
+    this.gearDur={};
+    for (const k in g0) {
+      if (!g0[k]) continue;
+      const max=durMaxOf(k, g0[k]);
+      const d=(json.gearDur && typeof json.gearDur[k]==='number') ? json.gearDur[k] : max;
+      const dd=clamp(d, 0, max);
+      if (dd<=0) { g0[k]=0; this.gearDur[k]=0; }
+      else this.gearDur[k]=dd;
+    }
+    this._durWarn={};
     // 熔炉：坐标的 y 跟地形一起平移；内容物逐项过一遍合法性（存档可能来自旧版本）
     this.furnaces=new Map();
     this.furnaceOpen=false; this.furnaceKey=null;
@@ -2965,6 +3137,7 @@ class Game {
     const hf=(t*24+6)%24, hour=Math.floor(hf), min=Math.floor((hf-hour)*60);
     this.clockEl.textContent='第'+this.day+'天 '+String(hour).padStart(2,'0')+':'+String(min).padStart(2,'0')
       +(this.weather==='storm'?' ⛈':(this.isNight()?' 🌙':' ☀'));
+    this._hudTool();
   }
 
   _toast(msg) {
@@ -3006,6 +3179,8 @@ class Game {
         // 树叶偶尔掉苹果：给生存前期一个稳定食物来源
         if (this._addItem('apple', 1)===0) this._toast('树叶里掉出了苹果');
       }
+      // 磨损放最后：工具碎了这条提示不该被"+1 圆石"盖掉
+      if (bd.cls && this.gear[bd.cls]) this._wearGear(bd.cls, 1);
     }
   }
 
@@ -3313,6 +3488,7 @@ class Game {
     const d=new THREE.Vector3(0,0,-1).applyQuaternion(this.cam.quaternion);
     d.y=0; d.normalize();
     mob.hurt(dmg, d.x, d.z);
+    if (this.gear.sword) this._wearGear('sword', 1);
     if (mob.dead) this._mobDrops(mob);
   }
   _mobDrops(mob) {
@@ -3333,6 +3509,8 @@ class Game {
     this.flashEl.style.opacity=0.35;
     setTimeout(()=>{ this.flashEl.style.opacity=0; }, 180);
     this._addExh(0.1);   // MC：受伤消耗 0.1 exhaustion
+    // 挨打时身上每件护甲各掉 1 点耐久（和原版一样，护甲是"挨出来的消耗"）
+    if (this.mode==='survival') for (const k of ARMOR_KINDS) if (this.gear[k]) this._wearGear(k, 1);
     this._hud();
     if (this.p.health<=0) this._die();
   }
@@ -3344,6 +3522,7 @@ class Game {
       this.craft=new Array(16).fill(null);
       this.cursorItem=null;
       this.gear={sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0};
+      this.gearDur={}; this._durWarn={};
       this.p.gear=this.gear;
     }
     this._stopEat();
@@ -3559,6 +3738,8 @@ class Game {
     document.getElementById('bookBtn').addEventListener('click', ()=>this._toggleBook());
     // 配方书点一行 → 自动把材料搬进合成格（原来是忘了接这个监听，行只是"看起来能点"）
     this.bookPane.addEventListener('click', e=>{
+      const tab=e.target.closest ? e.target.closest('.book-tab') : null;
+      if (tab) { this._bookCat=tab.dataset.c; this._renderBook(); return; }
       const row=e.target.closest ? e.target.closest('.book-row') : null;
       if (!row || !this.invOpen) return;
       const r=RECIPES[+row.dataset.r];
