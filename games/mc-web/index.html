@@ -434,7 +434,7 @@ body.touch #act-btns { display: flex; }
     </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v5.4</div>
+  <div id="ver">v5.5</div>
 </div>
 
 <div id="crosshair"></div>
@@ -1111,7 +1111,7 @@ function needName(id) { return NEED_CN[id] || (ITEMS[id] ? ITEMS[id].cn : id); }
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
-const GAME_VER = '5.4';
+const GAME_VER = '5.5';
 const LS_SAVE = 'mcweb.autosave.v3';
 const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
@@ -2160,6 +2160,10 @@ class Game {
     this.p.onHurt=()=>this.onPlayerHurt();   // 受伤红闪/死亡重生统一入口
     this.ia=new Interact(this.w,this.cam,this.p);
     this.mobs=[];
+    this.drops=[];                    // 地上的掉落物实体
+    this._dropGeo=new THREE.BoxGeometry(1,1,1);   // 尺寸统一走 mesh.scale，别和几何体乘两遍
+    this._dropLookCache=new Map();    // 物品 id → 外观（材质缓存）
+    this._pickBuf={}; this._pickTimer=0; this._fullWarnT=0;
 
     // DOM 引用
     this.blocker=document.getElementById('blocker');
@@ -2876,6 +2880,7 @@ class Game {
     this.gearDur={}; this._durWarn={};
     this.time=DAY_LEN*0.25; this.day=1; this.weather='clear'; this._stormT=120+Math.random()*240;
     this._clearMobs();
+    this._clearDrops();
     // 找一块像样的陆地出生：高于海面、不是沙滩/高山、不是雪原
     let sx=8, sz=8;
     outer:
@@ -2991,6 +2996,7 @@ class Game {
       this.gameActive=false;
       this.w.reset();
       this._clearMobs();
+      this._clearDrops();
       this.inv=new Array(36).fill(null);
       this.craft=new Array(16).fill(null);
       this.cursorItem=null;
@@ -3133,6 +3139,7 @@ class Game {
       this._addItem(json.cursor.id, Math.min(STACK_MAX, json.cursor.n|0));
     }
     this._clearMobs();
+    this._clearDrops();
     const pl=json.player||{};
     const cx=Math.floor((pl.x||8)/CS), cz=Math.floor((pl.z||8)/CS);
     this._spawnChunkSync(cx, cz);
@@ -3334,6 +3341,119 @@ class Game {
     this._toastT=setTimeout(()=>{ this.toastEl.style.opacity=0; }, 2200);
   }
 
+  // ===================== 掉落物 =====================
+  // 挖方块、打死怪、拆熔炉/箱子，东西不再直接塞进背包，而是变成落在地上的小实体：
+  // 有重力、落下去会弹一下、靠近时被吸过来捡起。原版就是这个行为，
+  // 好处是背包满了东西不会凭空消失，也能看清自己挖到了什么。
+  _clearDrops() {
+    for (const d of this.drops) if (d.mesh) this.w.scene.remove(d.mesh);
+    this.drops=[];
+  }
+  // 外观按物品复用：方块做小立方体（直接用方块贴图），其他物品做始终朝向镜头的精灵
+  _dropLook(id) {
+    let l=this._dropLookCache.get(id);
+    if (l) return l;
+    const it=ITEMS[id]; if (!it) return null;
+    let tn=it.tex;
+    if (!tn && it.block!=null) { const def=BF[it.block]; tn=def && (def.all||def.top||def.side); }
+    if (it.block!=null && tn && this.w.tex[tn]) {
+      l={ kind:'cube', mat:new THREE.MeshLambertMaterial({ map:this.w.tex[tn] }) };
+    } else {
+      const cv=document.createElement('canvas'); cv.width=16; cv.height=16;
+      this._paint(cv, id);
+      const tx=new THREE.CanvasTexture(cv);
+      tx.magFilter=THREE.NearestFilter; tx.minFilter=THREE.NearestFilter;
+      l={ kind:'sprite', mat:new THREE.SpriteMaterial({ map:tx, transparent:true, depthWrite:false }) };
+    }
+    this._dropLookCache.set(id, l);
+    return l;
+  }
+  // pop 是抛起力度：挖方块 0.55、拆箱子/熔炉 0.35（别炸得满屏飞）、怪掉落 1
+  _spawnDrop(id, n, x, y, z, pop) {
+    if (!ITEMS[id] || !(n>0)) return null;
+    // 附近已有同种且叠得下的，直接并进去：砍一棵树不该生成十几个实体
+    for (const d of this.drops) {
+      if (d.id!==id || d.n+n>STACK_MAX) continue;
+      if (d.mesh.position.distanceToSquared(new THREE.Vector3(x,y,z))<1.0) { d.n+=n; return d; }
+    }
+    const look=this._dropLook(id); if (!look) return null;
+    const mesh = look.kind==='cube' ? new THREE.Mesh(this._dropGeo, look.mat) : new THREE.Sprite(look.mat);
+    mesh.scale.setScalar(look.kind==='cube' ? 0.30 : 0.26);
+    mesh.position.set(x, y+0.12, z);
+    this.w.scene.add(mesh);
+    const p = (pop==null ? 0.55 : pop);   // 显式传 0 就是"轻轻放下"，别被 || 吞成默认值
+    const d={ id, n, mesh, kind:look.kind, age:0, rest:false, pulled:false,
+      y0:mesh.position.y, spin:Math.random()*Math.PI*2,
+      vel:new THREE.Vector3((Math.random()-0.5)*1.6*p, 1.9*p+0.25, (Math.random()-0.5)*1.6*p) };
+    this.drops.push(d);
+    return d;
+  }
+  // 拾取提示合并成一条（挖一片石头不该刷屏）
+  _pickToast(id, n) {
+    this._pickBuf[id]=(this._pickBuf[id]||0)+n;
+    if (this._pickTimer) return;
+    this._pickTimer=setTimeout(()=>{
+      this._pickTimer=0;
+      const buf=this._pickBuf; this._pickBuf={};
+      const parts=[];
+      for (const k in buf) if (ITEMS[k]) parts.push(ITEMS[k].cn+' ×'+buf[k]);
+      // 一次捡回一大堆（比如拆箱子）时别刷出一条长到能当小说看的提示
+      if (parts.length>3) this._toast('+ '+parts.slice(0,3).join('、')+' 等 '+parts.length+' 种');
+      else if (parts.length) this._toast('+ '+parts.join('、'));
+    }, 400);
+  }
+  _dropTick(dt) {
+    if (!this.drops.length) return;
+    const p=this.p.pos, now=(this.now||0);
+    let picked=false;
+    for (let i=this.drops.length-1;i>=0;i--) {
+      const d=this.drops[i], m=d.mesh;
+      d.age+=dt;
+      const dx=p.x-m.position.x, dy=(p.y+0.85)-m.position.y, dz=p.z-m.position.z;
+      const hd=Math.hypot(dx,dz);
+      // 进了拾取范围就关掉物理，往玩家身上飘（原版的吸附感）
+      if (this.mode==='survival' && d.age>0.35 && hd<1.8 && Math.abs(dy)<1.8) {
+        d.rest=false; d.pulled=true; d.vel.set(0,0,0);
+        const k=Math.min(1, dt*9);
+        m.position.x+=dx*k; m.position.z+=dz*k; m.position.y+=dy*k;
+        if (hd<0.75) {
+          const left=this._addItem(d.id, d.n, true);
+          if (left<d.n) { this._pickToast(d.id, d.n-left); picked=true; }
+          if (left<=0) { this.drops.splice(i,1); this.w.scene.remove(m); continue; }
+          // 背包满了：剩下的留在原地，缓一会儿再试，只提示一次
+          d.n=left; d.pulled=false; d.age=-1.0;
+          if (!this._fullWarnT) {
+            this._fullWarnT=setTimeout(()=>{ this._fullWarnT=0; }, 1500);
+            this._toast('背包满了，'+ITEMS[d.id].cn+'先放在地上');
+          }
+          continue;
+        }
+      } else if (d.pulled) { d.pulled=false; d.vel.set(0,-0.6,0); }
+
+      if (!d.pulled && !d.rest) {
+        d.vel.y -= 26*dt;                       // 重力
+        m.position.x += d.vel.x*dt;
+        m.position.y += d.vel.y*dt;
+        m.position.z += d.vel.z*dt;
+        const fr=Math.min(1, 3*dt);
+        d.vel.x-=d.vel.x*fr; d.vel.z-=d.vel.z*fr;
+        // 落地：脚底那一格是实体方块就停在它顶面
+        const fy=Math.floor(m.position.y-0.13);
+        if (isSolidBlock(this.w.gb(Math.floor(m.position.x), fy, Math.floor(m.position.z)))
+            && m.position.y-0.13 < fy+1) {
+          m.position.y=fy+1.13;
+          if (d.vel.y<-1.6) { d.vel.y=-d.vel.y*0.25; d.vel.x*=0.55; d.vel.z*=0.55; }
+          else { d.vel.set(0,0,0); d.rest=true; d.y0=m.position.y; }
+        }
+        if (m.position.y<-8) { this.drops.splice(i,1); this.w.scene.remove(m); continue; }  // 掉出世界
+      }
+      // 停住后原地上下浮动 + 自转（原版掉落物也这么飘着）
+      if (d.rest) m.position.y = d.y0 + Math.sin(now*2.2+d.spin)*0.045;
+      if (d.kind==='cube') m.rotation.y += dt*1.5;
+    }
+    if (picked) { this._hotbarRender(); if (this.invOpen) this._renderInvSlots(); }
+  }
+
   // ===================== 挖掘 / 攻击 / 放置 / 用床 =====================
   _mineTick(dt) {
     const r=this._castR;
@@ -3361,11 +3481,11 @@ class Game {
       this._spillFurnace(r.x,r.y,r.z);
       this._spillChest(r.x,r.y,r.z);
       if (drop) {
-        const left=this._addItem(drop, 1);
-        this._toast(left>0 ? '背包已满，'+ITEMS[drop].cn+'没捡起来' : '+1 '+ITEMS[drop].cn);
+        // 掉成地上的实体，玩家走过去才捡起来（原版行为）
+        this._spawnDrop(drop, 1, r.x+0.5, r.y+0.5, r.z+0.5, 0.55);
       } else if ((bid===B.OAK_LEAVES || bid===B.SPRUCE_LEAVES) && Math.random()<0.05) {
         // 树叶偶尔掉苹果：给生存前期一个稳定食物来源
-        if (this._addItem('apple', 1)===0) this._toast('树叶里掉出了苹果');
+        this._spawnDrop('apple', 1, r.x+0.5, r.y+0.5, r.z+0.5, 0.5);
       }
       // 磨损放最后：工具碎了这条提示不该被"+1 圆石"盖掉
       if (bd.cls && this.gear[bd.cls]) this._wearGear(bd.cls, 1);
@@ -3393,7 +3513,7 @@ class Game {
         if (!n || tx+n[0]!==x || tz+n[1]!==z || ty!==y) continue;
       } else if (ty!==y+1) continue;
       this.w.sb(tx,ty,tz, B.AIR);
-      if (this.mode==='survival') this._addItem('torch', 1);
+      if (this.mode==='survival') this._spawnDrop('torch', 1, tx+0.5, ty+0.5, tz+0.5, 0.45);
       this._toast('火把失去支撑，掉了下来');
     }
   }
@@ -3417,7 +3537,7 @@ class Game {
     if (!f.out) return true;
     return f.out.id===s.out && f.out.n+s.n<=STACK_MAX;
   }
-  // 熔炉被挖掉/替换：里面的东西倒进背包，状态删除
+  // 熔炉被挖掉/替换：里面的东西摊到地上，状态删除
   _spillFurnace(x,y,z) {
     const k=this._furnKeyOf(x,y,z);
     const f=this.furnaces.get(k);
@@ -3425,11 +3545,12 @@ class Game {
     this.furnaces.delete(k);
     if (this.furnaceOpen && this.furnaceKey===k) this._closeFurnace();
     if (this.mode!=='survival') return;
-    let lost=false;
-    for (const s of [f.in, f.fuel, f.out]) {
-      if (s && s.n>0 && this._addItem(s.id, s.n)>0) lost=true;
-    }
-    if (lost) this._toast('背包放不下，熔炉里的东西掉了一些');
+    // 原版是撒一地，不是直接塞背包 —— 让玩家自己走过去捡
+    const list=[f.in, f.fuel, f.out].filter(s=>s && s.n>0);
+    list.forEach((s,i)=>{
+      const a=(i/list.length)*Math.PI*2, r=0.25+0.55*Math.sqrt((i+1)/list.length);
+      this._spawnDrop(s.id, s.n, x+0.5+Math.cos(a)*r, y+0.7, z+0.5+Math.sin(a)*r, 0.4);
+    });
   }
   // 每帧推进：燃料 → 燃烧倒计时 → 当前物品进度 → 出货
   _furnaceTick(dt) {
@@ -3707,7 +3828,7 @@ class Game {
     for (let j=0;j<27 && st.n>0;j++) if (!arr[j]) { arr[j]={id:st.id, n:st.n}; st.n=0; }
     if (st.n<=0) this.inv[idx]=null;
   }
-  // 箱子被挖掉/替换：东西倒进背包，状态删除（放不下就丢，提示一句）
+  // 箱子被挖掉/替换：里面的东西摊到地上，状态删除
   _spillChest(x,y,z) {
     const k=this._chestKeyOf(x,y,z);
     const arr=this.chests.get(k);
@@ -3715,9 +3836,13 @@ class Game {
     this.chests.delete(k);
     if (this.chestOpen && this.chestKey===k) this._closeChest();
     if (this.mode!=='survival') return;
-    let lost=false;
-    for (const s of arr) if (s && s.n>0 && this._addItem(s.id, s.n)>0) lost=true;
-    if (lost) this._toast('背包放不下，箱子里的东西掉了一些');
+    // 一箱最多 27 堆：撒的时候沿圆周分开摆，否则全落在同一格上互相穿模
+    const list=arr.filter(s=>s && s.n>0);
+    // 半径按 sqrt 铺开：堆少时挨得近、堆多时散到 1 格内，谁也不叠在谁身上
+    list.forEach((s,i)=>{
+      const a=(i/list.length)*Math.PI*2, r=0.2+0.8*Math.sqrt((i+1)/list.length);
+      this._spawnDrop(s.id, s.n, x+0.5+Math.cos(a)*r, y+0.7, z+0.5+Math.sin(a)*r, 0.45);
+    });
   }
 
   _useOrPlace() {
@@ -3820,11 +3945,12 @@ class Game {
     if (!dr || !dr.length) return;
     // 兼容单条 ['id',min,max] 与多条 [['id',min,max], ...]
     const list = Array.isArray(dr[0]) ? dr : [dr];
-    for (const d of list) {
+    list.forEach((d,i)=>{
       const n=d[1]+Math.floor(Math.random()*(d[2]-d[1]+1));
-      const left=this._addItem(d[0], n);
-      if (ITEMS[d[0]]) this._toast('获得 '+ITEMS[d[0]].cn+' ×'+(n-left));
-    }
+      if (n<=0) return;
+      const a=(i/list.length)*Math.PI*2, r=0.18;
+      this._spawnDrop(d[0], n, mob.pos.x+Math.cos(a)*r, mob.pos.y+0.35, mob.pos.z+Math.sin(a)*r, 1);
+    });
   }
   onPlayerHurt() {
     this.flashEl.style.background='#f00';
@@ -4429,6 +4555,7 @@ class Game {
         this._castR=this.ia.cast();
         if (this.mode==='survival') { this._mineTick(dt); this._hungerTick(dt); this._eatTick(dt); }
         this._mobTick(dt);
+        this._dropTick(dt);
         this._envTick(dt);
         this._hud();
       } else if (this.gameActive) {
