@@ -193,6 +193,40 @@ canvas { display: block; }
 .book-row .bneed { color: #8d97a5; font-size: 11.5px; margin-left: auto; white-space: nowrap; }
 .book-row.ready .bneed { color: #7ed07e; }
 .gear-line { font-size: 12.5px; color: #bcd; margin: 8px 0 0; }
+/* ===== 熔炉 ===== */
+#furnPanel {
+  position: fixed; left: 50%; top: 50%; z-index: 120; transform: translate(-50%,-50%);
+  --slot: 46px;
+  background: rgba(20,22,28,0.97); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
+  color: #e3e6eb; padding: 14px 16px 12px; display: none;
+  box-shadow: 0 10px 44px rgba(0,0,0,0.65);
+}
+#furnPanel .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+#furnPanel .inv-title { font-size: 14px; letter-spacing: 2px; color: #aab4c2; }
+#furnPanel .inv-head button {
+  font-size: 12.5px; color: #fff; background: rgba(255,255,255,0.13);
+  border: 1px solid rgba(255,255,255,0.28); border-radius: 5px; padding: 5px 11px; cursor: pointer;
+}
+#furnPanel .inv-head button:hover { background: rgba(255,255,255,0.24); }
+.furn-wrap { display: flex; align-items: center; gap: 16px; padding: 2px 0 12px; }
+.furn-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+/* 火焰：燃烧中才点亮，高度/亮度随剩余燃料收缩 */
+.furn-flame {
+  width: 26px; height: 26px; opacity: 0; transition: opacity 0.18s;
+  background: radial-gradient(circle at 50% 72%, #ffe07a 0%, #ff9a2e 42%, #c1560f 72%, rgba(193,86,15,0) 78%);
+  border-radius: 50%;
+}
+.furn-arrow {
+  position: relative; width: 52px; height: 10px; border-radius: 5px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);
+}
+.furn-prog { height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #f0b04a, #ffd782); transition: width 0.12s linear; }
+#furnStatus { border-bottom: 0; }
+@media (max-width: 600px) {
+  #furnPanel { --slot: 40px; padding: 10px 12px; }
+  .furn-wrap { gap: 10px; }
+  .furn-arrow { width: 36px; }
+}
 @media (max-width: 600px) {
   #invPanel { --slot: 35px; padding: 10px; }
   .craft-arrow { font-size: 16px; }
@@ -354,7 +388,7 @@ body.touch #act-btns { display: flex; }
     </div>
     <div id="settingsMsg"></div>
   </div>
-  <div id="ver">v5.1</div>
+  <div id="ver">v5.2</div>
 </div>
 
 <div id="crosshair"></div>
@@ -401,6 +435,22 @@ body.touch #act-btns { display: flex; }
   <div class="inv-label">快捷栏（1-9 / 滚轮切换）</div>
   <div class="inv-area" id="invHot"></div>
   <div id="bookPane" style="display:none"></div>
+</div>
+<div id="furnPanel">
+  <div class="inv-head">
+    <span class="inv-title">熔炉</span>
+    <span><button id="furnClose">关闭 (E)</button></span>
+  </div>
+  <div class="furn-wrap">
+    <div class="furn-col">
+      <div class="slot2" id="furnIn" title="原料：矿石 / 沙子 / 生肉 / 原木"></div>
+      <div class="furn-flame" id="furnFlame"></div>
+      <div class="slot2" id="furnFuel" title="燃料：煤 / 木炭 / 木板 / 原木 / 木棍"></div>
+    </div>
+    <div class="furn-arrow"><div class="furn-prog" id="furnProg"></div></div>
+    <div class="slot2 out" id="furnOut" title="产物"></div>
+  </div>
+  <div class="craft-hint" id="furnStatus"></div>
 </div>
 <div id="cursorItem"></div>
 
@@ -460,6 +510,53 @@ function genTex() {
       ctx.fillStyle = Math.random()>0.5?'#666':'#888';
       ctx.fillRect(x, y, 2+(Math.random()*3)|0, 2+(Math.random()*2)|0);
     }
+  });
+  // ---- 熔炉：石灰色炉体 + 正面炉口。燃烧时正面的炉口会换成 *_lit，夜晚很好认 ----
+  mk('furnace_top', (ctx, s) => {
+    fl(ctx, s, '#7c7c7c');
+    for (let i = 0; i < 18; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#8a8a8a');
+    for (let i = 0; i < 14; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#6c6c6c');
+    hl(ctx, 0, 0, s, '#8f8f8f'); vl(ctx, 0, 0, s, '#8f8f8f');
+  });
+  mk('furnace_side', (ctx, s) => {
+    fl(ctx, s, '#7a7a7a');
+    for (let i = 0; i < 16; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#878787');
+    for (let i = 0; i < 12; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#6a6a6a');
+    hl(ctx, 0, 0, s, '#8d8d8d'); hl(ctx, 0, s-1, s, '#666');
+  });
+  // 正面：上半个深色炉膛，下半个进料口栅格
+  mk('furnace_front', (ctx, s) => {
+    fl(ctx, s, '#7a7a7a');
+    for (let i = 0; i < 14; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#878787');
+    // 炉膛
+    ctx.fillStyle='#2b2b2b'; ctx.fillRect(3, 4, 10, 5);
+    ctx.fillStyle='#1c1c1c'; ctx.fillRect(4, 5, 8, 3);
+    // 进料口：四条横栅
+    ctx.fillStyle='#3a3a3a'; ctx.fillRect(3, 10, 10, 4);
+    for (let y = 10; y < 14; y += 2) { ctx.fillStyle='#585858'; ctx.fillRect(3, y, 10, 1); }
+    hl(ctx, 0, 0, s, '#8d8d8d');
+  });
+  // 燃烧中：炉膛里是橘红火焰 + 底部炭火，栅格缝里透光
+  mk('furnace_front_lit', (ctx, s) => {
+    fl(ctx, s, '#7a7a7a');
+    for (let i = 0; i < 14; i++) px(ctx, (Math.random()*s)|0, (Math.random()*s)|0, '#878787');
+    ctx.fillStyle='#3a1a06'; ctx.fillRect(3, 4, 10, 5);
+    ctx.fillStyle='#c1560f'; ctx.fillRect(4, 5, 8, 4);
+    ctx.fillStyle='#ff9a2e'; ctx.fillRect(5, 6, 6, 3);
+    ctx.fillStyle='#ffe07a'; ctx.fillRect(6, 7, 3, 2);
+    ctx.fillStyle='#3a3a3a'; ctx.fillRect(3, 10, 10, 4);
+    for (let y = 10; y < 14; y += 2) { ctx.fillStyle='#e07a1e'; ctx.fillRect(3, y, 10, 1); }
+    hl(ctx, 0, 0, s, '#8d8d8d');
+  });
+  // 玻璃：淡青底 + 深青边框 + 斜向高光（半透明由材质控制）
+  mk('glass', (ctx, s) => {
+    fl(ctx, s, '#d6f0f7');
+    ctx.fillStyle='#c6e8f2'; ctx.fillRect(0,0,s,s);
+    ctx.fillStyle='#eafaff'; ctx.fillRect(0,0,s,1); ctx.fillRect(0,0,1,s);
+    ctx.fillStyle='#8dbfcc'; ctx.fillRect(0,s-1,s,1); ctx.fillRect(s-1,0,1,s);
+    // 一道斜高光就够了，不要每格都画满白条（叠起来会像磨砂冰）
+    ctx.fillStyle='#f6fdff';
+    ctx.beginPath(); ctx.moveTo(2,11); ctx.lineTo(10,3); ctx.lineTo(11,4); ctx.lineTo(3,12); ctx.closePath(); ctx.fill();
   });
   mk('oak_log_top', (ctx, s) => {
     fl(ctx, s, '#9b8a5a'); ctx.fillStyle = '#6a5a2a';
@@ -594,8 +691,16 @@ function genTex() {
 // ===================== 方块 =====================
 const B = { AIR:0, GRASS:1, DIRT:2, STONE:3, COBBLESTONE:4, OAK_LOG:5, OAK_PLANKS:6, OAK_LEAVES:7, BEDROCK:8, SAND:9, SNOW:10, WATER:11, COAL_ORE:12, IRON_ORE:13, GOLD_ORE:14, DIAMOND_ORE:15, WOOL:16, BED:17, SPRUCE_LOG:18, SPRUCE_LEAVES:19, TORCH:20,
   // 挂墙火把：id 记录"墙在哪一边"（附着面法线方向），渲染时按这个方向倾斜
-  TORCH_NX:21, TORCH_PX:22, TORCH_NZ:23, TORCH_PZ:24 };
+  TORCH_NX:21, TORCH_PX:22, TORCH_NZ:23, TORCH_PZ:24,
+  // 熔炉：id 记录"正面朝哪一边"（原版放置时正面朝向玩家），渲染时该面换成炉口纹理
+  FURNACE_ZP:25, FURNACE_ZN:26, FURNACE_XN:27, FURNACE_XP:28, GLASS:29 };
 function isTorch(id) { return id>=B.TORCH && id<=B.TORCH_PZ; }
+function isFurnace(id) { return id>=B.FURNACE_ZP && id<=B.FURNACE_XP; }
+// 熔炉正面所在的面索引（this.faces 的顺序：0顶 1底 2+Z 3-Z 4-X 5+X）
+const FURN_FACE = { [B.FURNACE_ZP]:2, [B.FURNACE_ZN]:3, [B.FURNACE_XN]:4, [B.FURNACE_XP]:5 };
+// 玩家朝向 → 熔炉 id（正面朝向玩家，跟原版一致）
+// yaw=0 看 -Z，正面朝 +Z；yaw=+90° 看 -X，正面朝 +X……
+const FURN_BY_YAW = [B.FURNACE_ZP, B.FURNACE_XP, B.FURNACE_ZN, B.FURNACE_XN];
 // 挂墙火把的附着面法线（火把格 → 被依附的方块）
 const TORCH_N = { [B.TORCH_NX]:[-1,0], [B.TORCH_PX]:[1,0], [B.TORCH_NZ]:[0,-1], [B.TORCH_PZ]:[0,1] };
 const BN = {}; BN[B.AIR]='空气'; BN[B.GRASS]='草方块'; BN[B.DIRT]='泥土'; BN[B.STONE]='石头';
@@ -606,6 +711,8 @@ BN[B.DIAMOND_ORE]='钻石矿石'; BN[B.WOOL]='羊毛'; BN[B.BED]='床';
 BN[B.SPRUCE_LOG]='云杉原木'; BN[B.SPRUCE_LEAVES]='云杉树叶';
 BN[B.TORCH]='火把';
 BN[B.TORCH_NX]='火把'; BN[B.TORCH_PX]='火把'; BN[B.TORCH_NZ]='火把'; BN[B.TORCH_PZ]='火把';
+BN[B.FURNACE_ZP]='熔炉'; BN[B.FURNACE_ZN]='熔炉'; BN[B.FURNACE_XN]='熔炉'; BN[B.FURNACE_XP]='熔炉';
+BN[B.GLASS]='玻璃';
 
 const BF = {
   [B.GRASS]:{top:'grass_top',bottom:'dirt',side:'grass_side'}, [B.DIRT]:{all:'dirt'},
@@ -624,12 +731,21 @@ const BF = {
   [B.TORCH]:{all:'torch'},          // 火把不走立方体路径，见 rebuildChunk 里的 torch 分支
   [B.TORCH_NX]:{all:'torch'}, [B.TORCH_PX]:{all:'torch'},
   [B.TORCH_NZ]:{all:'torch'}, [B.TORCH_PZ]:{all:'torch'},
+  // 熔炉：六面里只有"正面"（FURN_FACE 指定的那一面）用炉口纹理，其余是侧面
+  [B.FURNACE_ZP]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
+  [B.FURNACE_ZN]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
+  [B.FURNACE_XN]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
+  [B.FURNACE_XP]:{top:'furnace_top', bottom:'furnace_top', side:'furnace_side', front:'furnace_front'},
+  [B.GLASS]:{all:'glass'},
 };
-// 透明方块：邻面照常渲染（水面/树叶后能看见实心面）
+// 透明方块：邻面照常渲染（水面/树叶/玻璃后能看见实心面）
 const BT = { [B.AIR]:true, [B.OAK_LEAVES]:true, [B.SPRUCE_LEAVES]:true, [B.WATER]:true,
-  [B.TORCH]:true, [B.TORCH_NX]:true, [B.TORCH_PX]:true, [B.TORCH_NZ]:true, [B.TORCH_PZ]:true };
+  [B.TORCH]:true, [B.TORCH_NX]:true, [B.TORCH_PX]:true, [B.TORCH_NZ]:true, [B.TORCH_PZ]:true,
+  [B.GLASS]:true };
 function isT(id) { return BT[id]||false; }
 function isS(id) { return id!==B.AIR && id!==B.WATER && !BT[id]; }
+// 碰撞用：玻璃是透明的但走不过去（火把/树叶仍按原来的简化处理，可以直接穿过）
+function isSolidBlock(id) { return id!==B.AIR && id!==B.WATER && !isTorch(id) && id!==B.OAK_LEAVES && id!==B.SPRUCE_LEAVES; }
 
 // 挖掘数据：t=徒手基准秒数，drop=掉落物品 id（空=无），cls=有效工具类，tier=掉落所需镐等级（0=无需工具）
 const BD = {};
@@ -655,6 +771,12 @@ BD[B.TORCH_NX]   ={t:0.1,  drop:'torch'};
 BD[B.TORCH_PX]   ={t:0.1,  drop:'torch'};
 BD[B.TORCH_NZ]   ={t:0.1,  drop:'torch'};
 BD[B.TORCH_PZ]   ={t:0.1,  drop:'torch'};
+// 熔炉要镐才挖得下来（原版石质方块）；玻璃徒手打碎（简化：掉落玻璃，原版要精准采集）
+BD[B.FURNACE_ZP] ={t:5,    drop:'furnace', cls:'pick', tier:1};
+BD[B.FURNACE_ZN] ={t:5,    drop:'furnace', cls:'pick', tier:1};
+BD[B.FURNACE_XN] ={t:5,    drop:'furnace', cls:'pick', tier:1};
+BD[B.FURNACE_XP] ={t:5,    drop:'furnace', cls:'pick', tier:1};
+BD[B.GLASS]      ={t:0.4,  drop:'glass'};
 BD[B.BEDROCK]    ={t:Infinity, drop:''};
 BD[B.WATER]      ={t:Infinity, drop:''};
 
@@ -673,16 +795,24 @@ const ITEMS = {
   wool:       { cn:'羊毛',     block:B.WOOL,        tex:'wool_white' },
   bed:        { cn:'床',       block:B.BED,         tex:'bed_top' },
   torch:      { cn:'火把',     block:B.TORCH,       tex:'torch' },
+  furnace:    { cn:'熔炉',     block:B.FURNACE_ZP,  tex:'furnace_side' },
+  glass:      { cn:'玻璃',     block:B.GLASS,       tex:'glass' },
   coal:       { cn:'煤炭',     tex:'coal_ore' },
+  charcoal:   { cn:'木炭',     icon:'charcoal' },
   iron:       { cn:'铁矿石',   tex:'iron_ore' },
   gold:       { cn:'金矿石',   tex:'gold_ore' },
   diamond:    { cn:'钻石',     tex:'diamond_ore' },
+  iron_ingot: { cn:'铁锭',     icon:'iron_ingot' },
+  gold_ingot: { cn:'金锭',     icon:'gold_ingot' },
   leather:    { cn:'皮革',     icon:'leather' },
   stick:      { cn:'木棍',     icon:'stick' },
   // 食物：food=回复饥饿点数，sat=附加饱和度（先于饥饿被消耗）
   apple:      { cn:'苹果',     icon:'apple',   food:{ food:4, sat:2.4 } },
   beef_raw:   { cn:'生牛肉',   icon:'beef',    food:{ food:3, sat:1.8 } },
   chicken_raw:{ cn:'生鸡肉',   icon:'chicken', food:{ food:2, sat:1.2 } },
+  // 熟肉：饱食度更高（MC 里熟牛肉 8 点、熟鸡肉 6 点）
+  beef_steak: { cn:'熟牛肉',   icon:'beef_cooked',   food:{ food:8, sat:6.4 } },
+  chicken_cooked:{ cn:'熟鸡肉', icon:'chicken_cooked', food:{ food:6, sat:4.8 } },
 };
 const ITEM_IDS = Object.keys(ITEMS);
 const STACK_MAX = 64;
@@ -740,11 +870,51 @@ function genItemIcons() {
     ctx.fillStyle='#f4f0e8'; ctx.fillRect(3,4,2,5); ctx.fillRect(2,3,4,2);
     ctx.fillStyle='#c99a8b'; ctx.fillRect(6,11,5,1);
   });
+  // 熟牛肉：深棕烤色 + 焦边 + 油亮高光
+  mk('beef_cooked', ctx => {
+    ctx.fillStyle='#6b3a1e'; ctx.beginPath();
+    ctx.moveTo(2,6); ctx.lineTo(6,3); ctx.lineTo(13,5); ctx.lineTo(14,10); ctx.lineTo(9,13); ctx.lineTo(3,12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#8a4d27'; ctx.fillRect(4,5,8,4);
+    ctx.fillStyle='#c98a52'; ctx.fillRect(5,6,6,1);
+    ctx.fillStyle='#4a2510'; ctx.fillRect(3,11,10,1);
+    ctx.fillStyle='#a9683a'; ctx.fillRect(7,9,4,1);
+  });
+  // 熟鸡肉：金黄烤皮 + 骨头
+  mk('chicken_cooked', ctx => {
+    ctx.fillStyle='#b5762e'; ctx.beginPath(); ctx.ellipse(8.5,9,4.6,3.6,0.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#d99b45'; ctx.fillRect(5,7,6,3);
+    ctx.fillStyle='#f4f0e8'; ctx.fillRect(3,4,2,5); ctx.fillRect(2,3,4,2);
+    ctx.fillStyle='#8a561f'; ctx.fillRect(6,11,5,1);
+  });
+  // 木炭：深灰黑的不规则块，比煤炭更哑光
+  mk('charcoal', ctx => {
+    ctx.fillStyle='#262626'; ctx.fillRect(3,4,10,8);
+    ctx.fillStyle='#3a3a3a'; ctx.fillRect(4,5,8,5);
+    ctx.fillStyle='#161616'; ctx.fillRect(5,9,7,2);
+    ctx.fillStyle='#4d4d4d'; ctx.fillRect(6,5,3,1);
+  });
+  // 铁锭：银灰梯形锭（比矿石更亮的金属件）
+  mk('iron_ingot', ctx => {
+    ctx.fillStyle='#9aa3ac'; ctx.beginPath();
+    ctx.moveTo(3,10); ctx.lineTo(12,10); ctx.lineTo(14,7); ctx.lineTo(5,7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#c3ccd6'; ctx.fillRect(5,7,8,1);
+    ctx.fillStyle='#dfe6ee'; ctx.fillRect(6,8,5,1);
+    ctx.fillStyle='#71797f'; ctx.fillRect(4,10,9,1);
+  });
+  // 金锭：金黄梯形锭
+  mk('gold_ingot', ctx => {
+    ctx.fillStyle='#d4a017'; ctx.beginPath();
+    ctx.moveTo(3,10); ctx.lineTo(12,10); ctx.lineTo(14,7); ctx.lineTo(5,7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#f2cf4a'; ctx.fillRect(5,7,8,1);
+    ctx.fillStyle='#ffe98a'; ctx.fillRect(6,8,5,1);
+    ctx.fillStyle='#a87a0a'; ctx.fillRect(4,10,9,1);
+  });
 }
 
 // 装备等级：0=无 1=皮革 2=铁 3=金 4=钻石
+// 2/3 级要的是"锭"——铁矿石和金矿石必须先过熔炉，这是冶炼这步的意义所在
 const TIER_N = ['', '皮革', '铁', '金', '钻石'];
-const TIER_MAT = ['', 'leather', 'iron', 'gold', 'diamond'];
+const TIER_MAT = ['', 'leather', 'iron_ingot', 'gold_ingot', 'diamond'];
 const GEAR_N = { sword:'剑', axe:'斧', pick:'镐', shovel:'铲', hoe:'锄', helmet:'头盔', chest:'胸甲', legs:'护腿', boots:'靴子' };
 const TOOL_KINDS = ['sword', 'axe', 'pick', 'shovel', 'hoe'];
 const ARMOR_KINDS = ['helmet', 'chest', 'legs', 'boots'];
@@ -752,7 +922,10 @@ const TIER_SPEED = [1, 2.5, 4, 6, 9];                    // 对应工具类方�
 const SWORD_DMG = [1, 4, 5, 5, 7];                       // 剑攻击力（按等级，0=空手）
 const ARMOR_PTS = [0, 1, 2, 2, 3];                       // 每件护甲点数（每点减伤 4%）
 const GEAR_COST = { sword:2, axe:3, pick:3, shovel:1, hoe:2, helmet:5, chest:8, legs:7, boots:4 };
-const GEAR_STICK = { sword:1, axe:2, pick:2, shovel:2, hoe:2 };
+// 木棍数刻意各不相同：这套合成是"无序配方"（不看摆位），斧和镐在原版都是 3 材料 + 2 棍，
+// 照着抄会导致永远只合出斧（先匹配到的那条），所以给斧多要一根当"长柄"。
+// 五种工具的材料数因此互不相同：(2,1)(3,3)(3,2)(1,2)(2,2)，摆哪都能合出唯一结果。
+const GEAR_STICK = { sword:1, axe:3, pick:2, shovel:2, hoe:2 };
 // 配方：need 是精确原料表（无序匹配，等同《我的世界》的无形状配方）
 // gear 条目直接装备到身上，不产出物品
 const RECIPES = [
@@ -761,7 +934,26 @@ const RECIPES = [
   { out:{id:'stick',      n:4}, need:{oak_planks:2},  cat:'基础' },
   { out:{id:'torch',      n:4}, need:{coal:1, stick:1}, cat:'基础' },
   { out:{id:'bed',        n:1}, need:{wool:3, oak_planks:3}, cat:'基础' },
+  { out:{id:'furnace',    n:1}, need:{cobblestone:8}, cat:'基础' },
 ];
+
+// ===================== 熔炉 / 冶炼 =====================
+// 每份耗时 10 秒（原版速度），配方表只关心"烧什么出什么"，不关心摆位
+const SMELT_TIME = 10;
+const SMELT = {
+  iron:        { out:'iron_ingot',      n:1 },
+  gold:        { out:'gold_ingot',      n:1 },
+  sand:        { out:'glass',           n:1 },
+  cobblestone: { out:'stone',           n:1 },   // 圆石烧成石头（原版行为）
+  oak_log:     { out:'charcoal',        n:1 },
+  spruce_log:  { out:'charcoal',        n:1 },
+  beef_raw:    { out:'beef_steak',      n:1 },
+  chicken_raw: { out:'chicken_cooked',  n:1 },
+};
+// 燃料能烧多少秒：煤/木炭 = 8 份，木板/原木 = 1.5 份，木棍 = 0.5 份（同原版）
+const FUELS = { coal:80, charcoal:80, oak_planks:15, oak_log:15, spruce_log:15, stick:5 };
+function fuelValue(id) { return FUELS[id]||0; }
+function smeltOf(id) { return SMELT[id]||null; }
 // 套装合成：四种材料 × 9 件
 for (let tier=1; tier<=4; tier++) for (const k of TOOL_KINDS.concat(ARMOR_KINDS)) {
   const need = {}; need[TIER_MAT[tier]] = GEAR_COST[k];
@@ -774,7 +966,7 @@ function recipeName(r) {
 
 // ===================== 种子与噪声 =====================
 // 每局游戏开始时设置；同一种子必然生成同一世界（包括树木位置——不用 Math.random）
-const GAME_VER = '5.1';
+const GAME_VER = '5.2';
 const LS_SAVE = 'mcweb.autosave.v3';
 const LS_META = 'mcweb.autosave.meta';
 let SEED = 1337;
@@ -950,6 +1142,8 @@ class World {
       { d:[1,0,0], n:[1,0,0], v:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]], uv:v=>[v[2],1-v[1]] },
     ];
     this.fnames = ['top','bottom','front','back','left','right'];
+    // 熔炉燃烧状态由 Game 持有；world 只管问"这一格现在亮着吗"（渲染时换正面纹理）
+    this.litAt = null;
   }
 
   ck(cx, cz) { return cx+','+cz; }
@@ -967,7 +1161,7 @@ class World {
       let y=CH-1;
       for (; y>=0; y--) {
         const b=d[(y*CS+lz)*CS+lx];
-        if (b!==B.AIR && b!==B.WATER && !isTorch(b) && b!==B.OAK_LEAVES && b!==B.SPRUCE_LEAVES) break;
+        if (b!==B.AIR && b!==B.WATER && !isTorch(b) && b!==B.OAK_LEAVES && b!==B.SPRUCE_LEAVES && b!==B.GLASS) break;
       }
       t[lz*CS+lx]=y;
     }
@@ -1298,11 +1492,19 @@ class World {
         else if (nb!==B.AIR && !isT(nb)) continue;
 
         const def = BF[bid];
-        const tn = def.all || def[this.fnames[f]] || def.side || 'dirt';
+        // 熔炉的"正面"按朝向换纹理；正在燃烧时换成带火光的版本
+        let tn;
+        if (def.front && FURN_FACE[bid]===f) {
+          tn = (this.litAt && this.litAt(wx,ly,wz)) ? 'furnace_front_lit' : def.front;
+        } else {
+          tn = def.all || def[this.fnames[f]] || def.side || 'dirt';
+        }
         if (!grps[tn]) grps[tn] = { pos:[], nrm:[], uv:[], sky:[], torch:[], vc:0 };
         const g = grps[tn];
         const sk = skyShade(nx, ny, nz);
-        const tk = torchShade(nx, ny, nz) * FACE_BRIGHT[f];
+        // 燃烧中的炉口自发光：夜里没有光也能看见橘色火光（真正的照亮范围留给以后的光照重做）
+        let tk = torchShade(nx, ny, nz) * FACE_BRIGHT[f];
+        if (tn==='furnace_front_lit') tk = Math.max(tk, 0.92);
         for (const v of fc.v) {
           g.pos.push(lx+v[0], ly+v[1], lz+v[2]);
           g.nrm.push(fc.n[0], fc.n[1], fc.n[2]);
@@ -1343,6 +1545,8 @@ class World {
     const mats = matKeys.map(n => {
       if (n==='water') return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n],
         transparent:true, opacity:0.65, side:THREE.DoubleSide, depthWrite:false }));
+      if (n==='glass') return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n],
+        transparent:true, opacity:0.42, side:THREE.DoubleSide, depthWrite:false }));
       if (n==='torch') return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n],
         transparent:true, alphaTest:0.5, side:THREE.DoubleSide }));
       return patchChunk(new THREE.MeshLambertMaterial({ map:this.tex[n] }));
@@ -1467,7 +1671,7 @@ class Player {
     for (let x=Math.floor(a.min[0]); x<=Math.floor(a.max[0]); x++)
       for (let y=Math.floor(a.min[1]); y<=Math.floor(a.max[1]); y++)
         for (let z=Math.floor(a.min[2]); z<=Math.floor(a.max[2]); z++) {
-          const b=w.gb(x,y,z); if (b!==B.AIR&&isS(b)) return true;
+          const b=w.gb(x,y,z); if (isSolidBlock(b)) return true;
         }
     return false;
   }
@@ -1618,7 +1822,7 @@ function boxCollides(w, x, y, z, hw, h) {
   for (let bx=Math.floor(x-hw); bx<=Math.floor(x+hw); bx++)
     for (let by=Math.floor(y); by<=Math.floor(y+h); by++)
       for (let bz=Math.floor(z-hw); bz<=Math.floor(z+hw); bz++) {
-        const b=w.gb(bx,by,bz); if (b!==B.AIR&&isS(b)) return true;
+        const b=w.gb(bx,by,bz); if (isSolidBlock(b)) return true;
       }
   return false;
 }
@@ -1803,6 +2007,8 @@ class Game {
     try { this.w=new World(tex); } catch(e) { dc.textContent='世界创建失败: '+e.message; throw e; }
     // 任何方块改动都排一次延迟自动存档（挖掘/放置/合成台都会走 setEdit）
     this.w.onEdit = () => this._scheduleSave();
+    // 渲染熔炉正面时要问"这一格正在烧吗"
+    this.w.litAt = (x,y,z) => this._furnaceLit(x,y,z);
 
     dc.textContent = '创建玩家...';
     this.p=new Player(this.cam);
@@ -1835,6 +2041,14 @@ class Game {
     this.craftGridEl=document.getElementById('craftGrid');
     this.craftOutEl=document.getElementById('craftOut');
     this.bookPane=document.getElementById('bookPane');
+    // 熔炉面板
+    this.furnPanel=document.getElementById('furnPanel');
+    this.furnInEl=document.getElementById('furnIn');
+    this.furnFuelEl=document.getElementById('furnFuel');
+    this.furnOutEl=document.getElementById('furnOut');
+    this.furnFlameEl=document.getElementById('furnFlame');
+    this.furnProgEl=document.getElementById('furnProg');
+    this.furnStatusEl=document.getElementById('furnStatus');
     this.creativePane=document.getElementById('creativePane');
     this.creativeGridEl=document.getElementById('creativeGrid');
     this.cursorEl=document.getElementById('cursorItem');
@@ -1867,6 +2081,9 @@ class Game {
     this._hungerKey='';
     this.mobsT=0; this._lastSpace=0;
     this.mining=false; this.mineProg=0; this.mineKey=''; this._castR=null;
+    // 熔炉：每个熔炉一份状态（原料 / 燃料 / 产物 / 剩余燃烧秒 / 当前进度）
+    this.furnaces=new Map();
+    this.furnaceOpen=false; this.furnaceKey=null; this._furnKey='';
     this._spawnX=8.5; this._spawnZ=8.5;
     this.lastT=performance.now(); this.frames=0; this.fpsT=0; this.fps=0; this.now=0;
 
@@ -2206,6 +2423,8 @@ class Game {
     this.invOpen = force!=null ? force : !this.invOpen;
     this.invPanel.style.display = this.invOpen ? 'block' : 'none';
     if (this.invOpen) {
+      // 熔炉面板和背包互斥
+      if (this.furnaceOpen) this._closeFurnace();
       // 背包是"游戏内"状态：先按住"继续游戏"菜单，别让它在面板背后闪一下
       this.blocker.style.display='none';
       this._syncCreative();
@@ -2330,6 +2549,7 @@ class Game {
     this._regenT=0; this._starveT=0; this._starveWarned=false; this._foodWarned=false;
     this._eatT=0; this._eatId=null; this._eatSlot=-1; this._hungerKey='';
     this.w.reset();
+    this.furnaces=new Map(); this.furnaceOpen=false; this.furnaceKey=null;
     this.inv=new Array(36).fill(null);
     this.craft=new Array(16).fill(null);
     this.cursorItem=null;
@@ -2379,13 +2599,15 @@ class Game {
 
   _saveObject() {
     const p=this.p;
-    return { v:5, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
+    return { v:6, ver:GAME_VER, worldH:CH, seed:SEED, seedText:this.seedText||'', mode:this.mode,
       difficulty:this.difficulty, keepInventory:this.keepInventory,
       food:this.food, sat:this.sat, exh:this._exh,
       time:this.time, day:this.day, weather:this.weather, savedAt:Date.now(),
       player:{x:p.pos.x, y:p.pos.y, z:p.pos.z, yaw:p.yaw, pitch:p.pitch, hp:p.health},
       inv:this.inv, craft:this.craft, cursor:this.cursorItem,
-      gear:this.gear, edits:[...this.w.edits.entries()] };
+      gear:this.gear, edits:[...this.w.edits.entries()],
+      // 熔炉内容物与燃烧进度：不存的话读档回来原料和产物就没了
+      furnaces:[...this.furnaces.entries()] };
   }
   exportSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(this._saveObject())))); }
 
@@ -2440,6 +2662,8 @@ class Game {
     // 正在玩的世界也一并结束：否则 30 秒后的自动存档会把刚删的存档又写回去
     if (this.gameActive) {
       if (this.invOpen) this._toggleInv(false);
+      if (this.furnaceOpen) this._closeFurnace();
+      this.furnaces.clear();
       this.gameActive=false;
       this.w.reset();
       this._clearMobs();
@@ -2482,7 +2706,7 @@ class Game {
   }
 
   _applySave(json) {
-    if (!json || !(json.v>=1 && json.v<=5) || typeof json.seed!=='number') throw new Error('不是有效的存档');
+    if (!json || !(json.v>=1 && json.v<=6) || typeof json.seed!=='number') throw new Error('不是有效的存档');
     // v5.1 世界从 96 抬到 128、地形整体 +32：老存档的地形高度、挖掘记录、玩家和火把
     // 都要按同一量平移，才能"原地不动"地搬进新世界。
     const dy = (json.worldH===CH) ? 0 : SAVE_DY;
@@ -2507,6 +2731,23 @@ class Game {
     this.time=+json.time||0; this.day=json.day||1; this.weather=json.weather==='storm'?'storm':'clear';
     this._stormT=120+Math.random()*240;
     this.gear=Object.assign({sword:0,axe:0,pick:0,shovel:0,hoe:0,helmet:0,chest:0,legs:0,boots:0}, json.gear||{});
+    // 熔炉：坐标的 y 跟地形一起平移；内容物逐项过一遍合法性（存档可能来自旧版本）
+    this.furnaces=new Map();
+    this.furnaceOpen=false; this.furnaceKey=null;
+    if (json.v>=6 && Array.isArray(json.furnaces)) {
+      const clean = s => (s && ITEMS[s.id] && s.n>0) ? {id:s.id, n:Math.min(STACK_MAX, s.n|0)} : null;
+      for (const e of json.furnaces) {
+        if (!Array.isArray(e) || e.length!==2) continue;
+        const a=String(e[0]).split(',');
+        if (a.length!==3) continue;
+        const f=e[1] || {};
+        const nk=(+a[0])+','+((+a[1])+dy)+','+(+a[2]);
+        this.furnaces.set(nk, {
+          in:clean(f.in), fuel:clean(f.fuel), out:clean(f.out),
+          burn:Math.max(0, +f.burn||0), burnMax:Math.max(0, +f.burnMax||0), cook:Math.max(0, +f.cook||0),
+        });
+      }
+    }
     // 背包
     this.inv=new Array(36).fill(null);
     this.craft=new Array(16).fill(null);
@@ -2757,6 +2998,7 @@ class Game {
       if (bd.tier && (this.gear.pick||0)<bd.tier) { drop=''; this._toast('需要更高级的镐才能采集'+BN[bid]); }
       this.w.sb(r.x,r.y,r.z,B.AIR);
       this._popTorchAbove(r.x,r.y,r.z);
+      this._spillFurnace(r.x,r.y,r.z);
       if (drop) {
         const left=this._addItem(drop, 1);
         this._toast(left>0 ? '背包已满，'+ITEMS[drop].cn+'没捡起来' : '+1 '+ITEMS[drop].cn);
@@ -2771,7 +3013,7 @@ class Game {
     const r=this.ia.cast();
     if (r.hit) {
       const bd=BD[this.w.gb(r.x,r.y,r.z)];
-      if (bd && isFinite(bd.t)) { this.w.sb(r.x,r.y,r.z,B.AIR); this._popTorchAbove(r.x,r.y,r.z); }
+      if (bd && isFinite(bd.t)) { this.w.sb(r.x,r.y,r.z,B.AIR); this._popTorchAbove(r.x,r.y,r.z); this._spillFurnace(r.x,r.y,r.z); }
     }
   }
 
@@ -2793,9 +3035,212 @@ class Game {
     }
   }
 
+  // ===================== 熔炉 =====================
+  // 每个熔炉一份状态：'x,y,z' → {in,fuel,out,burn,burnMax,cook}。
+  // 只要世界活着就一直烧，不管玩家走多远（原版是区块加载才 tick，这里更省心）。
+  _furnKeyOf(x,y,z) { return x+','+y+','+z; }
+  _furnaceAt(x,y,z) {
+    const k=this._furnKeyOf(x,y,z);
+    let f=this.furnaces.get(k);
+    if (!f) { f={in:null, fuel:null, out:null, burn:0, burnMax:0, cook:0}; this.furnaces.set(k,f); }
+    return f;
+  }
+  _furnaceLit(x,y,z) {
+    const f=this.furnaces.get(this._furnKeyOf(x,y,z));
+    return !!(f && f.burn>0);
+  }
+  // 产物槽还放得下这一份吗（放不下就停火，不白烧）
+  _furnRoom(f, s) {
+    if (!f.out) return true;
+    return f.out.id===s.out && f.out.n+s.n<=STACK_MAX;
+  }
+  // 熔炉被挖掉/替换：里面的东西倒进背包，状态删除
+  _spillFurnace(x,y,z) {
+    const k=this._furnKeyOf(x,y,z);
+    const f=this.furnaces.get(k);
+    if (!f) return;
+    this.furnaces.delete(k);
+    if (this.furnaceOpen && this.furnaceKey===k) this._closeFurnace();
+    if (this.mode!=='survival') return;
+    let lost=false;
+    for (const s of [f.in, f.fuel, f.out]) {
+      if (s && s.n>0 && this._addItem(s.id, s.n)>0) lost=true;
+    }
+    if (lost) this._toast('背包放不下，熔炉里的东西掉了一些');
+  }
+  // 每帧推进：燃料 → 燃烧倒计时 → 当前物品进度 → 出货
+  _furnaceTick(dt) {
+    if (!this.furnaces.size) return;
+    const relit=[];
+    for (const [k,f] of this.furnaces) {
+      const litBefore = f.burn>0;
+      // 火灭了：原料能烧、产物放得下，才续一根燃料（原版也是这个顺序）
+      if (f.burn<=0) {
+        const s0 = f.in && smeltOf(f.in.id);
+        if (s0 && this._furnRoom(f,s0) && f.fuel && fuelValue(f.fuel.id)>0) {
+          f.burnMax = fuelValue(f.fuel.id);
+          f.burn = f.burnMax;
+          f.fuel.n--;
+          if (f.fuel.n<=0) f.fuel=null;
+        }
+      }
+      if (f.burn>0) {
+        f.burn = Math.max(0, f.burn-dt);
+        const s = f.in && smeltOf(f.in.id);
+        if (s && this._furnRoom(f,s)) {
+          f.cook += dt;
+          if (f.cook>=SMELT_TIME) {
+            f.cook -= SMELT_TIME;
+            f.in.n--;
+            if (f.in.n<=0) f.in=null;
+            if (f.out) f.out.n += s.n; else f.out={id:s.out, n:s.n};
+          }
+        } else {
+          f.cook = 0;        // 原料被拿走 / 产物满了：进度归零
+        }
+      }
+      if ((f.burn>0)!==litBefore) relit.push(k);
+    }
+    // 燃烧/熄灭的切换要换正面纹理，重建对应区块（一次切换只重建那一块）
+    for (const k of relit) {
+      const a=k.split(',');
+      const cx=Math.floor(+a[0]/CS), cz=Math.floor(+a[2]/CS);
+      if (this.w.chunks.has(this.w.ck(cx,cz))) this.w.rebuildChunk(cx,cz);
+    }
+  }
+
+  _openFurnace(x,y,z) {
+    if (!this.gameActive) return;
+    this._furnaceAt(x,y,z);
+    this.furnaceKey=this._furnKeyOf(x,y,z);
+    this.furnaceOpen=true;
+    if (this._eatT>0) this._stopEat();
+    // 面板和背包互斥，别让两个界面叠在一起
+    if (this.invOpen) this._toggleInv(false);
+    this.invPanel.style.display='none';
+    this.furnPanel.style.display='block';
+    this.blocker.style.display='none';
+    if (!IS_TOUCH && document.pointerLockElement) document.exitPointerLock();
+    this._renderFurnace();
+    this._renderCursor();
+  }
+  _closeFurnace() {
+    if (!this.furnaceOpen) return;
+    this.furnaceOpen=false;
+    this.furnPanel.style.display='none';
+    // 手上还拿着东西就塞回背包（和关背包的处理一致）
+    if (this.cursorItem) {
+      const left=this._addItem(this.cursorItem.id, this.cursorItem.n);
+      this.cursorItem = left>0 ? {id:this.cursorItem.id, n:left} : null;
+      if (left>0) this._toast('背包已满，有物品没放下');
+    }
+    this._renderCursor(); this._hotbarRender();
+  }
+  // 关闭熔炉面板后直接锁回游戏（和关背包一个道理：面板只是暂时松开鼠标）
+  _closeFurnaceResume() {
+    if (!this.gameActive) return;
+    this._closeFurnace();
+    if (IS_TOUCH) return;
+    if (document.pointerLockElement) return;
+    this.blocker.style.display='none';
+    this._requestLock();
+  }
+
+  // 熔炉面板的槽位点击：in=原料 fuel=燃料 out=产物
+  _furnaceSlotClick(which, e) {
+    if (!this.furnaceOpen || !this.gameActive) return;
+    const f=this.furnaces.get(this.furnaceKey);
+    if (!f) return;
+    if (e && e.clientX != null) { this.cursorEl.style.left=e.clientX+'px'; this.cursorEl.style.top=e.clientY+'px'; }
+    const right = !!(e && e.button===2);
+    let cur = this.cursorItem;
+    const st = f[which];
+    if (which==='out') {
+      if (!st) return;
+      if (!cur) {
+        if (right) { const half=Math.ceil(st.n/2); cur={id:st.id,n:half}; st.n-=half; if (st.n<=0) f.out=null; }
+        else { cur=st; f.out=null; }
+      } else if (cur.id===st.id) {
+        if (right) { if (cur.n<STACK_MAX) { cur.n++; st.n--; if (st.n<=0) f.out=null; } }
+        else { const a=Math.min(STACK_MAX-cur.n, st.n); cur.n+=a; st.n-=a; if (st.n<=0) f.out=null; }
+      } else return;
+      this.cursorItem=cur;
+      this._renderFurnace(); this._renderCursor(); this._hotbarRender(); this._scheduleSave();
+      return;
+    }
+    const accept = which==='in' ? (id=>!!smeltOf(id)) : (id=>fuelValue(id)>0);
+    const label = which==='in' ? '可冶炼的物品（矿石 / 沙子 / 生肉 / 原木）' : '燃料（煤 / 木炭 / 木板 / 原木 / 木棍）';
+    if (!cur) {
+      if (!st) return;
+      if (right) { const half=Math.ceil(st.n/2); cur={id:st.id,n:half}; st.n-=half; if (st.n<=0) f[which]=null; }
+      else { cur=st; f[which]=null; }
+    } else if (!st) {
+      if (!accept(cur.id)) { this._toast(label); return; }
+      if (right) { f[which]={id:cur.id, n:1}; cur.n--; if (cur.n<=0) cur=null; }
+      else { f[which]=cur; cur=null; }
+    } else if (st.id===cur.id) {
+      if (right) { if (st.n<STACK_MAX) { st.n++; cur.n--; if (cur.n<=0) cur=null; } }
+      else { const a=Math.min(STACK_MAX-st.n, cur.n); st.n+=a; cur.n-=a; if (cur.n<=0) cur=null; }
+    } else {
+      if (right) return;
+      if (!accept(cur.id)) { this._toast(label); return; }
+      f[which]=cur; cur=st;
+    }
+    this.cursorItem = cur;   // 取出来的那一堆要跟着光标走（空手点击原料格时最容易漏）
+    this._renderFurnace(); this._renderCursor(); this._hotbarRender(); this._scheduleSave();
+  }
+
+  // 刷新熔炉面板（每帧调用有节流）
+  _renderFurnace() {
+    if (!this.furnaceOpen || !this.furnPanel || this.furnPanel.style.display==='none') return;
+    const f=this.furnaces.get(this.furnaceKey);
+    if (!f) return;
+    const paint=(el, s)=>{
+      if (!el) return;
+      let cv=el.querySelector('canvas');
+      if (!cv) { cv=document.createElement('canvas'); cv.width=16; cv.height=16; el.appendChild(cv); }
+      let cnt=el.querySelector('.cnt');
+      if (s) {
+        this._paint(cv, s.id);
+        cv.style.display='block';
+        if (!cnt) { cnt=document.createElement('span'); cnt.className='cnt'; el.appendChild(cnt); }
+        cnt.textContent = s.n>1 ? s.n : '';
+      } else {
+        cv.style.display='none';
+        if (cnt) cnt.textContent='';
+      }
+    };
+    paint(this.furnInEl, f.in);
+    paint(this.furnFuelEl, f.fuel);
+    paint(this.furnOutEl, f.out);
+    // 火焰：燃烧中才显示，高度随剩余燃料收缩（原版那种"火慢慢烧矮"）
+    if (this.furnFlameEl) {
+      const burning = f.burn>0;
+      this.furnFlameEl.classList.toggle('on', burning);
+      this.furnFlameEl.style.opacity = burning ? String(0.45 + 0.55*(f.burnMax>0 ? f.burn/f.burnMax : 1)) : '0';
+    }
+    if (this.furnProgEl) this.furnProgEl.style.width = Math.min(100, (f.cook/SMELT_TIME)*100)+'%';
+    if (this.furnStatusEl) {
+      const s = f.in && smeltOf(f.in.id);
+      let txt;
+      if (!s) txt = '上面放可冶炼的物品，下面放燃料';
+      else if (!f.fuel) txt = '燃料用完了 · 需要煤 / 木炭 / 木板 / 木棍';
+      else if (!this._furnRoom(f,s)) txt = '产物格满了，先取走';
+      else if (f.burn>0) txt = '冶炼中 · 还剩 '+Math.ceil(SMELT_TIME-f.cook)+' 秒';
+      else txt = '等待点火';
+      this.furnStatusEl.textContent = txt;
+    }
+  }
+
   _useOrPlace() {
     const r=this.ia.cast();
     if (r && r.hit && this.w.gb(r.x,r.y,r.z)===B.BED) { this._sleep(); return; }
+    // 熔炉：空手（或手里不是方块）右键开炉；手里拿着方块时照常放置到炉子上
+    if (r && r.hit && isFurnace(this.w.gb(r.x,r.y,r.z))) {
+      const st0=this.inv[this.selSlot];
+      const it0=st0 && ITEMS[st0.id];
+      if (!st0 || !it0 || it0.block==null) { this._openFurnace(r.x,r.y,r.z); return; }
+    }
     const st=this.inv[this.selSlot];
     if (!st) return;
     const it=ITEMS[st.id];
@@ -2816,6 +3261,10 @@ class Game {
         this._toast('火把只能插在方块顶面或侧面'); return;
       }
     }
+    // 熔炉：按玩家朝向挑一个 id（正面朝向自己）
+    if (it.block===B.FURNACE_ZP) pid = this._furnacePidForPlayer();
+    // 往已有熔炉的位置再放一个方块，先把炉子里的东西倒出来，别留下孤儿状态
+    if (r && r.hit && isFurnace(this.w.gb(r.px,r.py,r.pz))) this._spillFurnace(r.px,r.py,r.pz);
     if (this.mode==='survival') {
       if (this.ia.plc(r, pid)) {
         st.n--;
@@ -2824,6 +3273,13 @@ class Game {
         if (this.invOpen) this._renderInvSlots();
       }
     } else this.ia.plc(r, pid);
+  }
+
+  // 熔炉放置：正面朝玩家（原版行为）。按 yaw 分成 4 个方向，
+  // 每个方向对应一个 id，渲染时该面换成炉口纹理。
+  _furnacePidForPlayer() {
+    const q = ((Math.round(this.p.yaw / (Math.PI/2)) % 4) + 4) % 4;
+    return FURN_BY_YAW[q];
   }
 
   _sleep() {
@@ -2957,14 +3413,18 @@ class Game {
         if (now-this._lastSpace<280) { this.p.flying=!this.p.flying; this.p.vel.y=0; }
         this._lastSpace=now;
       }
-      // E 打开/关闭背包（游戏中按 E 会先解锁鼠标，关闭时再锁回去）
+      // E 打开/关闭背包（游戏中按 E 会先解锁鼠标，关闭时再锁回去）；熔炉面板开着时先关熔炉
       if (e.code==='KeyE' && !e.repeat && this.gameActive) {
-        if (this.playing && !IS_TOUCH) { document.exitPointerLock(); this._toggleInv(true); }
+        if (this.furnaceOpen) this._closeFurnaceResume();
+        else if (this.playing && !IS_TOUCH) { document.exitPointerLock(); this._toggleInv(true); }
         else if (this.invOpen) this._closeInvResume();
         else this._toggleInv();
       }
-      // Esc 先关背包面板（浏览器本身也会退出鼠标锁定）
-      if (e.code==='Escape' && this.invOpen) this._closeInvResume();
+      // Esc 先关面板（浏览器本身也会退出鼠标锁定）
+      if (e.code==='Escape') {
+        if (this.furnaceOpen) this._closeFurnaceResume();
+        else if (this.invOpen) this._closeInvResume();
+      }
       this.keys[e.code]=true;
       const n=parseInt(e.key);
       if (n>=1 && n<=9) this._pick(n-1);
@@ -2977,6 +3437,7 @@ class Game {
     this._requestLock = () => {
       if (IS_TOUCH) { this._startTouch(); return; }
       if (this.invOpen) this._toggleInv(false);
+      if (this.furnaceOpen) this._closeFurnace();
       this._lockRequested = true;
       const el = this.r.domElement;
       // 老浏览器没有参数版/Promise 版，先准备好最朴素的调用当退路
@@ -3081,6 +3542,19 @@ class Game {
       } catch(e) { msg.style.color='#ffd9d9'; msg.textContent='导入失败：'+e.message; }
     });
     document.getElementById('craftBtn').addEventListener('click', ()=>this._toggleInv());
+    // 熔炉面板：关闭按钮 + 三个槽位的左右键
+    document.getElementById('furnClose').addEventListener('click', ()=>this._closeFurnaceResume());
+    const bindFurnSlot=(el, which)=>{
+      if (!el) return;
+      el.addEventListener('click', e=>this._furnaceSlotClick(which, {button:0, clientX:e.clientX, clientY:e.clientY}));
+      el.addEventListener('contextmenu', e=>{
+        e.preventDefault();
+        this._furnaceSlotClick(which, {button:2, clientX:e.clientX, clientY:e.clientY});
+      });
+    };
+    bindFurnSlot(this.furnInEl,'in');
+    bindFurnSlot(this.furnFuelEl,'fuel');
+    bindFurnSlot(this.furnOutEl,'out');
     document.getElementById('invClose').addEventListener('click', ()=>this._closeInvResume());
     document.getElementById('bookBtn').addEventListener('click', ()=>this._toggleBook());
     // 配方书点一行 → 自动把材料搬进合成格（原来是忘了接这个监听，行只是"看起来能点"）
@@ -3229,10 +3703,11 @@ class Game {
     }
     this.playing = locked;
     if (locked) this._lockAt = performance.now();     // 视角热身在 mousemove 里用
-    // 打开背包时虽然没锁鼠标，但也不该同时挂着"继续游戏"菜单
-    this.blocker.style.display = (locked || this.invOpen) ? 'none' : 'flex';
+    // 打开背包/熔炉时虽然没锁鼠标，但也不该同时挂着"继续游戏"菜单
+    this.blocker.style.display = (locked || this.invOpen || this.furnaceOpen) ? 'none' : 'flex';
     if (locked) {
       if (this.invOpen) this._toggleInv(false);
+      if (this.furnaceOpen) this._closeFurnace();
     } else {
       this._lockRequested = false;
       document.getElementById('startHint').textContent = '';
@@ -3421,12 +3896,21 @@ class Game {
         // 暂停中也完成挂起的网格重建（needed 为空时不能跑，会把世界清空）
         if (this.w.needed.size>0) this.w.updateLoading();
       }
+      // 熔炉：游戏中推进；面板打开（playing=false）时也推进，不然玩家盯着界面看不到进度。
+      // 挂到"继续游戏"菜单时彻底冻结，避免暂停期间白白烧掉燃料。
+      if (this.gameActive && (this.playing || this.furnaceOpen)) {
+        this._furnaceTick(dt);
+        if (this.furnaceOpen) {
+          this._furnUiT=(this._furnUiT||0)+dt;
+          if (this._furnUiT>0.1) { this._furnUiT=0; this._renderFurnace(); }
+        }
+      }
       this.r.render(this.w.scene,this.cam);
 
       if (this.gameActive) {
         var foot=this.w.gb(Math.floor(this.p.pos.x),Math.floor(this.p.pos.y),Math.floor(this.p.pos.z));
         var hint=IS_TOUCH?'摇杆移动（拉满疾跑）· 拖动转视角 · 潜/跳/挖/放 · ☰菜单'
-                         :'WASD移动 空格跳跃 Shift潜行 双击W疾跑 左键攻击/按住挖掘 右键放置/点床睡觉 E背包与合成';
+                         :'WASD移动 空格跳跃 Shift潜行 双击W疾跑 左键攻击/按住挖掘 右键放置/点床睡觉/点熔炉 E背包与合成';
         this.debugEl.innerHTML='FPS: '+this.fps+' | '+this.p.pos.x.toFixed(1)+', '+this.p.pos.y.toFixed(1)+', '+this.p.pos.z.toFixed(1)+' | '+(BN[foot]||'?')
           +(this.mode==='creative'?' | 创造'+(this.p.flying?'·飞行':'')
             :' | ❤'+this.p.health+' 🍗'+this.food+' · '+DIFFS[this.difficulty].cn+'难度'+(this.keepInventory?' · 死亡不掉落':''))+'<br>'+hint;
