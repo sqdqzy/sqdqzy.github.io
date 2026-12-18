@@ -48,6 +48,7 @@ CALLBACK_PORT = 8976
 CALLBACK_PATH = '/oauth/callback'
 WAIT_SECONDS = 3600         # 等授权码的最长时间（够用户从容登录）
 TOKEN_TIMEOUT = 90          # 换 token 的超时
+LAST_AUTH_LINK = ''         # 最近一次生成的授权链接（测试与脚本可读取）
 
 OK_PAGE = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -208,6 +209,7 @@ class DualStackServer(http.server.HTTPServer):
     """
 
     address_family = socket.AF_INET6
+    allow_reuse_address = True     # 上一轮残留的 socket 不至于挡住下一次登录
 
     def server_bind(self):
         try:
@@ -218,6 +220,7 @@ class DualStackServer(http.server.HTTPServer):
 
 
 def run_login():
+    global LAST_AUTH_LINK
     verifier, challenge = make_pkce()
     state = secrets.token_urlsafe(24)
     redirect_uri = 'http://%s:%d%s' % (CALLBACK_HOST, CALLBACK_PORT, CALLBACK_PATH)
@@ -243,6 +246,7 @@ def run_login():
         'code_challenge_method': 'S256',
     }
     auth_link = AUTH_URL + '?' + urllib.parse.urlencode(params)
+    LAST_AUTH_LINK = auth_link          # 供测试/脚本读取当前这次登录用的链接
 
     print('=' * 66)
     print('Cloudflare OAuth 登录（PKCE）')
@@ -258,8 +262,10 @@ def run_login():
     print('等待授权码中，最长 %d 秒……' % WAIT_SECONDS)
     print('')
 
-    # 授权链接同时落到一个临时文件，方便在管道/后台等无 TTY 场景下取用
-    link_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'auth-url.txt')
+    # 授权链接同时落到一个临时文件，方便在管道/后台等无 TTY 场景下取用。
+    # 文件名带端口，避免同一台机器上同时跑多个登录流程时互相覆盖。
+    link_file = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             'auth-url-%d.txt' % CALLBACK_PORT)
     try:
         with open(link_file, 'w', encoding='utf-8') as fh:
             fh.write(auth_link + '\n')
@@ -267,22 +273,29 @@ def run_login():
         link_file = None
     sys.stdout.flush()
 
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-
     deadline = time.time() + WAIT_SECONDS
     code = None
     try:
+        # 只用主线程这一处 accept：若同时跑 serve_forever 线程，
+        # 两个线程会抢同一个监听 socket，回调可能被另一侧吃掉，导致这里一直等不到 code。
         while time.time() < deadline:
             server.timeout = 0.5
-            server.handle_request()
+            try:
+                server.handle_request()
+            except socket.timeout:
+                pass
             if server.result.get('code'):
                 code = server.result['code']
                 break
             if server.result.get('error'):
                 raise RuntimeError('授权失败：%s' % server.result['error'])
     finally:
-        server.shutdown()
+        server.server_close()      # 释放端口，否则同一台机器上再跑一次会报「端口被占用」
+        if link_file:
+            try:
+                os.remove(link_file)
+            except OSError:
+                pass
 
     if not code:
         raise RuntimeError('等待授权码超时（%d 秒）。可以重新运行本命令。' % WAIT_SECONDS)
@@ -303,12 +316,6 @@ def run_login():
 
     path = save_token(token, expires_in=result.get('expires_in'),
                       refresh_token=result.get('refresh_token'))
-
-    if link_file:
-        try:
-            os.remove(link_file)
-        except OSError:
-            pass
 
     print('')
     print('登录成功。')
