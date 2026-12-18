@@ -293,18 +293,19 @@
       aspect-ratio: 1;
       border-radius: 50%;
       border: 1px solid var(--border);
-      background: var(--bg-sub);
+      background-color: var(--bg-sub);
+      background-image: none;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
       display: grid;
       place-items: center;
       overflow: hidden;
       margin-bottom: 18px;
     }
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    /* 头像用 CSS 背景图渲染：CSS 背景图不属于文档资源，
+       就算 CDN 很慢也不会延后 window.load（标签页不再一直转圈）。 */
+    .avatar.has-img .avatar-fallback { display: none; }
     .avatar-fallback {
       font-size: 46px;
       font-weight: 600;
@@ -2195,28 +2196,30 @@
        之前直接写 <img src="https://avatars.githubusercontent.com/...">，
        这条请求一旦被网络拖住（实测可达 20~30 秒），页面的 load 事件就要等它，
        浏览器标签会一直转圈、看起来像"卡死了"。
-       改成页面空闲后再取图，取不到就保留首字母占位。 */
+
+       注意：光把 <img> 换成 new Image() 还不够——只要把它 append 进文档，
+       它就变成文档资源，load 事件照样要等。所以这里改用 CSS 背景图：
+       用离屏 Image 探测可达性，成功后写 background-image。
+       背景图不计入文档资源集合，慢也不影响 load。 */
     (function () {
       var box = document.getElementById('avatar');
       if (!box) return;
       var src = box.getAttribute('data-src');
       if (!src) return;
-      var load = function () {
-        var img = new Image();
-        img.decoding = 'async';
-        img.referrerPolicy = 'no-referrer';
-        img.alt = '';
-        img.onload = function () {
-          box.textContent = '';
-          box.appendChild(img);
-        };
-        // 失败时保持首字母占位，不显示破图图标
-        img.src = src;
-      };
       var schedule = window.requestIdleCallback
         ? function (fn) { window.requestIdleCallback(fn, { timeout: 1200 }); }
         : function (fn) { setTimeout(fn, 200); };
-      schedule(load);
+      schedule(function () {
+        var probe = new Image();          // 游离对象，不插入文档
+        probe.decoding = 'async';
+        probe.referrerPolicy = 'no-referrer';
+        probe.onload = function () {
+          box.style.backgroundImage = 'url("' + src + '")';
+          box.classList.add('has-img');
+        };
+        // 失败时保持首字母占位，不显示破图图标
+        probe.src = src;
+      });
     })();
   </script>
 
