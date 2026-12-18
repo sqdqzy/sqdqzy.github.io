@@ -6,3 +6,6 @@ _backup_*/
 
 # 本地诊断用截图，不入库
 .screenshots/
+
+# 临时诊断脚本，不入库
+.tmpchk/

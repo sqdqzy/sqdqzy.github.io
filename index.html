@@ -293,10 +293,24 @@
       aspect-ratio: 1;
       border-radius: 50%;
       border: 1px solid var(--border);
-      object-fit: cover;
-      background: var(--bg);
-      display: block;
+      background: var(--bg-sub);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
       margin-bottom: 18px;
+    }
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .avatar-fallback {
+      font-size: 46px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--text-sub);
+      user-select: none;
     }
 
     .name {
@@ -965,7 +979,10 @@
         z-index: 20;
         margin: 0 -20px 20px;
         padding: 0 20px;
-        background: var(--bg);
+        /* 半透明玻璃而不是纯色：纯色会在浅灰内容区上压出一条突兀的白横条 */
+        background: var(--pane-bg);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
       }
       .theme-btn { margin: 0; }
     }
@@ -982,7 +999,7 @@
       .page-head h2 { font-size: 20px; }
 
       /* 顶栏换行：选项卡独占一行，操作按钮下一行右对齐，避免胶囊被裁切 */
-      .tabs { order: 1; max-width: 100%; }
+      .tabs { order: 1; width: 100%; max-width: 100%; }
       .tab { padding: 6px 12px; }
       .topbar-actions { order: 2; }
     }
@@ -1041,9 +1058,16 @@
     }
     .card:hover,
     .entry-row:hover {
-      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+      transform: translateY(var(--card-lift));
       border-color: var(--accent);
       box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+    /* 指针 3D 倾斜只在 3D 样式下叠加：其余样式少一次 transform 合成 */
+    html[data-style="solid"] .card:hover,
+    html[data-style="solid"] .entry-row:hover,
+    html[data-style="liquid"] .card:hover,
+    html[data-style="liquid"] .entry-row:hover {
+      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
     }
 
     /* ===== 伪 3D：按下凹陷 ===== */
@@ -1148,6 +1172,33 @@
       border-color: var(--glass-rim);
       color: var(--text);
       font-weight: 600;
+    }
+    /* 胶囊样式：分段控件的外壳不再是一条白色长条，
+       改成每个选项各自一枚独立玻璃胶囊，窄屏上不会横着一条「白条」。 */
+    html[data-style="capsule"] .tabs {
+      padding: 0;
+      background-color: transparent;
+      background-image: none;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    html[data-style="capsule"] .tab {
+      background-color: var(--surface-btn);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 1px 3px rgba(31, 35, 40, 0.06);
+    }
+    html[data-style="capsule"] .tab[aria-selected="true"] {
+      background-color: var(--glass-strong);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--glass-inner),
+                  0 1px 3px rgba(31, 35, 40, 0.10),
+                  0 4px 12px rgba(31, 35, 40, 0.10),
+                  0 0 20px 3px var(--accent-soft);
     }
 
     /* ===== 首页：顶栏按钮玻璃化 ===== */
@@ -1262,6 +1313,13 @@
     .card,
     .entry-row {
       position: relative;
+    }
+    /* preserve-3d 会为每张卡片额外开一个 3D 渲染上下文，
+       只有「立体 / 液态」样式真的要做指针倾斜时才需要。 */
+    html[data-style="solid"] .card,
+    html[data-style="solid"] .entry-row,
+    html[data-style="liquid"] .card,
+    html[data-style="liquid"] .entry-row {
       transform-style: preserve-3d;
     }
     .card > *:not(.liquid-layer),
@@ -1278,6 +1336,12 @@
       opacity: 0;
       filter: url(#goo);
       transition: opacity 0.3s ease;
+      /* SVG goo 滤镜很贵：非 3D 样式下整层不参与渲染 */
+      display: none;
+    }
+    html[data-style="solid"] .liquid-layer,
+    html[data-style="liquid"] .liquid-layer {
+      display: block;
     }
     .liquid-layer::before {
       content: "";
@@ -1350,10 +1414,10 @@
   <div class="layout">
     <!-- ===== 左侧：个人资料 ===== -->
     <aside class="sidebar">
-      <img class="avatar"
-           src="https://avatars.githubusercontent.com/u/295380872"
-           alt="神奇的乔治亚的头像"
-           referrerpolicy="no-referrer">
+      <span class="avatar" id="avatar" role="img" aria-label="神奇的乔治亚的头像"
+            data-src="https://avatars.githubusercontent.com/u/295380872">
+        <span class="avatar-fallback" aria-hidden="true">G</span>
+      </span>
 
       <h1 class="name">神奇的乔治亚</h1>
       <div class="handle">@sqdqzy</div>
@@ -2126,6 +2190,36 @@
     })();
   </script>
   
+<script>
+    /* ===== 头像：异步加载，绝不拖住首屏 =====
+       之前直接写 <img src="https://avatars.githubusercontent.com/...">，
+       这条请求一旦被网络拖住（实测可达 20~30 秒），页面的 load 事件就要等它，
+       浏览器标签会一直转圈、看起来像"卡死了"。
+       改成页面空闲后再取图，取不到就保留首字母占位。 */
+    (function () {
+      var box = document.getElementById('avatar');
+      if (!box) return;
+      var src = box.getAttribute('data-src');
+      if (!src) return;
+      var load = function () {
+        var img = new Image();
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.alt = '';
+        img.onload = function () {
+          box.textContent = '';
+          box.appendChild(img);
+        };
+        // 失败时保持首字母占位，不显示破图图标
+        img.src = src;
+      };
+      var schedule = window.requestIdleCallback
+        ? function (fn) { window.requestIdleCallback(fn, { timeout: 1200 }); }
+        : function (fn) { setTimeout(fn, 200); };
+      schedule(load);
+    })();
+  </script>
+
   <script>
     /* ===== 3D 液态卡片（仅「立体 / 液态」样式启用）=====
        平面元素不做拉扯；液滴只在有厚度的卡片表面游走，
@@ -2145,6 +2239,9 @@
       }
 
       function hydrate() {
+        // 只有「立体 / 液态」样式才创建液态层：SVG goo 滤镜开销很大，
+        // 其余样式下不生成 DOM，也不需要 MutationObserver 反复回扫。
+        if (!fxOn()) return;
         var list = document.querySelectorAll('.card, .entry-row');
         for (var i = 0; i < list.length; i++) {
           var el = list[i];
@@ -2159,9 +2256,28 @@
         }
       }
 
+      function strip() {
+        var layers = document.querySelectorAll('.liquid-layer');
+        for (var i = 0; i < layers.length; i++) {
+          if (layers[i].parentNode) layers[i].parentNode.removeChild(layers[i]);
+        }
+      }
+
+      function syncLiquid() {
+        if (fxOn()) hydrate();
+        else strip();
+      }
+
       hydrate();
       if (window.MutationObserver) {
-        new MutationObserver(hydrate).observe(document.body, { childList: true, subtree: true });
+        var mo = new MutationObserver(function () {
+          if (fxOn()) hydrate();
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        // 样式切换时同步增删液态层
+        new MutationObserver(syncLiquid).observe(document.documentElement, {
+          attributes: true, attributeFilter: ['data-style']
+        });
       }
 
       function reset(el) {

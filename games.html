@@ -603,9 +603,16 @@
     }
     .card:hover,
     .entry-row:hover {
-      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+      transform: translateY(var(--card-lift));
       border-color: var(--accent);
       box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+    /* 指针 3D 倾斜只在 3D 样式下叠加：其余样式少一次 transform 合成 */
+    html[data-style="solid"] .card:hover,
+    html[data-style="solid"] .entry-row:hover,
+    html[data-style="liquid"] .card:hover,
+    html[data-style="liquid"] .entry-row:hover {
+      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
     }
 
     /* ===== 伪 3D：按下凹陷 ===== */
@@ -699,9 +706,13 @@
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     }
     .card:hover {
-      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) !important;
+      transform: translateY(var(--card-lift)) !important;
       border-color: var(--accent);
       box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+    html[data-style="solid"] .card:hover,
+    html[data-style="liquid"] .card:hover {
+      transform: translateY(var(--card-lift)) perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) !important;
     }
 
     /* ===== 聚合页：图标块立体化 ===== */
@@ -748,6 +759,13 @@
     .card,
     .entry-row {
       position: relative;
+    }
+    /* preserve-3d 会为每张卡片额外开一个 3D 渲染上下文，
+       只有「立体 / 液态」样式真的要做指针倾斜时才需要。 */
+    html[data-style="solid"] .card,
+    html[data-style="solid"] .entry-row,
+    html[data-style="liquid"] .card,
+    html[data-style="liquid"] .entry-row {
       transform-style: preserve-3d;
     }
     .card > *:not(.liquid-layer),
@@ -764,6 +782,12 @@
       opacity: 0;
       filter: url(#goo);
       transition: opacity 0.3s ease;
+      /* SVG goo 滤镜很贵：非 3D 样式下整层不参与渲染 */
+      display: none;
+    }
+    html[data-style="solid"] .liquid-layer,
+    html[data-style="liquid"] .liquid-layer {
+      display: block;
     }
     .liquid-layer::before {
       content: "";
@@ -1143,6 +1167,9 @@
       }
 
       function hydrate() {
+        // 只有「立体 / 液态」样式才创建液态层：SVG goo 滤镜开销很大，
+        // 其余样式下不生成 DOM，也不需要 MutationObserver 反复回扫。
+        if (!fxOn()) return;
         var list = document.querySelectorAll('.card, .entry-row');
         for (var i = 0; i < list.length; i++) {
           var el = list[i];
@@ -1157,9 +1184,28 @@
         }
       }
 
+      function strip() {
+        var layers = document.querySelectorAll('.liquid-layer');
+        for (var i = 0; i < layers.length; i++) {
+          if (layers[i].parentNode) layers[i].parentNode.removeChild(layers[i]);
+        }
+      }
+
+      function syncLiquid() {
+        if (fxOn()) hydrate();
+        else strip();
+      }
+
       hydrate();
       if (window.MutationObserver) {
-        new MutationObserver(hydrate).observe(document.body, { childList: true, subtree: true });
+        var mo = new MutationObserver(function () {
+          if (fxOn()) hydrate();
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        // 样式切换时同步增删液态层
+        new MutationObserver(syncLiquid).observe(document.documentElement, {
+          attributes: true, attributeFilter: ['data-style']
+        });
       }
 
       function reset(el) {
