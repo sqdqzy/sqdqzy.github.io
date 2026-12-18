@@ -383,6 +383,28 @@
     .social:hover { color: var(--accent); text-decoration: none; }
     .social svg { flex: 0 0 auto; opacity: 0.75; }
 
+    /* ===== 版本切换：GitHub Pages <-> Cloudflare Pages ===== */
+    .variant-switch {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-btn);
+      background: var(--pane-bg);
+      color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.4;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .variant-switch:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+    .variant-switch svg { flex: 0 0 auto; opacity: 0.8; }
+
     /* ===== 右栏 ===== */
     .content {
       width: 100%;
@@ -981,6 +1003,9 @@
         padding-top: 10px;
       }
       .social { font-size: 13px; }
+      /* 手机版侧边栏在顶部，切换按钮跟着社交链接排在下面。
+         侧边栏在窄屏是两列 grid，必须跨满整行，否则会掉进头像那 64px 窄列里被挤扁。 */
+      .variant-switch { grid-column: 1 / -1; margin-top: 10px; }
 
       .content { padding: 0 20px 48px; }
       /* 手机版顶栏：宽度与内容区对齐、不通栏、不描边，
@@ -1476,6 +1501,13 @@
           sqdqzy@outlook.com
         </a>
       </nav>
+
+      <!-- ===== 版本切换：GitHub Pages <-> Cloudflare Pages ===== -->
+      <a class="variant-switch" id="variantSwitch" href="https://sqdqzy.github.io/"
+         target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16a4 4 0 0 1-.7-7.9A5.5 5.5 0 0 1 17 7.6a3.6 3.6 0 0 1 .5 7.2"/><path d="M12 21v-7"/><path d="m9.5 16.5 2.5-2.5 2.5 2.5"/></svg>
+        <span class="variant-switch-label">切换到 Cloudflare Pages 版</span>
+      </a>
     </aside>
 
     <!-- ===== 右侧：选项卡内容 ===== -->
@@ -1709,6 +1741,28 @@
   <script>
     (function () {
       'use strict';
+
+      // ===== 版本切换：GitHub Pages <-> Cloudflare Pages =====
+      // 同一份代码部署在两处，按 hostname 自动指向「另一个版本」，
+      // 所以两个站点的其余内容完全一致，只有这个按钮不同。
+      (function () {
+        var CF_HOST = 'sqdqzy-site.pages.dev';
+        var GH_HOST = 'sqdqzy.github.io';
+        var link = document.getElementById('variantSwitch');
+        if (!link) return;
+        var host = location.hostname;
+        var onCloudflare = host === CF_HOST || /\.pages\.dev$/.test(host);
+        link.href = 'https://' + (onCloudflare ? GH_HOST : CF_HOST) + '/';
+        var label = link.querySelector('.variant-switch-label');
+        if (label) {
+          label.textContent = onCloudflare
+            ? '切换到 GitHub Pages 版'
+            : '切换到 Cloudflare Pages 版';
+        }
+        link.setAttribute('title', onCloudflare
+          ? '当前：Cloudflare Pages · 点此打开 GitHub Pages 版'
+          : '当前：GitHub Pages · 点此打开 Cloudflare Pages 版');
+      })();
 
       // ===== 转义（API 返回内容不可信）=====
       function escapeHTML(s) {
