@@ -404,6 +404,17 @@
       display: inline-block;
     }
 
+    .pick-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
     .open-link {
       margin-left: auto;
       font-size: 13px;
@@ -636,11 +647,11 @@
       <ul class="meta-list">
         <li>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4Z"/><path d="M4 17h14"/></svg>
-          <span><strong id="repoCount">17</strong> 个公开仓库</span>
+          <span><strong id="repoCount">19</strong> 个公开仓库</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.4"/><path d="M21 16l-5-5-6 6"/></svg>
-          <span><strong>12</strong> 个站内 3D 作品</span>
+          <span><strong>14</strong> 个站内 3D 作品</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
@@ -695,7 +706,7 @@
       <section class="panel active" id="panel-overview" role="tabpanel">
         <header class="page-head">
           <h2>你好，我是神奇的乔治亚</h2>
-          <p>这里是我的 HTML 项目索引：14 个程序化生成的 3D 林间小屋、几个在线小工具和一款网页小游戏，全部纯前端实现，点开即用。</p>
+          <p>这里是我的 HTML 项目索引：14 个程序化生成的 3D 林间小屋、6 个在线工具箱共 13 个小工具，以及一款网页版 Minecraft，全部纯前端实现，点开即用。</p>
         </header>
 
         <div class="entry-list">
@@ -705,7 +716,7 @@
             </span>
             <span class="entry-text">
               <strong>工具箱</strong>
-              <small>时钟、编码、正则、二维码等在线小工具</small>
+              <small>计时器、正则、二维码、图片压缩、摆钟模拟器等 13 个小工具</small>
             </span>
             <span class="entry-arrow">→</span>
           </a>
@@ -715,7 +726,7 @@
             </span>
             <span class="entry-text">
               <strong>游戏厅</strong>
-              <small>网页版 Minecraft 等小游戏，电脑手机都能玩</small>
+              <small>网页版 Minecraft，键鼠与触屏都能玩</small>
             </span>
             <span class="entry-arrow">→</span>
           </a>
@@ -732,8 +743,8 @@
         </div>
 
         <div class="group-head">
-          <h3 class="group-title">精选作品</h3>
-          <button class="link-btn" type="button" data-goto="works">查看全部 →</button>
+          <h3 class="group-title">精选工具</h3>
+          <button class="link-btn" type="button" data-goto="play">查看全部 →</button>
         </div>
         <div class="grid" id="featuredGrid"></div>
       </section>
@@ -765,7 +776,7 @@
               </div>
             </div>
             <h3 class="card-title">工具箱</h3>
-            <p class="card-desc">按类型分组：时钟（计时/番茄钟/时间戳）、文本（编码/正则）、生成（密码/二维码）、图片压缩，纯前端离线可用。</p>
+            <p class="card-desc">6 个工具箱共 13 个小工具：时钟（计时/番茄钟/时间戳）、文本（编码/正则）、生成（密码/二维码）、图片压缩、摆钟模拟器、Win7 单文件 AI Agent，全部纯前端离线可用。</p>
             <div class="card-foot">
               <a class="open-link" href="./tools.html">进入工具箱 →</a>
             </div>
@@ -778,7 +789,7 @@
               </div>
             </div>
             <h3 class="card-title">游戏厅</h3>
-            <p class="card-desc">网页版 Minecraft：Three.js 体素沙盒，程序生成地形，可挖方块、放方块，支持电脑键鼠与手机触屏。</p>
+            <p class="card-desc">网页版 Minecraft（MC Web）：体素沙盒，五档工具与耐久、熔炉冶炼、批量合成、五种群系与昼夜雷暴，支持电脑键鼠与手机触屏。</p>
             <div class="card-foot">
               <a class="open-link" href="./games.html">进入游戏厅 →</a>
             </div>
@@ -806,6 +817,7 @@
           <a class="direct-link" href="./tools/text/" target="_blank" rel="noopener">文本工具箱</a>
           <a class="direct-link" href="./tools/generate/" target="_blank" rel="noopener">生成工具箱</a>
           <a class="direct-link" href="./tools/image/" target="_blank" rel="noopener">图片压缩</a>
+          <a class="direct-link" href="./tools/pendulum-clock/" target="_blank" rel="noopener">摆钟模拟器</a>
           <a class="direct-link" href="./games/mc-web/" target="_blank" rel="noopener">MC Web</a>
           <a class="direct-link" href="./scenes/deepseek-v4.1-flash/" target="_blank" rel="noopener">林间小屋 · DeepSeek harness V4.1 flash</a>
           <a class="direct-link" href="./scenes/space-bunny/" target="_blank" rel="noopener">森林木屋 · space-bunny</a>
@@ -874,6 +886,13 @@
 
       var SCENE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 2-3 6 7H3Z"/><circle cx="17" cy="6" r="2"/></svg>';
       var REPO_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V4Z"/><path d="M4 17h14"/></svg>';
+      var TOOL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>';
+      var CLOCK_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
+      var PENDULUM_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><circle cx="12" cy="19" r="2.5"/><path d="M5 6h14"/></svg>';
+      var TEXT_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+      var IMAGE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-2 4 4"/></svg>';
+      var GENERATE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+      var GAME_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="11" r="1.2"/><circle cx="18.5" cy="13.2" r="1.2"/></svg>';
 
       function langBadge(lang) {
         var color = LANG_COLORS[lang] || '#8b949e';
@@ -899,6 +918,16 @@
         { title: '林间小屋 · GLM-5.4', desc: '黄昏暖调的原木小屋，窗内透出暖光，林地萤火点点、薄雾弥漫，低多边形手绘质感。', lang: 'JavaScript', url: './scenes/glm-5.4/' }
       ];
 
+      // ===== 精选：工具与游戏（概览页推荐位，优先展示「能马上用」的项目）=====
+      var FEATURED_PICKS = [
+        { title: '摆钟模拟器', desc: '可交互的落地摆钟：拖动摆锤调摆幅、上下调摆长，按住摆锤停摆查看加速度与周期数据，物理真实影响走时。', icon: PENDULUM_ICON, url: './tools/pendulum-clock/', tag: '交互' },
+        { title: '时钟工具箱', desc: '计时器 + 番茄钟 + 时间戳三合一：倒计时、语音播报、番茄工作法自动轮换与今日统计、Unix 时间戳互转。', icon: CLOCK_ICON, url: './tools/time/', tag: '工具' },
+        { title: '文本工具箱', desc: 'JSON / Base64 / URL / HTML 编码转换与正则测试二合一，纯前端离线可用，数据不出浏览器。', icon: TEXT_ICON, url: './tools/text/', tag: '工具' },
+        { title: '图片压缩', desc: '浏览器本地压缩图片，可批量、可调质量，不上传服务器，纯前端离线可用。', icon: IMAGE_ICON, url: './tools/image/', tag: '工具' },
+        { title: '生成工具箱', desc: '随机密码生成与二维码生成二合一，可调规则与尺寸，纯前端离线可用。', icon: GENERATE_ICON, url: './tools/generate/', tag: '工具' },
+        { title: 'MC Web · 网页版 Minecraft', desc: '五档工具与耐久、熔炉冶炼、地层加厚、批量合成、五种群系与昼夜雷暴，键鼠与触屏都能玩。', icon: GAME_ICON, url: './games/mc-web/', tag: '游戏' }
+      ];
+
       // ===== 仓库本地快照（写死；fork 与本站仓库不计入）=====
       var LOCAL_REPOS = [
         { name: 'operit-multi-agent-skills', desc: 'Operit 多 Agent 并发 Skills：教 AI 通过 OpenCode 并发出子 Agent 执行任务。', lang: '', stars: 3, github: 'https://github.com/sqdqzy/operit-multi-agent-skills', gitee: 'https://gitee.com/sqdqzy/operit-multi-agent-skills' },
@@ -907,18 +936,19 @@
         { name: 'dsh-desktop', desc: 'DeepSeek IDE（dsh）的无边框桌面启动器：pywebview 套壳，自动管理 DSH 服务的启动与退出清理。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/dsh-desktop', gitee: 'https://gitee.com/sqdqzy/dsh-desktop' },
         { name: 'gomoku-engine', desc: '五子棋本地 AI 引擎：Minimax/MCTS/TSS/迭代加深等七种算法，Tkinter 人机对战。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/gomoku-engine' },
         { name: 'local-agent', desc: '由人操作的本地 Agent：AI 生成 XML 指令，人执行本地工具并回传结果（纯 Python 标准库）。', lang: 'Python', stars: 1, github: 'https://github.com/sqdqzy/local-agent' },
-        { name: 'NetDoctor', desc: 'Android 网络诊断工具：穷举检测半网故障并一键修复，支持 Shizuku/Root 特权通道与网速测试。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/NetDoctor', gitee: 'https://gitee.com/sqdqzy/NetDoctor' },
+        { name: 'NetDoctor', desc: 'Android 网络诊断工具：穷举检测半网故障（39 全局 + 16 应用检测项）并一键修复，支持 Shizuku/Root 特权通道与网速测试。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/NetDoctor', gitee: 'https://gitee.com/sqdqzy/NetDoctor' },
         { name: 'SpeedTool', desc: 'Android 速度计算工具：瞬时/平均速度、加速度累计（Jetpack Compose）。', lang: 'Kotlin', stars: 1, github: 'https://github.com/sqdqzy/SpeedTool', gitee: 'https://gitee.com/sqdqzy/SpeedTool' },
         { name: 'starlight', desc: '逐梦星光 —— Minecraft 1.21.4 Fabric 模组（附基岩版重建）。', lang: 'Java', stars: 1, github: 'https://github.com/sqdqzy/starlight' },
         { name: 'termview', desc: '将任意窗口实时渲染到终端（全彩/黑白/盲文点阵，24 FPS）。', lang: 'JavaScript', stars: 1, github: 'https://github.com/sqdqzy/termview', gitee: 'https://gitee.com/sqdqzy/termview' },
-        { name: 'AgentDeck', desc: '手机端 AI Agent 宿主：网页版 AI 负责推理，手机本地作为工具执行环境（Android + Kotlin + Compose）。', lang: 'Kotlin', stars: 0, github: 'https://github.com/sqdqzy/AgentDeck', gitee: 'https://gitee.com/sqdqzy/AgentDeck' },
+        { name: 'agent7', desc: 'Win7 32 位单文件 AI Agent：一个 exe，零运行时依赖，自带 Mbed TLS 与根证书包，可读写文件、执行命令、联网搜索、截图并点击。', lang: 'C', stars: 0, github: 'https://github.com/sqdqzy/agent7', gitee: 'https://gitee.com/sqdqzy/agent7' },
+        { name: 'AgentDeck', desc: '手机端 AI Agent 宿主：网页版 AI 负责推理，手机本地作为工具执行环境（Android + Kotlin + Jetpack Compose）。', lang: 'Kotlin', stars: 0, github: 'https://github.com/sqdqzy/AgentDeck', gitee: 'https://gitee.com/sqdqzy/AgentDeck' },
         { name: 'ai-blackboard-classroom', desc: '会说的 AI 课堂：AI 边讲解边在黑板上同步书写，讲解语音朗读，支持手绘画笔迹识别与语音输入。', lang: 'JavaScript', stars: 0, github: 'https://github.com/sqdqzy/ai-blackboard-classroom' },
         { name: 'KeyOverlay', desc: '屏幕按键实时显示悬浮窗：录制视频时在角落实时展示键盘按键，鼠标穿透不抢焦点。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/KeyOverlay', gitee: 'https://gitee.com/sqdqzy/KeyOverlay' },
         { name: 'media-tool', desc: '媒体编辑工具：图片/视频/音频转换、合并、剪辑、水印、元数据与时间修改（Python + PySide6 + FFmpeg）。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/media-tool' },
-        { name: 'screen-draw', desc: 'Windows 屏幕画图/标注工具：全屏冻结截图标注，笔、橡皮、高亮遮罩、选区拖动旋转、文字与图片粘贴。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/screen-draw', gitee: 'https://gitee.com/sqdqzy/screen-draw' },
+        { name: 'screen-draw', desc: 'Windows 屏幕画图/标注工具：全屏冻结截图标注，笔、橡皮、高亮遮罩、选区拖动旋转、文字与图片粘贴（Python + PySide6）。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/screen-draw', gitee: 'https://gitee.com/sqdqzy/screen-draw' },
         { name: 'win7-ai-agent', desc: 'Win7/旧机器可用的小型 AI Agent：cmd 调用 + 文件操作，Python 实现。', lang: 'Python', stars: 0, github: 'https://github.com/sqdqzy/win7-ai-agent', gitee: 'https://gitee.com/sqdqzy/win7-ai-agent' },
         { name: 'zuowen-checker', desc: '作文工坊：作文字数校验与 AI 作文生成工具（Vite + React + TS + Capacitor APK）。', lang: 'TypeScript', stars: 0, github: 'https://github.com/sqdqzy/zuowen-checker' },
-        { name: 'miniworld-3.0-document', desc: '迷你世界 3.0 开发文档：引擎 API、模块架构与扩展规范整理（Gitee 镜像）。', lang: '', stars: 0, gitee: 'https://gitee.com/sqdqzy/miniworld-3.0-document' }
+        { name: 'miniworld-3.0-document', desc: '迷你世界 3.0 开发文档：引擎 API、模块架构与扩展规范整理（仅 Gitee 镜像）。', lang: '', stars: 0, github: 'https://github.com/sqdqzy/miniworld-3.0-document', gitee: 'https://gitee.com/sqdqzy/miniworld-3.0-document' }
       ];
 
       var WORKS_VISIBLE = 6;
@@ -945,6 +975,18 @@
           '<h3 class="card-title">' + escapeHTML(item.title) + '</h3>' +
           '<p class="card-desc">' + escapeHTML(item.desc) + '</p>' +
           '<div class="card-foot">' + langBadge(item.lang) +
+            '<a class="open-link" href="' + escapeHTML(item.url) + '" target="_blank" rel="noopener">打开 →</a>' +
+          '</div>' +
+        '</article>';
+      }
+
+      function pickCard(item) {
+        return '<article class="card work-card">' +
+          '<div class="card-icon">' + item.icon + '</div>' +
+          '<h3 class="card-title">' + escapeHTML(item.title) + '</h3>' +
+          '<p class="card-desc">' + escapeHTML(item.desc) + '</p>' +
+          '<div class="card-foot">' +
+            '<span class="pick-tag">' + escapeHTML(item.tag) + '</span>' +
             '<a class="open-link" href="' + escapeHTML(item.url) + '" target="_blank" rel="noopener">打开 →</a>' +
           '</div>' +
         '</article>';
@@ -990,8 +1032,7 @@
       }
 
       function renderFeatured() {
-        featuredGrid.innerHTML = WORKS.filter(function (w) { return w.featured; })
-          .slice(0, 3).map(workCard).join('');
+        featuredGrid.innerHTML = FEATURED_PICKS.slice(0, 3).map(pickCard).join('');
       }
 
       function renderRepos() {
