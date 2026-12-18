@@ -38,7 +38,9 @@ import urllib.parse
 import urllib.request
 
 API_ROOT = 'https://api.cloudflare.com/client/v4'
-DEFAULT_PROJECT = 'cf-pages-site'
+# 项目名决定 pages.dev 子域名；首页的版本互跳按钮指向 sqdqzy-site.pages.dev，
+# 所以这里必须用同名项目，否则按钮会指向不存在的地址。
+DEFAULT_PROJECT = 'sqdqzy-site'
 DEFAULT_BRANCH = 'main'
 TOKEN_URL = 'https://dash.cloudflare.com/profile/api-tokens/create'
 OAUTH_TOKEN_URL = 'https://dash.cloudflare.com/oauth2/token'
@@ -380,10 +382,16 @@ def cmd_whoami(args):
     print('凭据来源：%s' % source)
     print('token 长度：%d 字符（不显示内容）' % len(token))
 
-    verify = api('GET', '/user/tokens/verify', token)
-    if not verify.get('success'):
-        raise RuntimeError('token 校验失败：%s' % json.dumps(verify.get('errors'), ensure_ascii=False))
-    print('token 状态：%s' % (verify.get('result') or {}).get('status', '未知'))
+    # /user/tokens/verify 只对 API Token 有效；OAuth token 会在这里失败，
+    # 所以失败不算错误 —— 换成列账号来验证凭据是否可用。
+    try:
+        verify = api('GET', '/user/tokens/verify', token)
+        if verify.get('success'):
+            print('token 状态：%s' % (verify.get('result') or {}).get('status', '未知'))
+        else:
+            print('token 类型：OAuth（无法用 /user/tokens/verify 校验，改用账号列表验证）')
+    except RuntimeError:
+        print('token 类型：OAuth（改用账号列表验证）')
 
     accounts = list_accounts(token)
     print('可用账号：%d 个' % len(accounts))
@@ -428,8 +436,8 @@ def cmd_import_clipboard(args):
 
     # 立刻验证有效性，但只输出状态，不输出 token
     try:
-        verify = api('GET', '/user/tokens/verify', text)
-        status = (verify.get('result') or {}).get('status', '未知') if verify.get('success') else '校验失败'
+        accounts = list_accounts(text)
+        status = '有效，可用账号 %d 个' % len(accounts)
     except RuntimeError as exc:
         status = '校验出错：%s' % str(exc).splitlines()[0]
 
