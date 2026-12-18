@@ -36,6 +36,25 @@
       --primary: #1f883d;
       --primary-hover: #1a7f37;
       --primary-fg: #ffffff;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(255, 255, 255, 0.60);
+      --glass-strong: rgba(255, 255, 255, 0.82);
+      --glass-edge: rgba(255, 255, 255, 0.92);
+      --glass-rim: rgba(31, 35, 40, 0.11);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
+      --glass-shadow: 0 1px 2px rgba(31, 35, 40, 0.05), 0 8px 26px rgba(31, 35, 40, 0.09);
+      --glass-shadow-hi: 0 2px 4px rgba(31, 35, 40, 0.06), 0 18px 44px rgba(31, 35, 40, 0.16);
+      --glass-blur: 16px;
+      --glass-sat: 170%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(246, 248, 250, 0.74);
+      --aurora-1: rgba(9, 105, 218, 0.13);
+      --aurora-2: rgba(253, 140, 115, 0.11);
+      --aurora-3: rgba(31, 136, 61, 0.085);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* ===== 深色模式 ===== */
@@ -57,6 +76,25 @@
       --primary: #2ea043;
       --primary-hover: #3fb950;
       --primary-fg: #ffffff;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(22, 27, 34, 0.58);
+      --glass-strong: rgba(22, 27, 34, 0.80);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-rim: rgba(255, 255, 255, 0.11);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      --glass-shadow: 0 1px 2px rgba(1, 4, 9, 0.55), 0 10px 30px rgba(1, 4, 9, 0.55);
+      --glass-shadow-hi: 0 2px 6px rgba(1, 4, 9, 0.60), 0 20px 50px rgba(1, 4, 9, 0.70);
+      --glass-blur: 18px;
+      --glass-sat: 160%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(13, 17, 23, 0.72);
+      --aurora-1: rgba(68, 147, 248, 0.30);
+      --aurora-2: rgba(255, 158, 133, 0.16);
+      --aurora-3: rgba(46, 160, 67, 0.16);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* ===== 暖阳（羊皮纸）===== */
@@ -78,6 +116,25 @@
       --primary: #b45309;
       --primary-hover: #92400e;
       --primary-fg: #fffdf7;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(255, 253, 247, 0.62);
+      --glass-strong: rgba(255, 253, 247, 0.84);
+      --glass-edge: rgba(255, 255, 255, 0.90);
+      --glass-rim: rgba(90, 68, 40, 0.14);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.40);
+      --glass-shadow: 0 1px 2px rgba(56, 48, 42, 0.05), 0 9px 28px rgba(56, 48, 42, 0.12);
+      --glass-shadow-hi: 0 2px 4px rgba(56, 48, 42, 0.07), 0 18px 44px rgba(56, 48, 42, 0.20);
+      --glass-blur: 16px;
+      --glass-sat: 165%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(241, 233, 218, 0.76);
+      --aurora-1: rgba(180, 83, 9, 0.14);
+      --aurora-2: rgba(217, 119, 6, 0.11);
+      --aurora-3: rgba(155, 89, 15, 0.085);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -815,10 +872,266 @@
       .grid { grid-template-columns: 1fr; }
       .entry-text small { display: none; }
       .page-head h2 { font-size: 20px; }
+
+      /* 顶栏换行：选项卡独占一行，操作按钮下一行右对齐，避免胶囊被裁切 */
+      .topbar { flex-wrap: wrap; row-gap: 10px; }
+      .tabs { order: 1; width: 100%; }
+      .topbar-actions { order: 2; margin-left: auto; margin-bottom: 0; }
     }
+
+    /* ============================================================
+       液态玻璃 / 胶囊 / 伪 3D
+       ============================================================ */
+
+    /* ===== 背景氛围光斑：给玻璃提供可折射的内容 ===== */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-stage i {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+    }
+    .glow-1 {
+      width: 880px; height: 880px;
+      top: -360px; right: -360px;
+      background: radial-gradient(circle, var(--aurora-1) 0%, transparent 62%);
+    }
+    .glow-2 {
+      width: 700px; height: 700px;
+      top: 24%; right: -320px;
+      background: radial-gradient(circle, var(--aurora-2) 0%, transparent 64%);
+    }
+    .glow-3 {
+      width: 800px; height: 800px;
+      bottom: -380px; left: -300px;
+      background: radial-gradient(circle, var(--aurora-3) 0%, transparent 64%);
+    }
+
+    /* ===== 胶囊化 ===== */
+    .btn,
+    .btn-play,
+    .topbar-link,
+    .direct-link,
+    .nav-link,
+    .theme-btn,
+    .repo-search {
+      border-radius: var(--radius-pill);
+    }
+
+    /* ===== 伪 3D：悬浮抬升 ===== */
+    .card,
+    .entry-row {
+      transition: transform 0.3s var(--ease-soft),
+                  box-shadow 0.3s var(--ease-soft),
+                  border-color 0.2s ease,
+                  background-color 0.25s ease;
+    }
+    .card:hover,
+    .entry-row:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+
+    /* ===== 伪 3D：按下凹陷 ===== */
+    .btn:active,
+    .btn-play:active,
+    .topbar-link:active,
+    .theme-btn:active,
+    .direct-link:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 6px rgba(31, 35, 40, 0.18);
+    }
+
+    /* ===== 高光扫过 ===== */
+    .btn-play,
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-play::after,
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      bottom: -30%;
+      left: 0;
+      width: 42%;
+      background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+      transform: translateX(-150%) skewX(-16deg);
+      transition: transform 0.7s var(--ease-soft);
+      pointer-events: none;
+    }
+    .btn-play:hover::after,
+    .btn-primary:hover::after { transform: translateX(320%) skewX(-16deg); }
+
+    /* ===== 主题浮层玻璃化 ===== */
+    .theme-menu {
+      border-radius: var(--radius-glass);
+      border-color: var(--glass-rim);
+      background-color: var(--glass-strong);
+      background-image: var(--sheen);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+      -webkit-backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      backdrop-filter: blur(24px) saturate(var(--glass-sat));
+    }
+    .theme-opt { border-radius: var(--radius-pill); }
+
+    /* ===== 无 backdrop-filter 的降级 ===== */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root { --glass-bg: #ffffff; --glass-strong: #ffffff; }
+      [data-theme="dark"] { --glass-bg: #161b22; --glass-strong: #161b22; }
+      [data-theme="sepia"] { --glass-bg: #fffdf7; --glass-strong: #fffdf7; }
+    }
+
+    /* ===== 首页：骨架分层，光斑垫底 ===== */
+    .layout { position: relative; z-index: 1; }
+
+    /* ===== 首页：左下光斑避开资料栏，露在内容区 ===== */
+    .glow-3 { left: 12%; }
+
+    /* ===== 首页：侧边栏玻璃化 ===== */
+    .sidebar {
+      background-color: var(--pane-bg);
+      -webkit-backdrop-filter: blur(16px) saturate(var(--glass-sat));
+      backdrop-filter: blur(16px) saturate(var(--glass-sat));
+    }
+
+    /* ===== 首页：选项卡改胶囊分段控件 ===== */
+    .tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 1 auto;
+      min-width: 0;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-inner), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(12px) saturate(var(--glass-sat));
+      backdrop-filter: blur(12px) saturate(var(--glass-sat));
+    }
+    .tab {
+      padding: 7px 16px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      transition: background 0.2s ease, color 0.2s ease,
+                  box-shadow 0.22s ease, transform 0.22s var(--ease-soft);
+    }
+    .tab:hover { background: var(--hover); color: var(--text); }
+    .tab[aria-selected="true"] {
+      background-color: var(--glass-strong);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 1px 3px rgba(31, 35, 40, 0.10), 0 4px 12px rgba(31, 35, 40, 0.10);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ===== 首页：顶栏按钮玻璃化 ===== */
+    .theme-btn,
+    .topbar-link {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 1px 3px rgba(31, 35, 40, 0.06);
+      -webkit-backdrop-filter: blur(12px) saturate(var(--glass-sat));
+      backdrop-filter: blur(12px) saturate(var(--glass-sat));
+      transition: background 0.2s ease, color 0.2s ease,
+                  border-color 0.2s ease, box-shadow 0.24s ease,
+                  transform 0.24s var(--ease-soft);
+    }
+    .theme-btn:hover,
+    .topbar-link:hover {
+      background-color: var(--glass-strong);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+      transform: translateY(-1px);
+    }
+
+    /* ===== 首页：卡片 / 快捷入口玻璃化 ===== */
+    .entry-row,
+    .card {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    }
+
+    /* ===== 首页：图标块立体化 ===== */
+    .entry-ico,
+    .card-icon,
+    .work-card .card-icon {
+      border-radius: 12px;
+      background-color: var(--accent-soft);
+      background-image: var(--sheen);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 2px 6px rgba(31, 35, 40, 0.08);
+      color: var(--accent);
+    }
+
+    /* ===== 首页：直达链接胶囊化 ===== */
+    .direct-link {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 1px 3px rgba(31, 35, 40, 0.06);
+      -webkit-backdrop-filter: blur(10px) saturate(var(--glass-sat));
+      backdrop-filter: blur(10px) saturate(var(--glass-sat));
+      transition: transform 0.24s var(--ease-soft), box-shadow 0.24s var(--ease-soft),
+                  border-color 0.2s ease, color 0.2s ease;
+    }
+    .direct-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+
+    /* ===== 首页：搜索框 ===== */
+    .repo-search {
+      background-color: var(--glass-bg);
+      background-image: none;
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .repo-search:focus {
+      background-color: var(--glass-strong);
+      border-color: var(--accent);
+    }
+
+    /* ===== 首页：社交链接胶囊化 ===== */
+    .social {
+      padding: 7px 12px;
+      margin: 0 -12px;
+      border-radius: var(--radius-pill);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .social:hover {
+      background-color: var(--glass-bg);
+      color: var(--accent);
+    }
+
   </style>
 </head>
 <body>
+  <div class="bg-stage">
+    <i class="glow-1"></i>
+    <i class="glow-2"></i>
+    <i class="glow-3"></i>
+  </div>
   <div class="layout">
     <!-- ===== 左侧：个人资料 ===== -->
     <aside class="sidebar">

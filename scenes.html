@@ -32,6 +32,25 @@
       --shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
       --shadow-hover: 0 4px 16px rgba(31, 35, 40, 0.08);
       --on-accent: #ffffff;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(255, 255, 255, 0.60);
+      --glass-strong: rgba(255, 255, 255, 0.82);
+      --glass-edge: rgba(255, 255, 255, 0.92);
+      --glass-rim: rgba(31, 35, 40, 0.11);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.42);
+      --glass-shadow: 0 1px 2px rgba(31, 35, 40, 0.05), 0 8px 26px rgba(31, 35, 40, 0.09);
+      --glass-shadow-hi: 0 2px 4px rgba(31, 35, 40, 0.06), 0 18px 44px rgba(31, 35, 40, 0.16);
+      --glass-blur: 16px;
+      --glass-sat: 170%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(246, 248, 250, 0.74);
+      --aurora-1: rgba(9, 105, 218, 0.13);
+      --aurora-2: rgba(253, 140, 115, 0.11);
+      --aurora-3: rgba(31, 136, 61, 0.085);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* ===== 深色模式 ===== */
@@ -49,6 +68,25 @@
       --shadow: 0 1px 0 rgba(1, 4, 9, 0.4);
       --shadow-hover: 0 4px 16px rgba(1, 4, 9, 0.6);
       --on-accent: #ffffff;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(22, 27, 34, 0.58);
+      --glass-strong: rgba(22, 27, 34, 0.80);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-rim: rgba(255, 255, 255, 0.11);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      --glass-shadow: 0 1px 2px rgba(1, 4, 9, 0.55), 0 10px 30px rgba(1, 4, 9, 0.55);
+      --glass-shadow-hi: 0 2px 6px rgba(1, 4, 9, 0.60), 0 20px 50px rgba(1, 4, 9, 0.70);
+      --glass-blur: 18px;
+      --glass-sat: 160%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(13, 17, 23, 0.72);
+      --aurora-1: rgba(68, 147, 248, 0.30);
+      --aurora-2: rgba(255, 158, 133, 0.16);
+      --aurora-3: rgba(46, 160, 67, 0.16);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* ===== 暖阳（羊皮纸）===== */
@@ -66,6 +104,25 @@
       --shadow: 0 1px 0 rgba(56, 48, 42, 0.05);
       --shadow-hover: 0 6px 20px rgba(56, 48, 42, 0.13);
       --on-accent: #fffdf7;
+
+      /* ===== 液态玻璃 / 胶囊 / 伪 3D 令牌 ===== */
+      --glass-bg: rgba(255, 253, 247, 0.62);
+      --glass-strong: rgba(255, 253, 247, 0.84);
+      --glass-edge: rgba(255, 255, 255, 0.90);
+      --glass-rim: rgba(90, 68, 40, 0.14);
+      --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.40);
+      --glass-shadow: 0 1px 2px rgba(56, 48, 42, 0.05), 0 9px 28px rgba(56, 48, 42, 0.12);
+      --glass-shadow-hi: 0 2px 4px rgba(56, 48, 42, 0.07), 0 18px 44px rgba(56, 48, 42, 0.20);
+      --glass-blur: 16px;
+      --glass-sat: 165%;
+      --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 55%);
+      --pane-bg: rgba(241, 233, 218, 0.76);
+      --aurora-1: rgba(180, 83, 9, 0.14);
+      --aurora-2: rgba(217, 119, 6, 0.11);
+      --aurora-3: rgba(155, 89, 15, 0.085);
+      --radius-pill: 999px;
+      --radius-glass: 18px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -87,8 +144,41 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* 旧版装饰光斑不再使用 */
-    .bg-glow { display: none; }
+    /* ===== 氛围光斑：给玻璃提供可折射的内容 ===== */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-col {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 50%;
+      width: min(1080px, 100vw);
+      transform: translateX(-50%);
+    }
+    .bg-col i {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+    }
+    .glow-1 {
+      width: 880px; height: 880px;
+      top: -360px; right: -360px;
+      background: radial-gradient(circle, var(--aurora-1) 0%, transparent 62%);
+    }
+    .glow-2 {
+      width: 700px; height: 700px;
+      top: 24%; right: -320px;
+      background: radial-gradient(circle, var(--aurora-2) 0%, transparent 64%);
+    }
+    .glow-3 {
+      width: 800px; height: 800px;
+      bottom: -380px; left: -300px;
+      background: radial-gradient(circle, var(--aurora-3) 0%, transparent 64%);
+    }
 
     main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
@@ -347,11 +437,193 @@
       .nav-link { display: none; }
     }
 
+
+    /* ============================================================
+       液态玻璃 / 胶囊 / 伪 3D
+       ============================================================ */
+
+    /* ===== 背景氛围光斑：给玻璃提供可折射的内容 ===== */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-stage i {
+      position: absolute;
+      display: block;
+      border-radius: 50%;
+    }
+    .glow-1 {
+      width: 880px; height: 880px;
+      top: -360px; right: -360px;
+      background: radial-gradient(circle, var(--aurora-1) 0%, transparent 62%);
+    }
+    .glow-2 {
+      width: 700px; height: 700px;
+      top: 24%; right: -320px;
+      background: radial-gradient(circle, var(--aurora-2) 0%, transparent 64%);
+    }
+    .glow-3 {
+      width: 800px; height: 800px;
+      bottom: -380px; left: -300px;
+      background: radial-gradient(circle, var(--aurora-3) 0%, transparent 64%);
+    }
+
+    /* ===== 胶囊化 ===== */
+    .btn,
+    .btn-play,
+    .topbar-link,
+    .direct-link,
+    .nav-link,
+    .theme-btn,
+    .repo-search {
+      border-radius: var(--radius-pill);
+    }
+
+    /* ===== 伪 3D：悬浮抬升 ===== */
+    .card,
+    .entry-row {
+      transition: transform 0.3s var(--ease-soft),
+                  box-shadow 0.3s var(--ease-soft),
+                  border-color 0.2s ease,
+                  background-color 0.25s ease;
+    }
+    .card:hover,
+    .entry-row:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+
+    /* ===== 伪 3D：按下凹陷 ===== */
+    .btn:active,
+    .btn-play:active,
+    .topbar-link:active,
+    .theme-btn:active,
+    .direct-link:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 2px 6px rgba(31, 35, 40, 0.18);
+    }
+
+    /* ===== 高光扫过 ===== */
+    .btn-play,
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-play::after,
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      bottom: -30%;
+      left: 0;
+      width: 42%;
+      background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+      transform: translateX(-150%) skewX(-16deg);
+      transition: transform 0.7s var(--ease-soft);
+      pointer-events: none;
+    }
+    .btn-play:hover::after,
+    .btn-primary:hover::after { transform: translateX(320%) skewX(-16deg); }
+
+    /* ===== 主题浮层玻璃化 ===== */
+    .theme-menu {
+      border-radius: var(--radius-glass);
+      border-color: var(--glass-rim);
+      background-color: var(--glass-strong);
+      background-image: var(--sheen);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+      -webkit-backdrop-filter: blur(24px) saturate(var(--glass-sat));
+      backdrop-filter: blur(24px) saturate(var(--glass-sat));
+    }
+    .theme-opt { border-radius: var(--radius-pill); }
+
+    /* ===== 无 backdrop-filter 的降级 ===== */
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      :root { --glass-bg: #ffffff; --glass-strong: #ffffff; }
+      [data-theme="dark"] { --glass-bg: #161b22; --glass-strong: #161b22; }
+      [data-theme="sepia"] { --glass-bg: #fffdf7; --glass-strong: #fffdf7; }
+    }
+
+    /* ===== 聚合页：sticky 头部玻璃化 ===== */
+    header {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-bottom-color: var(--glass-rim);
+      box-shadow: 0 1px 0 var(--glass-rim), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(18px) saturate(var(--glass-sat));
+      backdrop-filter: blur(18px) saturate(var(--glass-sat));
+    }
+
+    /* ===== 聚合页：导航 / 主题按钮玻璃化 ===== */
+    .nav-link,
+    .theme-btn {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 1px 3px rgba(31, 35, 40, 0.06);
+      -webkit-backdrop-filter: blur(12px) saturate(var(--glass-sat));
+      backdrop-filter: blur(12px) saturate(var(--glass-sat));
+      transition: background 0.2s ease, border-color 0.2s ease,
+                  color 0.2s ease, transform 0.22s var(--ease-soft);
+    }
+    .nav-link:hover,
+    .theme-btn:hover {
+      background-color: var(--glass-strong);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* ===== 聚合页：卡片玻璃化 ===== */
+    .card {
+      background-color: var(--glass-bg);
+      background-image: var(--sheen);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-inner), var(--glass-shadow);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    }
+    .card:hover {
+      transform: translateY(-3px) !important;
+      border-color: var(--accent);
+      box-shadow: var(--glass-inner), var(--glass-shadow-hi);
+    }
+
+    /* ===== 聚合页：图标块立体化 ===== */
+    .hero-icon,
+    .card-icon {
+      background-color: var(--accent-soft);
+      background-image: var(--sheen);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-inner), 0 3px 8px rgba(31, 35, 40, 0.09);
+      color: var(--accent);
+    }
+
+    /* ===== 聚合页：「打开」按钮胶囊 + 立体 ===== */
+    .btn-play {
+      padding: 7px 16px;
+      box-shadow: 0 2px 8px rgba(9, 105, 218, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      transition: filter 0.2s ease, transform 0.22s var(--ease-soft), box-shadow 0.24s ease;
+    }
+    .btn-play:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 7px 20px rgba(9, 105, 218, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+
   </style>
 </head>
 <body>
-  <div class="bg-glow glow-1"></div>
-  <div class="bg-glow glow-2"></div>
+  <div class="bg-stage">
+    <div class="bg-col">
+      <i class="glow-1"></i>
+      <i class="glow-2"></i>
+      <i class="glow-3"></i>
+    </div>
+  </div>
 
   <main>
     <!-- 顶部：站名 + 返回主页 + 深色模式开关 -->
