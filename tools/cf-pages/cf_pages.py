@@ -20,6 +20,8 @@ cf-pages —— Cloudflare Pages 的本地命令行工具（类似 gh CLI）
   cf-pages deploy <dir>          部署静态目录（默认项目名 cf-pages-site）
   cf-pages url [project]         打印项目访问地址
   cf-pages token-check           只检查本地凭据文件是否存在（不联网、不打印内容）
+  cf-pages import-clipboard      从系统剪贴板读取 token 写入凭据文件（不打印明文）
+  cf-pages login                 打印创建 token 的引导步骤 + 网址
 
 所有子命令都只输出必要信息；token 永远不会出现在输出里。
 """
@@ -30,12 +32,88 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API_ROOT = 'https://api.cloudflare.com/client/v4'
 DEFAULT_PROJECT = 'cf-pages-site'
 DEFAULT_BRANCH = 'main'
+TOKEN_URL = 'https://dash.cloudflare.com/profile/api-tokens/create'
+OAUTH_TOKEN_URL = 'https://dash.cloudflare.com/oauth2/token'
+OAUTH_CLIENT_ID = '54d11594-84e4-41aa-b438-e81b8fa78ee7'
+
+# --------------------------------------------------------------------------
+# 剪贴板（Windows，直接走 user32.dll，不需要 PowerShell）
+# --------------------------------------------------------------------------
+
+def read_clipboard_text():
+    """读系统剪贴板里的纯文本。非 Windows 或剪贴板不可用时抛 RuntimeError。"""
+    if os.name != 'nt':
+        raise RuntimeError('import-clipboard 目前只支持 Windows。')
+
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL('user32', use_last_error=True)
+    kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+
+    CF_UNICODETEXT = 13
+    GMEM_MOVEABLE = 0x0002
+
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    user32.GetClipboardData.restype = wintypes.HANDLE
+    user32.IsClipboardFormatAvailable.argtypes = [wintypes.UINT]
+    user32.IsClipboardFormatAvailable.restype = wintypes.BOOL
+
+    kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalLock.restype = wintypes.LPVOID
+    kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
+    kernel32.GlobalUnlock.restype = wintypes.BOOL
+
+    if not user32.IsClipboardFormatAvailable(CF_UNICODETEXT):
+        raise RuntimeError('剪贴板里没有文本内容。')
+
+    if not user32.OpenClipboard(None):
+        raise RuntimeError('打不开剪贴板（可能正被其它程序占用），请稍后再试。')
+
+    try:
+        handle = user32.GetClipboardData(CF_UNICODETEXT)
+        if not handle:
+            raise RuntimeError('剪贴板里没有文本内容。')
+        pointer = kernel32.GlobalLock(handle)
+        if not pointer:
+            raise RuntimeError('读取剪贴板数据失败。')
+        try:
+            text = ctypes.c_wchar_p(pointer).value or ''
+        finally:
+            kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
+
+    return text.strip()
+
+
+def looks_like_token(text):
+    """粗略判断剪贴板内容是不是 Cloudflare API Token。
+
+    Cloudflare 的 token 是 40 位左右的 base62 串；明显是网址或短文本就判否，
+    免得把无关内容当成凭据写进文件。
+    """
+    if not text:
+        return False
+    if len(text) < 30 or len(text) > 80:
+        return False
+    if ' ' in text or '\n' in text or '\t' in text:
+        return False
+    if text.startswith('http') or '://' in text:
+        return False
+    allowed = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-')
+    return all(ch in allowed for ch in text)
+
 
 # --------------------------------------------------------------------------
 # 凭据读取
@@ -77,7 +155,94 @@ def load_credentials():
             '  请设置环境变量 CLOUDFLARE_API_TOKEN，\n'
             '  或把 token 写进 %s 的 api_token 字段。' % path
         )
+
+    # OAuth 登录拿到的 token 是短期的，过期就用 refresh_token 静默续期
+    try:
+        refreshed, changed = refresh_oauth_token()
+    except RuntimeError:
+        raise
+    if changed and refreshed:
+        token = refreshed
+        source += '（已自动续期）'
+
     return token, account, (source or '未知')
+
+
+def refresh_oauth_token():
+    """用 refresh_token 换一个新的 access_token，并写回凭据文件。
+
+    OAuth 的 access_token 是短期有效的（通常几十分钟到几小时），
+    refresh_token 则是长期的。命令执行前先看看要不要续期，
+    这样部署中途不会因为 token 过期而失败。
+
+    返回 (新 token, 是否发生过刷新)。没有 refresh_token 时原样返回。
+    """
+    path = _credentials_path()
+    if not os.path.exists(path):
+        return None, False
+    try:
+        with open(path, 'r', encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (ValueError, OSError):
+        return None, False
+
+    refresh_token = str(data.get('refresh_token', '')).strip()
+    if not refresh_token:
+        return None, False
+
+    expires_at = int(data.get('expires_at', 0) or 0)
+    now = int(time.time())
+    if expires_at - now > 120:
+        return None, False          # 还没到过期时间，不必刷新
+
+    try:
+        result = post_form(OAUTH_TOKEN_URL, {
+            'grant_type': 'refresh_token',
+            'refresh_token': refresh_token,
+            'client_id': OAUTH_CLIENT_ID,
+        })
+    except RuntimeError as exc:
+        raise RuntimeError('续期 token 失败：%s' % exc)
+
+    new_token = result.get('access_token')
+    if not new_token:
+        raise RuntimeError('续期响应里没有 access_token。')
+
+    data['api_token'] = new_token
+    if result.get('refresh_token'):
+        data['refresh_token'] = result['refresh_token']
+    if result.get('expires_in'):
+        data['expires_at'] = now + int(result['expires_in'])
+    with open(path, 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, indent=2, ensure_ascii=False)
+        fh.write('\n')
+    try:
+        os.chmod(path, 0o600)
+    except (OSError, AttributeError):
+        pass
+    return new_token, True
+
+
+def post_form(url, fields, timeout=90):
+    """POST 表单并解析 JSON。"""
+    body = urllib.parse.urlencode(fields).encode('ascii')
+    req = urllib.request.Request(
+        url, data=body, method='POST',
+        headers={'Content-Type': 'application/x-www-form-urlencoded',
+                 'User-Agent': 'cf-pages-cli/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode('utf-8', 'replace')[:400]
+        try:
+            parsed = json.loads(raw)
+            msg = parsed.get('error_description') or parsed.get('error') or raw
+        except ValueError:
+            msg = raw
+        raise RuntimeError('Cloudflare 返回 HTTP %s：%s' % (exc.code, msg))
+    except urllib.error.URLError as exc:
+        raise RuntimeError('连接 Cloudflare 认证服务失败：%s' % exc.reason)
 
 
 def save_credentials(api_token=None, account_id=None):
@@ -201,6 +366,10 @@ def cmd_setup(args):
     print('  权限模板选 "编辑 Cloudflare Workers" 之外的自定义模板，')
     print('  至少需要：Account → Cloudflare Pages → Edit')
     print('')
+    print('推荐做法（token 不经过聊天、不进 AI 上下文）：')
+    print('  1) 在浏览器创建 token 后复制')
+    print('  2) python tools/cf-pages/cf_pages.py import-clipboard')
+    print('')
     print('也可以不改文件，直接用环境变量：')
     print('  setx CLOUDFLARE_API_TOKEN "你的token"')
     return 0
@@ -224,6 +393,75 @@ def cmd_whoami(args):
     if not account_id and accounts:
         print('（未配置 account_id，部署时会自动用第一个：%s）' % accounts[0]['id'])
     return 0
+
+
+def cmd_login(args):
+    """打印引导步骤 + 网址；不接收也不需要 token 明文。"""
+    print('在浏览器里创建 Cloudflare API Token（这一步由你本人完成，工具不参与）：')
+    print('')
+    print('  1) 打开：%s' % TOKEN_URL)
+    print('  2) 点「Create Token」→「Create Custom Token」')
+    print('  3) 权限照下面填：')
+    print('       Account  |  Cloudflare Pages  |  Edit')
+    print('  4) 账号范围：选你的账号（Include → 你的 account）')
+    print('  5) 点「Continue to summary」→「Create Token」')
+    print('  6) 页面会显示一串 token，点它复制（已自动复制到剪贴板）')
+    print('')
+    print('复制完成后，回到终端执行：')
+    print('  python tools/cf-pages/cf_pages.py import-clipboard')
+    print('')
+    print('该命令直接把剪贴板里的 token 写进本地凭据文件，不会打印明文，')
+    print('也不会把 token 传到任何地方。')
+    return 0
+
+
+def cmd_import_clipboard(args):
+    """从剪贴板取 token 存进凭据文件，全程不回显明文。"""
+    text = read_clipboard_text()
+    if not looks_like_token(text):
+        raise RuntimeError(
+            '剪贴板内容看起来不是 Cloudflare API Token（长度或字符不符）。\n'
+            '请先在浏览器里创建 token 并复制，再运行本命令。'
+        )
+
+    path = save_credentials(api_token=text)
+
+    # 立刻验证有效性，但只输出状态，不输出 token
+    try:
+        verify = api('GET', '/user/tokens/verify', text)
+        status = (verify.get('result') or {}).get('status', '未知') if verify.get('success') else '校验失败'
+    except RuntimeError as exc:
+        status = '校验出错：%s' % str(exc).splitlines()[0]
+
+    print('已写入凭据文件：%s' % path)
+    print('token 长度：%d 字符（不显示内容）' % len(text))
+    print('token 状态：%s' % status)
+
+    # 把剪贴板里的 token 抹掉，避免明文滞留在系统剪贴板
+    try:
+        clear_clipboard()
+        print('已清空剪贴板中的 token。')
+    except Exception:
+        print('提示：剪贴板未能自动清空，建议手动清一次。')
+    return 0
+
+
+def clear_clipboard():
+    """清空剪贴板（避免 token 明文残留）。失败时抛异常。"""
+    if os.name != 'nt':
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL('user32', use_last_error=True)
+    user32.OpenClipboard.argtypes = [wintypes.HWND]
+    user32.OpenClipboard.restype = wintypes.BOOL
+    user32.EmptyClipboard.restype = wintypes.BOOL
+    if user32.OpenClipboard(None):
+        try:
+            user32.EmptyClipboard()
+        finally:
+            user32.CloseClipboard()
 
 
 def cmd_token_check(args):
@@ -340,6 +578,12 @@ def main():
 
     p = sub.add_parser('token-check', help='检查本地凭据文件（不联网）')
     p.set_defaults(func=cmd_token_check)
+
+    p = sub.add_parser('login', help='打印创建 token 的引导步骤与网址')
+    p.set_defaults(func=cmd_login)
+
+    p = sub.add_parser('import-clipboard', help='从剪贴板读取 token 写入凭据文件（不回显明文）')
+    p.set_defaults(func=cmd_import_clipboard)
 
     p = sub.add_parser('projects', help='列出 Pages 项目')
     p.set_defaults(func=cmd_projects)

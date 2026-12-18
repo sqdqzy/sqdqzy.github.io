@@ -9,3 +9,6 @@ _backup_*/
 
 # 临时诊断脚本，不入库
 .tmpchk/
+
+# Cloudflare OAuth 登录期间的临时授权链接（含一次性 state，不入库）
+tools/cf-pages/auth-url.txt
