@@ -535,8 +535,37 @@
     .btn-play:hover { text-decoration: none; filter: brightness(1.08); }
 
     .loading { color: var(--text-sub); font-size: 13px; }
-    .list-status { margin: 16px 0 0; text-align: center; }
-    .list-status:empty { display: none; }
+    .list-status { margin: 0; font-size: 13px; color: var(--text-sub); }
+
+    /* 列表工具条：状态 + 手动刷新（默认不请求任何 API） */
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 0 0 18px;
+    }
+    .btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: var(--radius-btn);
+      border: 1px solid var(--border);
+      background: var(--pane-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
 
     /* ===== 页脚 ===== */
     footer {
@@ -944,9 +973,12 @@
     <!-- 场景列表 -->
     <section class="grid-section">
       <h2>全部场景</h2>
-      <p class="section-sub">放入 scenes/ 文件夹（含 index.html + 简介.txt）即可自动上架</p>
+      <p class="section-sub">当前为仓库内置快照 · 往 scenes/ 放「文件夹 + index.html + 简介.txt」后点「从 GitHub 刷新」即可同步</p>
+      <div class="list-toolbar">
+        <button class="btn btn-primary" type="button" id="refreshScenes">从 GitHub 刷新</button>
+        <span class="list-status" id="sceneStatus">本地快照</span>
+      </div>
       <div class="grid" id="sceneGrid"></div>
-      <p class="loading list-status" id="sceneStatus"></p>
     </section>
   </main>
 
@@ -1165,52 +1197,64 @@
       } catch (e) { return null; }
     }
 
-    async function renderScenes() {
+    function drawScenes(list) {
       const grid = document.getElementById('sceneGrid');
+      grid.innerHTML = list.length === 0
+        ? '<p class="loading">暂无场景（往 scenes/ 放「文件夹 + index.html + 简介.txt」即可自动出现）</p>'
+        : list.map(p => `
+          <article class="card">
+            <div class="card-icon">${CARD_ICON}</div>
+            <h3>${escapeHTML(p.title)}</h3>
+            <p>${escapeHTML(p.desc)}</p>
+            <div class="card-links">
+              <a class="btn-play" href="./${SUB_DIR}/${encodeURIComponent(p.name)}/" target="_blank" rel="noopener">▶ 查看场景</a>
+            </div>
+          </article>`).join('');
+      initScrollAnimation(grid);
+    }
+
+    // 默认只读仓库内置快照：打开页面不请求任何第三方 API
+    async function renderScenes() {
       const status = document.getElementById('sceneStatus');
-      const draw = (list) => {
-        grid.innerHTML = list.length === 0
-          ? '<p class="loading">暂无场景（往 scenes/ 放「文件夹 + index.html + 简介.txt」即可自动出现）</p>'
-          : list.map(p => `
-            <article class="card">
-              <div class="card-icon">${CARD_ICON}</div>
-              <h3>${escapeHTML(p.title)}</h3>
-              <p>${escapeHTML(p.desc)}</p>
-              <div class="card-links">
-                <a class="btn-play" href="./${SUB_DIR}/${encodeURIComponent(p.name)}/" target="_blank" rel="noopener">▶ 查看场景</a>
-              </div>
-            </article>`).join('');
-        initScrollAnimation(grid);
-      };
-
-      // 1) 先用同源快照渲染，页面立刻有内容，不空转
       const local = await loadLocalIndex();
-      if (local && local.length) draw(local);
-      else grid.innerHTML = '<p class="loading">正在加载场景列表...</p>';
-
-      // 2) 后台再拉一次 GitHub API 覆盖，
-      //    「往目录里放文件夹就自动出现」的能力不变；拉不到就保留快照。
-      try {
-        const list = await loadScenes();
-        if (list.length) {
-          draw(list);
-          if (status) status.textContent = '';
-        } else if (status) {
-          status.textContent = '当前为本地快照';
-        }
-      } catch (error) {
-        if (status) {
-          status.textContent = (local && local.length)
-            ? '当前为本地快照（GitHub API 暂不可达）'
-            : '场景列表加载失败，请刷新重试';
-        }
-        if (!local || !local.length) {
-          grid.innerHTML = '<p class="loading">场景列表加载失败，请刷新重试</p>';
-        }
+      if (local && local.length) {
+        drawScenes(local);
+        if (status) status.textContent = '本地快照 · 共 ' + local.length + ' 个场景';
+      } else {
+        const grid = document.getElementById('sceneGrid');
+        grid.innerHTML = '<p class="loading">本地快照不可用，点「从 GitHub 刷新」获取列表</p>';
+        if (status) status.textContent = '本地快照不可用';
       }
     }
 
-    document.addEventListener('DOMContentLoaded', renderScenes);
+    // 只有点击「从 GitHub 刷新」才会请求 GitHub API
+    async function refreshFromApi() {
+      const btn = document.getElementById('refreshScenes');
+      const status = document.getElementById('sceneStatus');
+      btn.disabled = true;
+      btn.textContent = '刷新中…';
+      if (status) status.textContent = '正在请求 GitHub API…';
+      try {
+        const list = await loadScenes();
+        if (list.length) {
+          drawScenes(list);
+          if (status) status.textContent = '已从 GitHub 更新 · 共 ' + list.length + ' 个场景';
+        } else {
+          if (status) status.textContent = 'GitHub 未返回条目，仍显示本地快照';
+        }
+      } catch (error) {
+        if (status) status.textContent = 'GitHub API 请求失败（网络或限流），仍显示本地快照';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '从 GitHub 刷新';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderScenes();
+      const btn = document.getElementById('refreshScenes');
+      if (btn) btn.addEventListener('click', refreshFromApi);
+    });
   </script>
   
   <script>
