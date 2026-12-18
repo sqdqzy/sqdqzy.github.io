@@ -358,10 +358,16 @@
       pointer-events: none;
       transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
     }
-    .theme-menu::before {
+    /* 透明桥接：鼠标从按钮挪向菜单要跨过一段间隙，
+       这段间隙必须属于按钮容器，否则 mouseleave 会在你伸手去点的那一刻
+       触发，菜单瞬间关闭，根本点不中。
+       桥接挂在 .theme-picker 上——.theme-menu 自身有 overflow-y:auto，
+       放在菜单内部的 ::before 会被裁掉，起不到作用。 */
+    .theme-picker::after {
       content: '';
       position: absolute;
-      left: 0; right: 0; top: -12px; height: 12px;
+      left: 0; right: 0; top: 100%; height: 16px;
+      z-index: 59;
     }
     .theme-picker.open .theme-menu {
       opacity: 1;
@@ -419,6 +425,10 @@
     .theme-check {
       flex: 0 0 auto; margin-left: auto; color: var(--accent);
       opacity: 0; transition: opacity 0.13s ease;
+    }
+    .theme-opt[aria-checked="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent-soft);
     }
     .theme-opt[aria-checked="true"] .theme-check { opacity: 1; }
     .theme-menu-note {
@@ -525,6 +535,8 @@
     .btn-play:hover { text-decoration: none; filter: brightness(1.08); }
 
     .loading { color: var(--text-sub); font-size: 13px; }
+    .list-status { margin: 16px 0 0; text-align: center; }
+    .list-status:empty { display: none; }
 
     /* ===== 页脚 ===== */
     footer {
@@ -934,6 +946,7 @@
       <h2>全部场景</h2>
       <p class="section-sub">放入 scenes/ 文件夹（含 index.html + 简介.txt）即可自动上架</p>
       <div class="grid" id="sceneGrid"></div>
+      <p class="loading list-status" id="sceneStatus"></p>
     </section>
   </main>
 
@@ -1012,16 +1025,32 @@
       themePickBtn.setAttribute("aria-expanded", open ? "true" : "false");
     }
 
+    // 关闭要延后：鼠标从按钮挪到菜单之间要跨过一段间隙，
+    // 早关的话，用户伸手去点的那一刻菜单已经消失，看起来就是"根本点不到"。
+    let closeTimer = null;
+    const cancelClose = () => {
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    };
+    const scheduleClose = () => {
+      cancelClose();
+      closeTimer = setTimeout(() => {
+        closeTimer = null;
+        pickerHover = false;
+        syncThemeMenu();
+      }, 280);
+    };
+
     // mouseenter 必须挂在按钮上：菜单展开时指针位于菜单内，
     // 关闭后容器不会再次触发 mouseenter，菜单将无法重新展开。
     themePickBtn.addEventListener("mouseenter", () => {
+      cancelClose();
       pickerHover = true;
       syncThemeMenu();
     });
+    themePicker.addEventListener("mouseenter", cancelClose);
     themePicker.addEventListener("mouseleave", (e) => {
       if (themePicker.contains(e.relatedTarget)) return;
-      pickerHover = false;
-      syncThemeMenu();
+      scheduleClose();
     });
     themePickBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1124,11 +1153,22 @@
       return out;
     }
 
+    // 同源静态索引（由 tools/gen-lists.py 生成）：首屏直接读它，
+    // 同源请求几十毫秒就到，不用干等 GitHub API
+    // （未认证 API 限流很严，403 时整页只剩「加载失败」）。
+    async function loadLocalIndex() {
+      try {
+        const r = await fetch('./scenes.json', { cache: 'no-cache' });
+        if (!r.ok) return null;
+        const list = await r.json();
+        return Array.isArray(list) ? list : null;
+      } catch (e) { return null; }
+    }
+
     async function renderScenes() {
       const grid = document.getElementById('sceneGrid');
-      grid.innerHTML = '<p class="loading">正在加载场景列表...</p>';
-      try {
-        const list = await loadScenes();
+      const status = document.getElementById('sceneStatus');
+      const draw = (list) => {
         grid.innerHTML = list.length === 0
           ? '<p class="loading">暂无场景（往 scenes/ 放「文件夹 + index.html + 简介.txt」即可自动出现）</p>'
           : list.map(p => `
@@ -1141,8 +1181,32 @@
               </div>
             </article>`).join('');
         initScrollAnimation(grid);
+      };
+
+      // 1) 先用同源快照渲染，页面立刻有内容，不空转
+      const local = await loadLocalIndex();
+      if (local && local.length) draw(local);
+      else grid.innerHTML = '<p class="loading">正在加载场景列表...</p>';
+
+      // 2) 后台再拉一次 GitHub API 覆盖，
+      //    「往目录里放文件夹就自动出现」的能力不变；拉不到就保留快照。
+      try {
+        const list = await loadScenes();
+        if (list.length) {
+          draw(list);
+          if (status) status.textContent = '';
+        } else if (status) {
+          status.textContent = '当前为本地快照';
+        }
       } catch (error) {
-        grid.innerHTML = '<p class="loading">场景列表加载失败，请刷新重试</p>';
+        if (status) {
+          status.textContent = (local && local.length)
+            ? '当前为本地快照（GitHub API 暂不可达）'
+            : '场景列表加载失败，请刷新重试';
+        }
+        if (!local || !local.length) {
+          grid.innerHTML = '<p class="loading">场景列表加载失败，请刷新重试</p>';
+        }
       }
     }
 

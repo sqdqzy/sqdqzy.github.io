@@ -510,14 +510,19 @@
       pointer-events: none;
       transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
     }
-    /* 透明桥接，避免鼠标从按钮移到菜单时中间出现空隙导致收起 */
-    .theme-menu::before {
+    /* 透明桥接：鼠标从按钮挪向菜单要跨过 10px 间隙，
+       这段间隙必须属于按钮容器，否则 mouseleave 会在你伸手去点的那一刻
+       触发，菜单瞬间关闭，根本点不中。
+       桥接必须挂在 .theme-picker 上——.theme-menu 自身有 overflow-y:auto，
+       放在菜单内部的 ::before 会被裁掉，起不到作用。 */
+    .theme-picker::after {
       content: '';
       position: absolute;
       left: 0;
       right: 0;
-      top: -12px;
-      height: 12px;
+      top: 100%;
+      height: 16px;
+      z-index: 59;
     }
     .theme-picker.open .theme-menu {
       opacity: 1;
@@ -593,6 +598,10 @@
       color: var(--accent);
       opacity: 0;
       transition: opacity 0.13s ease;
+    }
+    .theme-opt[aria-checked="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent-soft);
     }
     .theme-opt[aria-checked="true"] .theme-check { opacity: 1; }
     .theme-menu-note {
@@ -974,16 +983,16 @@
       .social { font-size: 13px; }
 
       .content { padding: 0 20px 48px; }
+      /* 手机版顶栏：宽度与内容区对齐、不通栏、不描边，
+         整个顶栏就是页面顶部的一组按钮，而不是浮在内容上的一块"框"。
+         同时不再 sticky，避免滚动时这层半透明板压在正文上。 */
       .topbar {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        margin: 0 -20px 20px;
-        padding: 0 20px;
-        /* 半透明玻璃而不是纯色：纯色会在浅灰内容区上压出一条突兀的白横条 */
-        background: var(--pane-bg);
-        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+        position: static;
+        margin: 0 0 20px;
+        padding: 0;
+        background: transparent;
+        border-bottom: none;
+        row-gap: 12px;
       }
       .theme-btn { margin: 0; }
     }
@@ -999,10 +1008,11 @@
       .entry-text small { display: none; }
       .page-head h2 { font-size: 20px; }
 
-      /* 顶栏换行：选项卡独占一行，操作按钮下一行右对齐，避免胶囊被裁切 */
+      /* 顶栏换行：选项卡独占一行，操作按钮下一行。
+         两组都从同一条左边界起，排成整齐的一个块，不再一左一右错位。 */
       .tabs { order: 1; width: 100%; max-width: 100%; }
       .tab { padding: 6px 12px; }
-      .topbar-actions { order: 2; }
+      .topbar-actions { order: 2; margin-left: 0; }
     }
 
     /* ============================================================
@@ -2008,17 +2018,33 @@
         themePickBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
 
+      // 关闭要延后：鼠标从按钮挪到菜单之间要跨过一段间隙，
+      // 早关的话，用户伸手去点的那一刻菜单已经消失，看起来就是"根本点不到"。
+      var closeTimer = null;
+      function cancelClose() {
+        if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      }
+      function scheduleClose() {
+        cancelClose();
+        closeTimer = setTimeout(function () {
+          closeTimer = null;
+          pickerHover = false;
+          syncThemeMenu();
+        }, 280);
+      }
+
       // 注意：mouseenter 必须挂在按钮上而不是整个容器。
       // 菜单展开时指针位于菜单内，关闭后 Chrome 的悬停目标仍是菜单元素，
       // 容器不会再次触发 mouseenter，导致菜单无法重新展开。
       themePickBtn.addEventListener('mouseenter', function () {
+        cancelClose();
         pickerHover = true;
         syncThemeMenu();
       });
+      themePicker.addEventListener('mouseenter', cancelClose);
       themePicker.addEventListener('mouseleave', function (e) {
         if (themePicker.contains(e.relatedTarget)) return;
-        pickerHover = false;
-        syncThemeMenu();
+        scheduleClose();
       });
 
       // 点击按钮：触屏用来打开，桌面用来固定/取消固定
