@@ -273,6 +273,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      row-gap: 10px;
       gap: 16px;
       border-bottom: 1px solid var(--border-soft);
       margin-bottom: 28px;
@@ -311,7 +313,6 @@
       flex: 0 0 auto;
       width: 34px;
       height: 34px;
-      margin-bottom: 6px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -334,9 +335,8 @@
       align-items: center;
       gap: 8px;
       flex: 0 0 auto;
-      margin-bottom: 6px;
+      margin-left: auto;
     }
-    .topbar-actions .theme-btn { margin-bottom: 0; }
 
     /* ===== 顶栏社区入口（讨论区 / 反馈 Bug）===== */
     .topbar-link {
@@ -859,7 +859,7 @@
         padding: 0 20px;
         background: var(--bg);
       }
-      .theme-btn { margin: 6px 0; }
+      .theme-btn { margin: 0; }
     }
 
     @media (max-width: 700px) {
@@ -874,9 +874,9 @@
       .page-head h2 { font-size: 20px; }
 
       /* 顶栏换行：选项卡独占一行，操作按钮下一行右对齐，避免胶囊被裁切 */
-      .topbar { flex-wrap: wrap; row-gap: 10px; }
-      .tabs { order: 1; width: 100%; }
-      .topbar-actions { order: 2; margin-left: auto; margin-bottom: 0; }
+      .tabs { order: 1; max-width: 100%; }
+      .tab { padding: 6px 12px; }
+      .topbar-actions { order: 2; }
     }
 
     /* ============================================================
@@ -1007,7 +1007,7 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      flex: 0 1 auto;
+      flex: 0 0 auto;
       min-width: 0;
       padding: 4px;
       border-radius: var(--radius-pill);
@@ -1124,9 +1124,71 @@
       color: var(--accent);
     }
 
+
+    /* ============================================================
+       磁吸 · 水滴胶囊（Liquid Magnet）
+       鼠标靠近时胶囊边缘的液滴朝鼠标鼓出去；进入后液滴跟随指针
+       ============================================================ */
+    .magnet { position: relative; }
+    .magnet-liquid {
+      position: absolute;
+      inset: -34px;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      filter: url(#goo);
+      transition: opacity 0.3s ease;
+    }
+    .magnet.is-near .magnet-liquid { opacity: 0.26; }
+    .magnet.is-near,
+    .magnet.is-near:hover { color: var(--text); }
+    .magnet > *:not(.magnet-liquid),
+    .magnet .nav-label { position: relative; z-index: 1; }
+    .magnet-liquid::before {
+      content: "";
+      position: absolute;
+      left: 34px; right: 34px; top: 34px; bottom: 34px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .magnet-blob {
+      position: absolute;
+      left: 0; top: 0;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .magnet-liquid { display: none; }
+    }
+
+    /* ===== 胶囊自适应：永不被拉伸，长度随内容变化 ===== */
+    .tab,
+    .topbar-link,
+    .btn,
+    .btn-play,
+    .direct-link,
+    .nav-link,
+    .theme-opt {
+      flex: 0 0 auto;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .tabs { max-width: 100%; }
   </style>
 </head>
 <body>
+  <svg class="liquid-defs" width="0" height="0" aria-hidden="true" focusable="false"
+       style="position:absolute;pointer-events:none">
+    <defs>
+      <filter id="goo" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur"/>
+        <feColorMatrix in="blur" type="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -8" result="goo"/>
+      </filter>
+    </defs>
+  </svg>
   <div class="bg-stage">
     <i class="glow-1"></i>
     <i class="glow-2"></i>
@@ -1198,13 +1260,15 @@
           <button class="tab" type="button" role="tab" data-tab="repos" aria-selected="false">仓库</button>
         </nav>
         <div class="topbar-actions">
-          <a class="topbar-link" href="https://github.com/sqdqzy/sqdqzy.github.io/discussions" target="_blank" rel="noopener"
+          <a class="topbar-link magnet" href="https://github.com/sqdqzy/sqdqzy.github.io/discussions" target="_blank" rel="noopener"
              title="社区讨论区 · GitHub Discussions">
+            <span class="magnet-liquid" aria-hidden="true"><i class="magnet-blob"></i></span>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2Z"/><path d="M8 9h8M8 13h5"/></svg>
             <span class="link-label">社区讨论</span>
           </a>
-          <a class="topbar-link" href="https://github.com/sqdqzy/sqdqzy.github.io/issues" target="_blank" rel="noopener"
+          <a class="topbar-link magnet" href="https://github.com/sqdqzy/sqdqzy.github.io/issues" target="_blank" rel="noopener"
              title="反馈问题 / 报告 Bug · GitHub Issues">
+            <span class="magnet-liquid" aria-hidden="true"><i class="magnet-blob"></i></span>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5a3.5 3.5 0 0 1 7 0v1"/><rect x="6" y="7" width="12" height="13" rx="6"/><path d="M6 11H3M21 11h-3M6 16H3.5M21 16h-2.5M12 7v13"/></svg>
             <span class="link-label">反馈 Bug</span>
           </a>
@@ -1843,6 +1907,65 @@
       renderWorks();
       renderRepos();
       activateTab((location.hash || '').replace('#', ''), false);
+    })();
+  </script>
+  <script>
+    /* ===== 磁吸 · 水滴胶囊 ===== */
+    (function () {
+      var magnets = [].slice.call(document.querySelectorAll('.magnet'));
+      if (!magnets.length) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+      var REACH = 36;    // 指针离胶囊多远开始"吸附"
+      var BLOB = 24;     // 液滴直径
+      var PUSH = 15;     // 液滴最多向外伸出多少
+      var mx = 0, my = 0, raf = 0;
+
+      function tick() {
+        raf = 0;
+        for (var i = 0; i < magnets.length; i++) {
+          var el = magnets[i];
+          var blob = el.querySelector('.magnet-blob');
+          var layer = el.querySelector('.magnet-liquid');
+          if (!blob || !layer) continue;
+          var r = el.getBoundingClientRect();
+          var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          var dx = mx - cx, dy = my - cy;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          // 指针到胶囊外框的最近距离
+          var gx = Math.max(r.left - mx, 0, mx - r.right);
+          var gy = Math.max(r.top - my, 0, my - r.bottom);
+          var gap = Math.sqrt(gx * gx + gy * gy);
+          if (gap > REACH || !dx && !dy) {
+            el.classList.remove('is-near');
+            continue;
+          }
+          el.classList.add('is-near');
+          // 胶囊边界上、指向指针的那个点
+          var hw = r.width / 2, hh = r.height / 2;
+          var tx = dx ? hw / Math.abs(dx) : Infinity;
+          var ty = dy ? hh / Math.abs(dy) : Infinity;
+          var t = Math.min(tx, ty);
+          var ux = dx / dist, uy = dy / dist;
+          var bx = cx + dx * t, by = cy + dy * t;
+          // 指针在胶囊外时，液滴朝指针多伸出去一点
+          var push = gap > 0 ? Math.max(0, Math.min(PUSH, (REACH - gap) * 0.55)) : 0;
+          var lr = layer.getBoundingClientRect();
+          var ox = bx + ux * push - lr.left - BLOB / 2;
+          var oy = by + uy * push - lr.top - BLOB / 2;
+          blob.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px)';
+        }
+      }
+
+      window.addEventListener('mousemove', function (e) {
+        mx = e.clientX; my = e.clientY;
+        if (!raf) raf = requestAnimationFrame(tick);
+      }, { passive: true });
+
+      window.addEventListener('mouseleave', function () {
+        for (var i = 0; i < magnets.length; i++) magnets[i].classList.remove('is-near');
+      });
     })();
   </script>
 </body>
