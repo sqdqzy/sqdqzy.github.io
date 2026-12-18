@@ -278,7 +278,7 @@ select:focus{outline:none;border-color:var(--accent)}
   $('btnJsonSample').addEventListener('click', function(){
     jsonIn.value = JSON.stringify({
       name: "神奇的乔治亚",
-      site: "sqdqzy.github.io",
+      site: location.hostname || "sqdqzy.github.io",
       tools: ["clock", "json", "qr"],
       nested: { ok: true, count: 42, list: [1, 2, 3] },
       "带 空格 的键": "值也可以有中文"
