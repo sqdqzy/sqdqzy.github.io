@@ -9,7 +9,10 @@
 
 ## 快速开始
 
-ES module 必须走 HTTP（不能双击 `index.html`，`file://` 会被 CORS 拦住）：
+**直接双击 `index.html` 即可打开**。入口文件已由 `tools/build-single.cjs` 打包为单文件自包含版本
+（three.js 与全部 `src/*.js` 均已内联），`file://` 与 `http://` 下都能正常运行。
+
+如需开发模式（走模块化源码，改完 `src/` 即生效）：
 
 ```bash
 # 方式一：Windows 双击
@@ -21,6 +24,17 @@ node serve.mjs 8123
 ```
 
 **不需要 `npm install`**：three.js r185 已完整内联在 `vendor/three/`，整站离线可用、零网络请求。
+
+### 重新构建单文件版
+
+改完 `src/` 下的源码后，执行下面这条命令把改动重新打进 `index.html`：
+
+```bash
+node tools/build-single.cjs
+```
+
+它以 `index.template.html` 为模板，把 `src/main.js` 及其依赖打包内联后写出 `index.html`。
+**建模源码（`src/*.js`）不参与打包修改，随时可以继续维护。**
 
 ### URL 参数
 

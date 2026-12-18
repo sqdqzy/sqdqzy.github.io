@@ -1,0 +1,2 @@
+林间小屋 · MiniMax M3.1 flash
+林间小屋的电影胶片版：three.js r185 程序化场景，ACES 色调映射、胶片颗粒与电影黑边，多时段切换。由 MiniMax M3.1 flash 编写。
