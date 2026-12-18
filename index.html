@@ -280,6 +280,32 @@
       margin-bottom: 6px;
     }
     .topbar-actions .theme-btn { margin-bottom: 0; }
+
+    /* ===== 顶栏社区入口（讨论区 / 反馈 Bug）===== */
+    .topbar-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--btn-bg);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .topbar-link:hover {
+      background: var(--hover);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .topbar-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .topbar-link svg { flex: 0 0 auto; }
     .theme-picker {
       position: relative;
       display: inline-flex;
@@ -779,6 +805,12 @@
       .theme-btn { margin: 6px 0; }
     }
 
+    @media (max-width: 700px) {
+      /* 窄屏收起按钮文字，只留图标，避免顶栏挤爆 */
+      .topbar-link { padding: 0 8px; }
+      .topbar-link .link-label { display: none; }
+    }
+
     @media (max-width: 520px) {
       .grid { grid-template-columns: 1fr; }
       .entry-text small { display: none; }
@@ -853,6 +885,16 @@
           <button class="tab" type="button" role="tab" data-tab="repos" aria-selected="false">仓库</button>
         </nav>
         <div class="topbar-actions">
+          <a class="topbar-link" href="https://github.com/sqdqzy/sqdqzy.github.io/discussions" target="_blank" rel="noopener"
+             title="社区讨论区 · GitHub Discussions">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14a2 2 0 0 1-2 2H9l-5 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2Z"/><path d="M8 9h8M8 13h5"/></svg>
+            <span class="link-label">社区讨论</span>
+          </a>
+          <a class="topbar-link" href="https://github.com/sqdqzy/sqdqzy.github.io/issues" target="_blank" rel="noopener"
+             title="反馈问题 / 报告 Bug · GitHub Issues">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5a3.5 3.5 0 0 1 7 0v1"/><rect x="6" y="7" width="12" height="13" rx="6"/><path d="M6 11H3M21 11h-3M6 16H3.5M21 16h-2.5M12 7v13"/></svg>
+            <span class="link-label">反馈 Bug</span>
+          </a>
           <div class="theme-picker" id="themePicker">
             <button class="theme-btn theme-btn-pick" id="themePickBtn" type="button"
                     title="主题配色（悬停或点击展开）" aria-label="选择主题配色"
