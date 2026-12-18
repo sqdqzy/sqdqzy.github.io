@@ -5,7 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>游戏厅 · 神奇的乔治亚</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎮%3C/text%3E%3C/svg%3E">
-  <meta name="description" content="神奇的乔治亚的在线小游戏，全部纯网页、打开即玩">  <style>
+  <meta name="description" content="神奇的乔治亚的在线小游戏，全部纯网页、打开即玩">  <script>
+    // 首屏渲染前先决定主题，避免深色模式闪白
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved || (dark ? 'dark' : 'light'));
+      } catch (e) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
+  <style>
     /* ===== 主题变量（浅色，参考 GitHub 配色）===== */
     :root {
       --bg: #ffffff;
@@ -20,6 +30,7 @@
       --hover: #eaeef2;
       --shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
       --shadow-hover: 0 4px 16px rgba(31, 35, 40, 0.08);
+      --on-accent: #ffffff;
     }
 
     /* ===== 深色模式 ===== */
@@ -36,6 +47,24 @@
       --hover: #21262d;
       --shadow: 0 1px 0 rgba(1, 4, 9, 0.4);
       --shadow-hover: 0 4px 16px rgba(1, 4, 9, 0.6);
+      --on-accent: #ffffff;
+    }
+
+    /* ===== 暖阳（羊皮纸）===== */
+    [data-theme="sepia"] {
+      --bg: #faf6ee;
+      --bg-sub: #f1e9da;
+      --bg-card: #fffdf7;
+      --text: #38302a;
+      --text-sub: #7a6a58;
+      --border: #ddcfb6;
+      --border-soft: #e9ddc7;
+      --accent: #b45309;
+      --accent-soft: rgba(180, 83, 9, 0.10);
+      --hover: #e8dcc5;
+      --shadow: 0 1px 0 rgba(56, 48, 42, 0.05);
+      --shadow-hover: 0 6px 20px rgba(56, 48, 42, 0.13);
+      --on-accent: #fffdf7;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -104,6 +133,100 @@
       transition: background 0.2s ease;
     }
     .theme-btn:hover { background: var(--hover); }
+
+    /* ===== 主题选择器（悬停 / 点击展开）===== */
+    .theme-picker { position: relative; display: inline-flex; }
+    .theme-btn-pick { display: inline-flex; align-items: center; justify-content: center; }
+
+    .theme-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      z-index: 60;
+      width: 232px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-hover);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px) scale(0.97);
+      transform-origin: top right;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+    }
+    .theme-menu::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; top: -12px; height: 12px;
+    }
+    .theme-picker.open .theme-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .theme-menu-title {
+      padding: 6px 10px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-sub);
+    }
+    .theme-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.13s ease;
+    }
+    .theme-opt:hover { background: var(--hover); }
+    .theme-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .theme-swatch {
+      flex: 0 0 auto;
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--sw-bg);
+      position: relative;
+      overflow: hidden;
+    }
+    .theme-swatch::before {
+      content: '';
+      position: absolute; left: 0; right: 0; top: 0; height: 11px;
+      background: var(--sw-accent);
+    }
+    .theme-swatch::after {
+      content: '';
+      position: absolute; left: 5px; bottom: 5px;
+      width: 9px; height: 9px; border-radius: 3px;
+      background: var(--sw-dot);
+    }
+    .theme-opt-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+    .theme-opt-text strong { font-size: 13px; font-weight: 600; }
+    .theme-opt-text small { font-size: 11px; color: var(--text-sub); }
+    .theme-check {
+      flex: 0 0 auto; margin-left: auto; color: var(--accent);
+      opacity: 0; transition: opacity 0.13s ease;
+    }
+    .theme-opt[aria-checked="true"] .theme-check { opacity: 1; }
+    .theme-menu-note {
+      margin: 4px 6px 2px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-sub);
+    }
 
     /* ===== 首屏区域 ===== */
     .hero {
@@ -192,7 +315,7 @@
       padding: 6px 14px;
       border-radius: 6px;
       background: var(--accent);
-      color: #fff;
+      color: var(--on-accent);
       font-weight: 500;
       font-size: 13px;
       transition: filter 0.2s ease;
@@ -235,6 +358,32 @@
       <a class="logo" href="./">乔治亚<span>.lab</span></a>
       <div class="header-right">
         <a class="nav-link" href="./">← 返回主页</a>
+        <div class="theme-picker" id="themePicker">
+          <button class="theme-btn theme-btn-pick" id="themePickBtn" type="button"
+                  title="主题配色（悬停或点击展开）" aria-label="选择主题配色"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 1.66-1.34 2.5-3 2.5h-1.5a2 2 0 0 0-1.4 3.42A2 2 0 0 1 12 21Z"/><circle cx="7.5" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="8.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <div class="theme-menu" id="themeMenu" role="menu" aria-label="主题配色">
+            <div class="theme-menu-title">主题配色</div>
+            <button class="theme-opt" type="button" role="menuitemradio" data-theme-opt="light" aria-checked="false">
+              <span class="theme-swatch" style="--sw-bg:#ffffff;--sw-accent:#0969da;--sw-dot:#1f883d"></span>
+              <span class="theme-opt-text"><strong>明亮</strong><small>GitHub 浅色 · 干净克制</small></span>
+              <svg class="theme-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5 11-11"/></svg>
+            </button>
+            <button class="theme-opt" type="button" role="menuitemradio" data-theme-opt="dark" aria-checked="false">
+              <span class="theme-swatch" style="--sw-bg:#010409;--sw-accent:#4493f8;--sw-dot:#2ea043"></span>
+              <span class="theme-opt-text"><strong>深邃</strong><small>GitHub 深色 · 夜间护眼</small></span>
+              <svg class="theme-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5 11-11"/></svg>
+            </button>
+            <button class="theme-opt" type="button" role="menuitemradio" data-theme-opt="sepia" aria-checked="false">
+              <span class="theme-swatch" style="--sw-bg:#faf6ee;--sw-accent:#b45309;--sw-dot:#d97706"></span>
+              <span class="theme-opt-text"><strong>暖阳</strong><small>羊皮纸暖调 · 柔和护眼</small></span>
+              <svg class="theme-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5 11-11"/></svg>
+            </button>
+            <p class="theme-menu-note">更多配色方案后续逐步加入，选择会自动记住。</p>
+          </div>
+        </div>
         <button class="theme-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换主题">🌙</button>
       </div>
     </header>
@@ -269,23 +418,91 @@
     };
 
     const themeBtn = document.getElementById("themeBtn");
-    let currentTheme = "light";
-    try {
-      const savedTheme = store.get("theme");
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      currentTheme = savedTheme || (prefersDark ? "dark" : "light");
-    } catch (e) { /* 保持浅色 */ }
+    const themePicker = document.getElementById("themePicker");
+    const themePickBtn = document.getElementById("themePickBtn");
+    const themeOpts = Array.from(document.querySelectorAll(".theme-opt"));
+    const THEME_IDS = ["light", "dark", "sepia"];
+
+    function currentTheme() {
+      let t = store.get("theme");
+      if (!t) t = document.documentElement.getAttribute("data-theme");
+      if (!t) {
+        t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      return THEME_IDS.indexOf(t) >= 0 ? t : "light";
+    }
 
     function applyTheme(mode) {
-      currentTheme = mode;
+      if (THEME_IDS.indexOf(mode) < 0) mode = "light";
       document.documentElement.setAttribute("data-theme", mode);
-      themeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
       store.set("theme", mode);
+      themeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
+      themeOpts.forEach((b) => {
+        b.setAttribute("aria-checked", b.getAttribute("data-theme-opt") === mode ? "true" : "false");
+      });
     }
-    applyTheme(currentTheme);
+    applyTheme(currentTheme());
 
+    // 明暗快速切换（暖阳主题下切到深色）
     themeBtn.addEventListener("click", () => {
-      applyTheme(currentTheme === "dark" ? "light" : "dark");
+      applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+
+    // ---- 主题选择器：悬停展开 / 点击固定 ----
+    let pickerHover = false;
+    let pickerPinned = false;
+
+    function syncThemeMenu() {
+      const open = pickerHover || pickerPinned;
+      themePicker.classList.toggle("open", open);
+      themePickBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    // mouseenter 必须挂在按钮上：菜单展开时指针位于菜单内，
+    // 关闭后容器不会再次触发 mouseenter，菜单将无法重新展开。
+    themePickBtn.addEventListener("mouseenter", () => {
+      pickerHover = true;
+      syncThemeMenu();
+    });
+    themePicker.addEventListener("mouseleave", (e) => {
+      if (themePicker.contains(e.relatedTarget)) return;
+      pickerHover = false;
+      syncThemeMenu();
+    });
+    themePickBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pickerPinned = !pickerPinned;
+      syncThemeMenu();
+    });
+    themeOpts.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        applyTheme(btn.getAttribute("data-theme-opt"));
+        pickerPinned = false;
+        pickerHover = false;
+        syncThemeMenu();
+      });
+    });
+    document.addEventListener("click", (e) => {
+      if (!themePicker.contains(e.target)) {
+        pickerPinned = false;
+        syncThemeMenu();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        pickerPinned = false;
+        syncThemeMenu();
+        themePickBtn.blur();
+      }
+    });
+    themePickBtn.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const i = THEME_IDS.indexOf(currentTheme());
+      const next = e.key === "ArrowRight"
+        ? THEME_IDS[(i + 1) % THEME_IDS.length]
+        : THEME_IDS[(i - 1 + THEME_IDS.length) % THEME_IDS.length];
+      applyTheme(next);
     });
 
     // ===== 卡片滚动入场动画 =====
