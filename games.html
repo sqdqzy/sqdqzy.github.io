@@ -338,12 +338,17 @@
     .theme-btn-pick { display: inline-flex; align-items: center; justify-content: center; }
 
     .theme-menu {
-      position: absolute;
-      top: calc(100% + 10px);
-      right: 0;
+      /* 相对视口定位：横向位置、纵向位置和可用高度都由 JS 按按钮当下的真实位置
+         实时算出（--menu-left / --menu-top / --menu-max-h）。
+         早先是 absolute + right:0 挂在按钮上，窗口再窄一点整块菜单就会溢出视口，
+         选项被裁掉就点不中了。 */
+      position: fixed;
+      top: var(--menu-top, 96px);
+      left: var(--menu-left, 12px);
+      right: auto;
       z-index: 60;
-      width: 248px;
-      max-height: min(76vh, 540px);
+      width: min(248px, calc(100vw - 24px));
+      max-height: var(--menu-max-h, min(76vh, 540px));
       overflow-y: auto;
       padding: 6px;
       border: 1px solid var(--border);
@@ -998,6 +1003,7 @@
     const themeBtn = document.getElementById("themeBtn");
     const themePicker = document.getElementById("themePicker");
     const themePickBtn = document.getElementById("themePickBtn");
+    const themeMenu = document.getElementById("themeMenu");
     const themeOpts = Array.from(document.querySelectorAll(".theme-opt[data-theme-opt]"));
     const styleOpts = Array.from(document.querySelectorAll(".theme-opt[data-style-opt]"));
     const THEME_IDS = ["light", "dark", "sepia"];
@@ -1054,7 +1060,35 @@
       const open = pickerHover || pickerPinned;
       themePicker.classList.toggle("open", open);
       themePickBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) positionThemeMenu();
     }
+
+    // 菜单改成相对视口定位后，位置与高度不能写死在 CSS 里：
+    // 横向要贴着按钮又不能溢出视口，纵向要留在视口内（按钮位置偏低时
+    // 整块菜单会掉到屏幕外）。所以每次打开都按按钮的真实位置算一遍。
+    function positionThemeMenu() {
+      const r = themePickBtn.getBoundingClientRect();
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const pad = 12;
+      const mw = themeMenu.offsetWidth || 248;
+      let left = Math.round(r.right - mw);
+      if (left < pad) left = pad;
+      if (left + mw > vw - pad) left = Math.max(pad, Math.round(vw - pad - mw));
+      const natural = Math.max(themeMenu.scrollHeight, 200);
+      let top = Math.round(r.bottom + 8);
+      const avail = vh - top - pad;
+      let maxH = Math.max(180, Math.min(natural, 520, avail));
+      if (avail < 180) { top = Math.max(pad, vh - pad - 180); maxH = 180; }
+      themeMenu.style.setProperty("--menu-left", left + "px");
+      themeMenu.style.setProperty("--menu-top", top + "px");
+      themeMenu.style.setProperty("--menu-max-h", maxH + "px");
+    }
+    window.addEventListener("scroll", function () {
+      if (themePicker.classList.contains("open")) positionThemeMenu();
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      if (themePicker.classList.contains("open")) positionThemeMenu();
+    });
 
     // 关闭要延后：鼠标从按钮挪到菜单之间要跨过一段间隙，
     // 早关的话，用户伸手去点的那一刻菜单已经消失，看起来就是"根本点不到"。

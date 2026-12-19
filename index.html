@@ -513,12 +513,18 @@
     .theme-btn-pick .i-palette { display: block; }
 
     .theme-menu {
-      position: absolute;
-      top: calc(100% + 10px);
-      right: 0;
+      /* 相对视口定位：横向位置、纵向位置和可用高度都由 JS 按按钮当下的真实位置
+         实时算出（--menu-left / --menu-top / --menu-max-h）。
+         早先是 absolute + right:0 挂在按钮上，窄屏时顶栏按钮组改成了左对齐，
+         整块菜单会向左溢出视口（实测左边缘 -114px），7 个选项的左半截全被裁掉，
+         胶囊那一项基本点不中 —— 表现就是「切不回胶囊」。 */
+      position: fixed;
+      top: var(--menu-top, 96px);
+      left: var(--menu-left, 12px);
+      right: auto;
       z-index: 60;
-      width: 248px;
-      max-height: min(76vh, 540px);
+      width: min(248px, calc(100vw - 24px));
+      max-height: var(--menu-max-h, min(76vh, 540px));
       overflow-y: auto;
       padding: 6px;
       border: 1px solid var(--border);
@@ -1467,7 +1473,7 @@
         </li>
         <li>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.4"/><path d="M21 16l-5-5-6 6"/></svg>
-          <span><strong>14</strong> 个站内 3D 作品</span>
+          <span><strong>15</strong> 个站内 3D 作品</span>
         </li>
         <li>
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>
@@ -1592,7 +1598,7 @@
       <section class="panel active" id="panel-overview" role="tabpanel">
         <header class="page-head">
           <h2>你好，我是神奇的乔治亚</h2>
-          <p>这里是我的 HTML 项目索引：14 个程序化生成的 3D 林间小屋、6 个在线工具箱共 13 个小工具，以及一款网页版 Minecraft，全部纯前端实现，点开即用。</p>
+          <p>这里是我的 HTML 项目索引：15 个程序化生成的 3D 场景、6 个在线工具箱共 13 个小工具，以及一款网页版 Minecraft，全部纯前端实现，点开即用。</p>
         </header>
 
         <div class="entry-list">
@@ -1622,7 +1628,7 @@
             </span>
             <span class="entry-text">
               <strong>3D 场景厅</strong>
-              <small>14 个版本的林间小屋，可自由旋转观看</small>
+              <small>15 个程序化生成的 3D 场景，可自由旋转观看</small>
             </span>
             <span class="entry-arrow">→</span>
           </a>
@@ -1639,7 +1645,7 @@
       <section class="panel" id="panel-works" role="tabpanel">
         <header class="page-head">
           <h2>站内作品</h2>
-          <p>14 个程序化生成的林间小屋 3D 场景，零外部素材、离线可用。默认展示前 6 个，其余可展开查看。</p>
+          <p>15 个程序化生成的 3D 场景，多数零外部素材、离线可用。默认展示前 6 个，其余可展开查看。</p>
         </header>
         <div class="grid" id="worksGrid"></div>
         <div class="expand-wrap">
@@ -1688,7 +1694,7 @@
               </div>
             </div>
             <h3 class="card-title">3D 场景厅</h3>
-            <p class="card-desc">14 个版本的林间小屋：从主力版到电影胶片版、低多边形黄昏版，以及各家模型生成的对比版本。</p>
+            <p class="card-desc">15 个版本的 3D 场景：从主力版到电影胶片版、低多边形黄昏版、镂空陀飞轮概念腕表，以及各家模型生成的对比版本。</p>
             <div class="card-foot">
               <a class="open-link" href="./scenes.html">进入 3D 场景厅 →</a>
             </div>
@@ -1808,7 +1814,7 @@
         return '<span class="lang"><i style="background:' + color + '"></i>' + escapeHTML(label) + '</span>';
       }
 
-      // ===== 站内作品（写死，14 个 3D 场景）=====
+      // ===== 站内作品（写死，15 个 3D 场景）=====
       var WORKS = [
         { title: '林间小屋 · DeepSeek harness V4.1 flash', desc: '程序化生成的森林原木农舍，6 套时段光照、6 段电影运镜与体积光束，零外部素材、离线可用。', lang: 'JavaScript', url: './scenes/deepseek-v4.1-flash/', featured: true },
         { title: '森林木屋 · space-bunny', desc: '电影感森林木屋：体积光、景深与调色后期，完整的电影运镜与氛围音效。', lang: 'JavaScript', url: './scenes/space-bunny/', featured: true },
@@ -1823,7 +1829,8 @@
         { title: '森林中的小屋 · 文心', desc: '林木环绕的独栋木屋，含昼夜光照与相机自动巡游。', lang: 'JavaScript', url: './scenes/wenxin/' },
         { title: '林间木屋 · Whispering Pines', desc: '松林、薄雾与暖光，程序化木屋细节与氛围粒子，可自由旋转视角。', lang: 'JavaScript', url: './scenes/yuanbao/' },
         { title: '林间小屋 · Qwen4-Max', desc: '暮色薄雾中的原木小屋，炊烟、萤火与体积光影，配光照四档、时刻滑块与雾气调节的场景控制台。', lang: 'JavaScript', url: './scenes/qwen4-max/' },
-        { title: '林间小屋 · GLM-5.4', desc: '黄昏暖调的原木小屋，窗内透出暖光，林地萤火点点、薄雾弥漫，低多边形手绘质感。', lang: 'JavaScript', url: './scenes/glm-5.4/' }
+        { title: '林间小屋 · GLM-5.4', desc: '黄昏暖调的原木小屋，窗内透出暖光，林地萤火点点、薄雾弥漫，低多边形手绘质感。', lang: 'JavaScript', url: './scenes/glm-5.4/' },
+        { title: '曜金镂空陀飞轮 · AURELION', desc: '实时 WebGL 程序化建模的概念腕表：镂空陀飞轮机芯，齿轮、蓝钢螺丝、红宝石与游丝全由代码生成，五段镜头可自由环绕。', lang: 'JavaScript', url: './scenes/aurelion/' }
       ];
 
       // ===== 精选：工具与游戏（概览页推荐位，优先展示「能马上用」的项目）=====
@@ -2016,6 +2023,7 @@
       var themeBtn = document.getElementById('themeBtn');
       var themePicker = document.getElementById('themePicker');
       var themePickBtn = document.getElementById('themePickBtn');
+      var themeMenu = document.getElementById('themeMenu');
       var themeOpts = [].slice.call(document.querySelectorAll('.theme-opt[data-theme-opt]'));
       var styleOpts = [].slice.call(document.querySelectorAll('.theme-opt[data-style-opt]'));
       var THEME_IDS = ['light', 'dark', 'sepia'];
@@ -2070,7 +2078,35 @@
         var open = pickerHover || pickerPinned;
         themePicker.classList.toggle('open', open);
         themePickBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) positionThemeMenu();
       }
+
+      // 菜单改成相对视口定位后，位置与高度不能写死在 CSS 里：
+      // 横向要贴着按钮又不能溢出视口，纵向要留在视口内（按钮位置偏低时
+      // 整块菜单会掉到屏幕外）。所以每次打开都按按钮的真实位置算一遍。
+      function positionThemeMenu() {
+        var r = themePickBtn.getBoundingClientRect();
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var pad = 12;
+        var mw = themeMenu.offsetWidth || 248;
+        var left = Math.round(r.right - mw);
+        if (left < pad) left = pad;
+        if (left + mw > vw - pad) left = Math.max(pad, Math.round(vw - pad - mw));
+        var natural = Math.max(themeMenu.scrollHeight, 200);
+        var top = Math.round(r.bottom + 8);
+        var avail = vh - top - pad;
+        var maxH = Math.max(180, Math.min(natural, 520, avail));
+        if (avail < 180) { top = Math.max(pad, vh - pad - 180); maxH = 180; }
+        themeMenu.style.setProperty('--menu-left', left + 'px');
+        themeMenu.style.setProperty('--menu-top', top + 'px');
+        themeMenu.style.setProperty('--menu-max-h', maxH + 'px');
+      }
+      window.addEventListener('scroll', function () {
+        if (themePicker.classList.contains('open')) positionThemeMenu();
+      }, { passive: true });
+      window.addEventListener('resize', function () {
+        if (themePicker.classList.contains('open')) positionThemeMenu();
+      });
 
       // 关闭要延后：鼠标从按钮挪到菜单之间要跨过一段间隙，
       // 早关的话，用户伸手去点的那一刻菜单已经消失，看起来就是"根本点不到"。
