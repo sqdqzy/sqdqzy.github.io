@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050608">
+<title>AURELION · 曜金镂空陀飞轮</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cinzel:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+/* ===== 基础 ===== */
+:root{
+  --gold:#d7b27a;
+  --gold-bright:#f3ddb8;
+  --gold-deep:#9b7a4a;
+  --ivory:#f2ebdd;
+  --muted:#9b9a97;
+  --line:rgba(215,178,122,.24);
+  --glass:rgba(8,11,16,.58);
+  --serif-en:"Cinzel","Cormorant Garamond","Times New Roman",serif;
+  --serif-cn:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans-cn:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;background:#050608;color:var(--ivory);
+  font-family:var(--sans-cn);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+::selection{background:rgba(215,178,122,.25)}
+
+#stage{position:fixed;inset:0;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#scene.dragging{cursor:grabbing}
+
+/* 电影暗角与顶部/底部渐隐 */
+.ambient-vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:
+    linear-gradient(180deg,rgba(3,5,8,.68) 0%,rgba(3,5,8,0) 17%,rgba(3,5,8,0) 76%,rgba(3,5,8,.80) 100%),
+    radial-gradient(ellipse at 50% 48%,rgba(2,4,7,0) 42%,rgba(2,4,7,.42) 78%,rgba(2,4,7,.78) 100%);
+}
+.ambient-vignette::after{
+  content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:soft-light;
+  background-image:repeating-radial-gradient(circle at 13% 27%,rgba(255,255,255,.05) 0 1px,transparent 1px 3px);
+  background-size:180px 180px;
+}
+
+/* ===== 加载界面 ===== */
+#loader{
+  position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 42%,#121821 0%,#090c11 42%,#040506 100%);
+  transition:opacity 1.15s ease,visibility 1.15s ease;
+}
+body.ready #loader{opacity:0;visibility:hidden;pointer-events:none}
+.loader-inner{width:min(82vw,340px);text-align:center;transform:translateY(-1vh)}
+.loader-mark{width:98px;height:98px;position:relative;margin:0 auto 26px}
+.loader-mark .ring{position:absolute;border-radius:50%;border:1px solid rgba(215,178,122,.20)}
+.loader-mark .r1{inset:0;border-top-color:rgba(243,221,184,.95);border-right-color:rgba(215,178,122,.55);animation:spin 2.6s linear infinite}
+.loader-mark .r2{inset:11px;border-right-color:rgba(243,221,184,.85);border-bottom-color:rgba(215,178,122,.35);animation:spin 4.2s linear infinite reverse}
+.loader-mark .r3{inset:25px;border-color:rgba(215,178,122,.16);border-top-color:rgba(215,178,122,.85);animation:spin 1.5s cubic-bezier(.5,.1,.5,.9) infinite}
+.loader-mark .core{
+  position:absolute;inset:37px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff2dc,#d3a468 45%,#7c562d 100%);
+  box-shadow:0 0 24px rgba(240,200,140,.4),inset 0 0 5px rgba(70,40,10,.6);
+}
+.loader-mark svg{position:absolute;inset:22px;width:54px;height:54px;opacity:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-brand{font-family:var(--serif-en);font-size:27px;font-weight:500;letter-spacing:.46em;margin-right:-.46em;color:#f4e8d4}
+.loader-sub{font-family:var(--serif-en);font-size:8.5px;letter-spacing:.42em;margin-right:-.42em;color:rgba(215,178,122,.72);margin-top:11px}
+.loader-bar{width:196px;height:1px;margin:36px auto 14px;background:rgba(215,178,122,.16);overflow:hidden;position:relative}
+.loader-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(215,178,122,.35),#f5e2c0);transition:width .45s ease}
+.loader-bar i::after{content:"";position:absolute;right:0;top:-2px;width:5px;height:5px;border-radius:50%;background:#fff1d2;box-shadow:0 0 10px #f0c98f}
+.loader-status{font-size:10.5px;letter-spacing:.26em;color:rgba(220,209,190,.56);min-height:16px;transition:color .3s}
+.loader-status.error{color:#e6a08c;letter-spacing:.08em;line-height:1.7}
+
+/* ===== 淡入序列 ===== */
+.topbar,.hero-copy,.dock,.rail,.side-index,.hint,.corner-credit{
+  opacity:0;transition:opacity 1.2s ease,transform 1.3s cubic-bezier(.22,.8,.2,1);
+}
+.topbar{transform:translateY(-12px)}
+.hero-copy{transform:translateY(16px)}
+.dock{transform:translate(-50%,16px)}
+.rail{transform:translateX(14px)}
+.side-index{transform:translateY(10px)}
+.hint,.corner-credit{transform:translateY(8px)}
+body.ready .topbar,body.ready .hero-copy,body.ready .rail,body.ready .side-index,body.ready .hint,body.ready .corner-credit{opacity:1;transform:none}
+body.ready .dock{opacity:1;transform:translate(-50%,0)}
+body.ready .topbar{transition-delay:.35s}
+body.ready .hero-copy{transition-delay:.55s}
+body.ready .dock{transition-delay:.75s}
+body.ready .rail{transition-delay:.85s}
+body.ready .side-index{transition-delay:.65s}
+body.ready .hint,body.ready .corner-credit{transition-delay:.95s}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  position:fixed;left:0;right:0;top:0;z-index:12;pointer-events:none;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:clamp(18px,3.1vw,34px) clamp(18px,3.4vw,46px) 0;
+}
+.brand{display:flex;align-items:center;gap:13px;pointer-events:auto}
+.brand-mark{width:35px;height:35px;flex:none;position:relative;display:grid;place-items:center}
+.brand-mark svg{width:35px;height:35px;display:block}
+.brand-text strong{display:block;font-family:var(--serif-en);font-weight:500;font-size:17px;letter-spacing:.36em;line-height:1;color:#f4ebdc}
+.brand-text span{display:block;font-family:var(--serif-en);font-size:7.5px;letter-spacing:.34em;color:rgba(215,178,122,.72);margin-top:7px}
+.top-center{
+  position:absolute;left:50%;top:clamp(27px,3.7vw,42px);transform:translateX(-50%);
+  font-family:var(--serif-en);font-size:8.5px;letter-spacing:.34em;color:rgba(226,213,190,.45);white-space:nowrap;
+}
+.top-center i{display:inline-block;width:22px;height:1px;background:rgba(215,178,122,.42);vertical-align:middle;margin:0 12px 2px}
+.clock{text-align:right;pointer-events:auto}
+.clock-label{display:block;font-family:var(--serif-en);font-size:8px;letter-spacing:.32em;color:rgba(215,178,122,.74)}
+.clock strong{display:block;font-family:var(--serif-en);font-weight:400;font-size:clamp(18px,1.8vw,23px);letter-spacing:.12em;line-height:1.15;margin-top:5px;color:#f3ecdf;font-variant-numeric:tabular-nums}
+.clock span:last-child{display:block;font-size:9.5px;letter-spacing:.16em;color:rgba(220,211,196,.5);margin-top:5px}
+
+/* 左侧竖排编号 */
+.side-index{
+  position:fixed;left:clamp(14px,2.3vw,34px);top:50%;transform-origin:left center;z-index:8;pointer-events:none;
+  writing-mode:vertical-rl;font-family:var(--serif-en);font-size:8.5px;letter-spacing:.36em;color:rgba(222,208,184,.44);
+  display:flex;align-items:center;gap:17px;white-space:nowrap;
+}
+.side-index i{display:block;width:1px;height:52px;background:linear-gradient(180deg,rgba(215,178,122,.65),rgba(215,178,122,0))}
+body.ready .side-index{transform:translateY(-50%)}
+
+/* ===== 左下叙事文案 ===== */
+.hero-copy{
+  position:fixed;left:clamp(20px,3.4vw,48px);bottom:clamp(28px,4.6vw,46px);z-index:11;pointer-events:none;
+  width:min(31vw,350px);
+}
+.hero-eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--serif-en);font-size:8.5px;letter-spacing:.28em;color:rgba(215,178,122,.86);margin-bottom:13px}
+.hero-eyebrow .line{display:block;width:30px;height:1px;background:linear-gradient(90deg,rgba(215,178,122,.95),rgba(215,178,122,.18))}
+.hero-eyebrow em{font-style:normal;color:rgba(226,213,190,.42);letter-spacing:.18em;margin-left:2px}
+.hero-title{
+  font-family:var(--serif-cn);font-weight:500;font-size:clamp(24px,2.55vw,36px);line-height:1.2;letter-spacing:.07em;margin:0;color:#f4ede0;
+  text-shadow:0 2px 24px rgba(0,0,0,.55);
+}
+.hero-sub{font-family:var(--serif-en);font-size:9px;letter-spacing:.32em;color:rgba(215,178,122,.76);margin:11px 0 0}
+.hero-desc{font-size:11.5px;font-weight:300;line-height:1.95;letter-spacing:.06em;color:rgba(226,219,206,.63);margin:15px 0 0;max-width:320px}
+.hero-copy .anim{transition:opacity .32s ease,transform .32s ease}
+.hero-copy.is-switching .anim{opacity:0;transform:translateY(7px)}
+
+/* ===== 底部镜头坞 ===== */
+.dock{
+  position:fixed;left:50%;bottom:clamp(16px,2.7vw,28px);z-index:16;
+  display:flex;align-items:center;gap:5px;padding:6px 8px;
+  background:linear-gradient(180deg,rgba(14,17,23,.68),rgba(7,9,13,.72));
+  border:1px solid rgba(215,178,122,.20);border-radius:999px;
+  box-shadow:0 14px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.045);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);
+  max-width:calc(100vw - 28px);white-space:nowrap;
+}
+.shot{
+  position:relative;display:flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:999px;
+  font-family:var(--serif-cn);font-size:12px;letter-spacing:.12em;color:rgba(226,218,204,.62);
+  transition:color .3s,background .3s;
+}
+.shot small{font-family:var(--serif-en);font-size:7.5px;letter-spacing:.08em;color:rgba(215,178,122,.5);transition:color .3s}
+.shot:hover{color:#f5e9d6;background:rgba(215,178,122,.06)}
+.shot.is-active{color:#f8ecd7;background:rgba(215,178,122,.13);box-shadow:inset 0 0 0 1px rgba(215,178,122,.22)}
+.shot.is-active small{color:var(--gold)}
+.shot.is-active::after{
+  content:"";position:absolute;left:50%;bottom:3px;width:3px;height:3px;border-radius:50%;background:var(--gold);
+  transform:translateX(-50%);box-shadow:0 0 8px rgba(243,221,184,.9);
+}
+.dock-sep{width:1px;height:21px;background:rgba(215,178,122,.18);margin:0 5px;flex:none}
+.dock-btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 11px;border-radius:999px;
+  color:rgba(228,220,206,.72);font-size:11px;letter-spacing:.1em;transition:color .25s,background .25s;flex:none;
+}
+.dock-btn:hover{color:#f6ead8;background:rgba(215,178,122,.08)}
+.dock-btn svg{width:14px;height:14px;flex:none}
+.dock-btn.icon-only{width:36px;padding:0;border:1px solid rgba(215,178,122,.26);color:var(--gold-bright)}
+.dock-btn.icon-only:hover{border-color:rgba(243,221,184,.6);background:rgba(215,178,122,.12)}
+.dock-btn .ico-play{display:none}
+.dock-btn.is-paused .ico-pause{display:none}
+.dock-btn.is-paused .ico-play{display:block}
+.dock-btn.is-active{color:var(--gold-bright);background:rgba(215,178,122,.1)}
+.dock-btn .dot-ind{width:4px;height:4px;border-radius:50%;background:rgba(215,178,122,.35);transition:background .25s,box-shadow .25s}
+.dock-btn.is-active .dot-ind{background:var(--gold-bright);box-shadow:0 0 8px rgba(243,221,184,.9)}
+#speedBtn{font-family:var(--serif-en);font-size:10px;letter-spacing:.06em;min-width:58px}
+
+/* ===== 右侧工具轨 ===== */
+.rail{
+  position:fixed;right:clamp(16px,2.6vw,38px);bottom:clamp(24px,4.4vw,46px);z-index:15;
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+}
+.rail-btn{
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(9,12,17,.5);border:1px solid rgba(215,178,122,.18);color:rgba(233,223,205,.76);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  transition:color .25s,border-color .25s,background .25s,transform .25s;
+}
+.rail-btn:hover{color:#f8ecd8;border-color:rgba(243,221,184,.55);background:rgba(215,178,122,.1);transform:translateY(-1px)}
+.rail-btn.is-active{color:#1a140c;background:linear-gradient(145deg,#f0d6aa,#c99b5e);border-color:rgba(255,240,215,.65);box-shadow:0 0 22px rgba(226,183,116,.28)}
+.rail-btn svg{width:16px;height:16px;display:block}
+.rail-sep{width:1px;height:16px;background:rgba(215,178,122,.2);margin:1px 0}
+.rail .rail-btn[data-tip]{position:relative}
+.rail .rail-btn[data-tip]::before{
+  content:attr(data-tip);position:absolute;right:calc(100% + 11px);top:50%;transform:translate(4px,-50%);
+  font-family:var(--serif-cn);font-size:10px;letter-spacing:.12em;white-space:nowrap;color:#efe3d0;
+  background:rgba(8,11,16,.82);border:1px solid rgba(215,178,122,.2);border-radius:3px;padding:5px 9px;
+  opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+}
+@media(hover:hover){.rail .rail-btn[data-tip]:hover::before{opacity:1;transform:translate(0,-50%)}}
+.hint{
+  position:fixed;right:clamp(16px,3vw,42px);top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;z-index:8;
+  font-size:9px;letter-spacing:.3em;color:rgba(219,208,190,.34);pointer-events:none;white-space:nowrap;
+}
+body.ready .hint{transform:translateY(-50%) rotate(180deg)}
+.corner-credit{
+  position:fixed;right:clamp(18px,3.3vw,44px);top:clamp(100px,12vh,130px);z-index:8;pointer-events:none;
+  font-family:var(--serif-en);font-size:7.5px;letter-spacing:.28em;color:rgba(219,208,190,.28);text-align:right;
+}
+
+/* ===== 3D 机芯标注 ===== */
+#hotspots{position:fixed;inset:0;z-index:6;pointer-events:none;transition:opacity .45s ease}
+#hotspots.off{opacity:0}
+.hotspot{position:absolute;left:0;top:0;opacity:0;transition:opacity .4s ease;will-change:transform;pointer-events:none}
+.hs-dot{
+  position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;background:#fbf0da;
+  transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(215,178,122,.22),0 0 14px rgba(255,219,158,.8);
+}
+.hs-dot::after{
+  content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;border:1px solid rgba(243,221,184,.7);
+  transform:translate(-50%,-50%);animation:pulse 2.6s ease-out infinite;
+}
+@keyframes pulse{0%{opacity:.9;transform:translate(-50%,-50%) scale(1)}70%,100%{opacity:0;transform:translate(-50%,-50%) scale(4.2)}}
+.hs-line{position:absolute;top:0;height:1px;width:38px;background:linear-gradient(90deg,rgba(215,178,122,.92),rgba(215,178,122,.2))}
+.hs-card{
+  position:absolute;top:0;transform:translateY(-50%);white-space:nowrap;padding:7px 11px 6px;
+  background:rgba(7,10,15,.66);border:1px solid rgba(215,178,122,.22);border-radius:3px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.3);
+}
+.hs-card b{display:block;font-family:var(--serif-cn);font-weight:500;font-size:12px;letter-spacing:.1em;color:#f5ead8}
+.hs-card span{display:block;font-family:var(--serif-en);font-size:7.5px;letter-spacing:.18em;color:rgba(215,178,122,.82);margin-top:3px}
+.hotspot[data-dir="r"] .hs-line{left:7px;background:linear-gradient(90deg,rgba(215,178,122,.92),rgba(215,178,122,.2))}
+.hotspot[data-dir="r"] .hs-card{left:45px}
+.hotspot[data-dir="l"] .hs-line{right:7px;background:linear-gradient(270deg,rgba(215,178,122,.92),rgba(215,178,122,.2))}
+.hotspot[data-dir="l"] .hs-card{right:45px;text-align:right}
+
+/* ===== 机芯档案面板 ===== */
+.spec-panel{
+  position:fixed;right:clamp(16px,2.6vw,38px);top:clamp(92px,12.5vh,126px);z-index:22;width:min(304px,calc(100vw - 32px));
+  background:linear-gradient(160deg,rgba(15,19,26,.86),rgba(7,9,13,.88));
+  border:1px solid rgba(215,178,122,.24);border-radius:6px;padding:22px 22px 18px;
+  -webkit-backdrop-filter:blur(22px) saturate(120%);backdrop-filter:blur(22px) saturate(120%);
+  box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);
+  opacity:0;visibility:hidden;transform:translateY(-8px) scale(.985);transform-origin:top right;
+  transition:opacity .35s ease,transform .4s cubic-bezier(.2,.8,.2,1),visibility .35s;
+}
+.spec-panel.is-open{opacity:1;visibility:visible;transform:none}
+.spec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.spec-head small{display:block;font-family:var(--serif-en);font-size:8px;letter-spacing:.3em;color:rgba(215,178,122,.82);margin-bottom:7px}
+.spec-head h3{font-family:var(--serif-cn);font-weight:500;font-size:19px;letter-spacing:.08em;margin:0;color:#f5eddf}
+.spec-close{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:rgba(228,218,202,.6);border:1px solid rgba(215,178,122,.16);transition:.25s;flex:none}
+.spec-close:hover{color:#f8ecd8;border-color:rgba(243,221,184,.5);transform:rotate(90deg)}
+.spec-list{margin:0;border-top:1px solid rgba(215,178,122,.14)}
+.spec-list div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid rgba(215,178,122,.1)}
+.spec-list dt{font-size:10.5px;letter-spacing:.12em;color:rgba(222,213,198,.5);white-space:nowrap}
+.spec-list dd{margin:0;font-size:11.5px;letter-spacing:.05em;color:#eadfcd;text-align:right}
+.spec-list dd em{font-family:var(--serif-en);font-style:normal;font-size:10px;letter-spacing:.1em;color:var(--gold)}
+.spec-note{font-size:10px;line-height:1.85;letter-spacing:.06em;color:rgba(222,213,198,.44);margin:14px 0 0}
+.spec-foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:13px;border-top:1px solid rgba(215,178,122,.14);font-family:var(--serif-en);font-size:7.5px;letter-spacing:.24em;color:rgba(215,178,122,.58)}
+.spec-foot i{width:26px;height:1px;background:rgba(215,178,122,.4);display:block}
+
+/* ===== 轻提示 ===== */
+#toast{
+  position:fixed;left:50%;bottom:clamp(78px,10vh,96px);z-index:30;transform:translate(-50%,8px);
+  background:rgba(8,11,16,.78);border:1px solid rgba(215,178,122,.22);border-radius:999px;padding:8px 16px;
+  font-size:10.5px;letter-spacing:.16em;color:#efe3cf;opacity:0;pointer-events:none;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  transition:opacity .3s ease,transform .3s ease;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 响应式 ===== */
+@media (max-width: 1180px){
+  .hero-copy{width:min(34vw,310px)}
+  .hero-desc{font-size:11px;max-width:285px}
+  .hint{display:none}
+  .top-center{display:none}
+}
+@media (max-width: 900px){
+  .side-index,.corner-credit{display:none}
+  .hero-copy{width:min(46vw,300px);bottom:clamp(92px,12vh,112px)}
+  .hero-desc{display:none}
+  .hero-title{font-size:clamp(22px,4vw,30px)}
+  .dock{gap:2px;padding:5px 6px}
+  .shot{padding:0 11px;font-size:11.5px}
+  .shot small{display:none}
+  .dock-btn{padding:0 9px}
+  #speedBtn{min-width:50px}
+}
+@media (max-width: 640px){
+  .topbar{padding:16px 16px 0}
+  .brand{gap:10px}
+  .brand-mark,.brand-mark svg{width:29px;height:29px}
+  .brand-text strong{font-size:14.5px;letter-spacing:.28em}
+  .brand-text span{font-size:6.5px;letter-spacing:.23em;margin-top:5px}
+  .clock strong{font-size:17px}
+  .clock-label{font-size:6.5px;letter-spacing:.2em}
+  .clock span:last-child{font-size:8.5px;letter-spacing:.08em}
+  .hero-copy{left:16px;right:16px;bottom:102px;width:auto}
+  .hero-eyebrow{font-size:7.5px;letter-spacing:.22em;margin-bottom:9px;gap:8px}
+  .hero-eyebrow .line{width:20px}
+  .hero-title{font-size:25px;letter-spacing:.06em}
+  .hero-sub{font-size:7.5px;letter-spacing:.24em;margin-top:8px}
+  .hero-desc{display:none}
+  .dock{
+    left:10px;right:10px;bottom:12px;max-width:none;transform:none;border-radius:20px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    justify-content:flex-start;padding:5px 6px;gap:1px;
+  }
+  .dock::-webkit-scrollbar{display:none}
+  body.ready .dock{transform:none}
+  .shot{height:34px;padding:0 10px;font-size:11px;gap:0;flex:none;letter-spacing:.1em}
+  .shot small{display:none}
+  .dock-sep{margin:0 3px;height:18px}
+  .dock-btn{height:34px;padding:0 8px;font-size:10px;flex:none}
+  .dock-btn.icon-only{width:34px;height:34px}
+  #labelsBtn{font-size:0;gap:0;width:34px;padding:0}
+  #labelsBtn .dot-ind{display:block}
+  #speedBtn{min-width:44px;font-size:9.5px}
+  .rail{right:10px;bottom:104px;gap:6px}
+  .rail-btn{width:34px;height:34px}
+  .rail-btn svg{width:14px;height:14px}
+  .rail-sep{height:10px}
+  .hs-card{padding:5px 8px 5px}
+  .hs-card b{font-size:10.5px;letter-spacing:.06em}
+  .hs-card span{font-size:6.5px;letter-spacing:.1em;margin-top:2px}
+  .hs-line{width:22px !important}
+  .hotspot[data-dir="r"] .hs-card{left:29px}
+  .hotspot[data-dir="l"] .hs-card{right:29px}
+  .hotspot.hs-optional{display:none}
+  .spec-panel{right:10px;top:78px;width:min(292px,calc(100vw - 20px));padding:18px 18px 15px}
+  #toast{bottom:76px;font-size:10px}
+}
+@media (max-width: 380px){
+  .hero-title{font-size:22px}
+  .brand-text span{display:none}
+  .clock span:last-child{display:none}
+}
+@media (max-height: 560px) and (orientation: landscape){
+  .hero-copy{bottom:76px}
+  .hero-desc,.hero-sub,.side-index,.hint,.corner-credit{display:none}
+  .hero-title{font-size:22px}
+  .rail{bottom:14px;flex-direction:row}
+  .rail-sep{width:10px;height:1px}
+  .dock{bottom:12px}
+  #toast{bottom:64px}
+  .hotspot.hs-optional{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 加载界面 ===== -->
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-mark">
+      <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core"></span>
+    </div>
+    <div class="loader-brand">AURELION</div>
+    <div class="loader-sub">GENÈVE · HORLOGERIE D'ART</div>
+    <div class="loader-bar"><i id="loaderFill"></i></div>
+    <div class="loader-status" id="loaderStatus">正在唤醒 3D 制表工坊</div>
+  </div>
+</div>
+
+<!-- ===== 主舞台 ===== -->
+<div id="stage">
+  <canvas id="scene" aria-label="AURELION 曜金镂空陀飞轮三维腕表，可拖动旋转与缩放"></canvas>
+  <div class="ambient-vignette"></div>
+  <div id="hotspots" class="off" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18.5" stroke="#d7b27a" stroke-opacity=".55" stroke-width="1"/>
+          <circle cx="20" cy="20" r="14.5" stroke="#d7b27a" stroke-opacity=".26" stroke-width="1" stroke-dasharray="1.5 3.2"/>
+          <path d="M20 8.5 29 30h-3.4l-1.9-4.8h-7.4L14.4 30H11L20 8.5Zm0 6.7-2.6 6.6h5.2L20 15.2Z" fill="#f0d5a8"/>
+          <circle cx="20" cy="20" r="18.5" stroke="#f3ddb8" stroke-opacity=".7" stroke-width="1" stroke-dasharray="14 102" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>AURELION</strong>
+        <span>GENÈVE · DEPUIS 1874</span>
+      </div>
+    </div>
+    <div class="top-center">CONCEPT PIÈCE <i></i> CALIBRE AL-08</div>
+    <div class="clock" aria-label="腕表时间">
+      <span class="clock-label">MONTRE · 走时</span>
+      <strong id="clockTime">00:00:00</strong>
+      <span id="clockDate">—</span>
+    </div>
+  </header>
+
+  <div class="side-index">N° 008 / 088 <i></i> SQUELETTE TOURBILLON</div>
+
+  <section class="hero-copy" id="heroCopy" aria-live="polite">
+    <div class="hero-eyebrow anim"><span class="line"></span><span id="shotEn">OUVERTURE</span><em id="shotNo">01 / 05</em></div>
+    <h1 class="hero-title anim" id="shotTitle">曜金 · 镂空陀飞轮</h1>
+    <p class="hero-sub anim" id="shotSub">AURELION SQUELETTE TOURBILLON</p>
+    <p class="hero-desc anim" id="shotDesc">18K 玫瑰金表壳轻覆穹顶蓝宝石，日内瓦波纹桥板之下，自动上链机芯的齿轮系清晰可辨。</p>
+  </section>
+
+  <nav class="dock" aria-label="镜头与走时控制">
+    <button class="shot is-active" data-shot="0" aria-label="镜头一：序幕"><small>01</small>序幕</button>
+    <button class="shot" data-shot="1" aria-label="镜头二：机芯"><small>02</small>机芯</button>
+    <button class="shot" data-shot="2" aria-label="镜头三：擒纵"><small>03</small>擒纵</button>
+    <button class="shot" data-shot="3" aria-label="镜头四：侧影"><small>04</small>侧影</button>
+    <button class="shot" data-shot="4" aria-label="镜头五：背透"><small>05</small>背透</button>
+    <span class="dock-sep"></span>
+    <button class="dock-btn icon-only" id="playBtn" aria-label="暂停自动运镜" title="自动运镜 开/关">
+      <svg class="ico-pause" viewBox="0 0 16 16" fill="currentColor"><rect x="3.2" y="2.5" width="3.1" height="11" rx="1"/><rect x="9.7" y="2.5" width="3.1" height="11" rx="1"/></svg>
+      <svg class="ico-play" viewBox="0 0 16 16" fill="currentColor"><path d="M4.2 2.4a.7.7 0 0 1 1.05-.6l8.2 5.6a.7.7 0 0 1 0 1.2l-8.2 5.6a.7.7 0 0 1-1.05-.6V2.4Z"/></svg>
+    </button>
+    <button class="dock-btn" id="labelsBtn" aria-label="显示或隐藏机芯标注" aria-pressed="false" title="机芯标注">
+      <span class="dot-ind"></span><span>标注</span>
+    </button>
+    <button class="dock-btn" id="speedBtn" aria-label="切换走时倍速" title="切换机芯走时倍速">走时 1×</button>
+  </nav>
+
+  <aside class="rail" aria-label="视图工具">
+    <button class="rail-btn" id="zoomInBtn" data-tip="拉近" aria-label="拉近镜头">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.6"/><path d="M13.2 13.2 17 17M9 6.4v5.2M6.4 9h5.2"/></svg>
+    </button>
+    <button class="rail-btn" id="zoomOutBtn" data-tip="拉远" aria-label="拉远镜头">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="9" cy="9" r="5.6"/><path d="M13.2 13.2 17 17M6.4 9h5.2"/></svg>
+    </button>
+    <button class="rail-btn" id="resetBtn" data-tip="复位序幕" aria-label="复位至序幕镜头">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8A6.6 6.6 0 1 1 5.7 15"/><path d="M3.2 5.2v4.8h4.8"/></svg>
+    </button>
+    <span class="rail-sep"></span>
+    <button class="rail-btn" id="specBtn" data-tip="机芯档案" aria-label="打开机芯档案" aria-expanded="false">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><circle cx="10" cy="10" r="6.8"/><path d="M10 8.8v4.1M10 6.1v.2"/><path d="M7.2 3.7 5.4 2.1M12.8 3.7l1.8-1.6"/></svg>
+    </button>
+  </aside>
+
+  <div class="hint">拖动环绕 · 滚轮缩放 · 双击聚焦</div>
+  <div class="corner-credit">3D · THREE.JS<br>REAL-TIME RENDERING</div>
+
+  <aside class="spec-panel" id="specPanel" aria-hidden="true" aria-label="机芯档案">
+    <div class="spec-head">
+      <div><small>FICHE TECHNIQUE</small><h3>机芯档案</h3></div>
+      <button class="spec-close" id="specClose" aria-label="关闭机芯档案">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m3 3 10 10M13 3 3 13"/></svg>
+      </button>
+    </div>
+    <dl class="spec-list">
+      <div><dt>机芯型号</dt><dd>AL-08 <em>SQUELETTE</em></dd></div>
+      <div><dt>机芯类型</dt><dd>自动上链 · 镂空陀飞轮</dd></div>
+      <div><dt>振频</dt><dd>28,800 次/时 <em>3 Hz</em></dd></div>
+      <div><dt>宝石轴承</dt><dd>38 颗红宝石</dd></div>
+      <div><dt>动力储存</dt><dd>72 小时</dd></div>
+      <div><dt>陀飞轮</dt><dd>60 秒单轴 · 三点式框架</dd></div>
+      <div><dt>表壳</dt><dd>39 mm · 18K 玫瑰金</dd></div>
+      <div><dt>镜面</dt><dd>穹顶蓝宝石 · 双面防眩</dd></div>
+      <div><dt>表背</dt><dd>蓝宝石背透 · 镂空自动陀</dd></div>
+    </dl>
+    <p class="spec-note">本作品为实时 WebGL 程序化建模的概念腕表：每一枚齿轮、蓝钢螺丝、红宝石与游丝均由代码逐件生成，走时严格跟随本地时间。</p>
+    <div class="spec-foot"><span>AURELION · GENÈVE</span><i></i><span>N° 008 / 088</span></div>
+  </aside>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+  // CDN 静态模块加载失败兜底提示
+  setTimeout(function(){
+    if(!window.__AURELION_BOOTING__){
+      var s=document.getElementById('loaderStatus');
+      if(s){s.classList.add('error');s.textContent='3D 引擎资源加载超时，请检查网络后刷新页面';}
+    }
+  }, 16000);
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://fastly.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://fastly.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+window.__AURELION_BOOTING__ = true;
+
+/* =====================================================================
+   0. 基础工具
+   ===================================================================== */
+const TAU = Math.PI * 2;
+const rad = d => d * Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const easeInOutCubic = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+const loaderFill = $('#loaderFill');
+const loaderStatus = $('#loaderStatus');
+function setLoader(progress, text){
+  loaderFill.style.width = progress + '%';
+  if(text) loaderStatus.textContent = text;
+}
+
+async function loadFonts(){
+  if(!document.fonts || !document.fonts.load) return;
+  const list = ['500 46px "Cinzel"','600 46px "Cinzel"','500 40px "Noto Serif SC"','400 20px "Noto Sans SC"'];
+  try{
+    await Promise.race([
+      Promise.all(list.map(f => document.fonts.load(f, 'AURELION 曜金镂空陀飞轮 0123456789'))),
+      pause(2800)
+    ]);
+  }catch(e){ /* 字体不可用时自动回退到系统字体 */ }
+}
+
+/* 画布贴图工具 */
+let renderer = null;
+function makeCanvasTexture(w, h, draw, opts = {}){
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  draw(ctx, w, h, c);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = opts.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer ? renderer.capabilities.getMaxAnisotropy() : 4);
+  if(opts.repeat){ t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
+  else if(opts.repeatT){ t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; }
+  else { t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping; }
+  t.needsUpdate = true;
+  return t;
+}
+function spacedText(ctx, text, cx, y, spacing){
+  const chars = Array.from(text);
+  const widths = chars.map(ch => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1);
+  let x = cx - total / 2;
+  const align = ctx.textAlign;
+  ctx.textAlign = 'left';
+  for(let i = 0; i < chars.length; i++){
+    ctx.fillText(chars[i], x, y);
+    x += widths[i] + spacing;
+  }
+  ctx.textAlign = align;
+}
+
+/* =====================================================================
+   1. 程序化贴图
+   ===================================================================== */
+function makeGenevaTex(light, mid, dark){
+  const t = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    const bands = 8, bh = h / bands;
+    for(let i = 0; i < bands; i++){
+      const g = ctx.createLinearGradient(0, i * bh, 0, (i + 1) * bh);
+      g.addColorStop(0, dark); g.addColorStop(.14, mid); g.addColorStop(.44, light);
+      g.addColorStop(.64, mid); g.addColorStop(.86, dark); g.addColorStop(1, dark);
+      ctx.fillStyle = g; ctx.fillRect(0, i * bh, w, bh);
+      for(let k = 0; k < 26; k++){
+        ctx.fillStyle = `rgba(255,255,255,${Math.random() * .05})`;
+        ctx.fillRect(0, i * bh + Math.random() * bh, w, 1);
+      }
+    }
+    for(let k = 0; k < 900; k++){
+      ctx.fillStyle = `rgba(255,255,255,${Math.random() * .04})`;
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5);
+    }
+  }, { repeat: true });
+  t.center.set(.5, .5);
+  t.rotation = Math.PI / 4;
+  t.repeat.set(.44, .44);
+  return t;
+}
+
+function makePerlageTex(){
+  const t = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#20252d'; ctx.fillRect(0, 0, w, h);
+    const n = 4, cell = w / n;
+    for(let i = 0; i < n; i++) for(let j = 0; j < n; j++){
+      const cx = (i + .5) * cell + ((j % 2) ? cell * .12 : -cell * .12), cy = (j + .5) * cell;
+      for(const ox of [-w, 0, w]){
+        const g = ctx.createRadialGradient(cx + ox - cell * .16, cy - cell * .16, cell * .04, cx + ox, cy, cell * .72);
+        g.addColorStop(0, '#9aa5b3'); g.addColorStop(.38, '#4c5562'); g.addColorStop(.78, '#262c35'); g.addColorStop(1, '#171b21');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx + ox, cy, cell * .72, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(8,10,14,.55)'; ctx.lineWidth = 2; ctx.stroke();
+        for(let r = 8; r < cell * .68; r += 7){
+          ctx.strokeStyle = `rgba(255,255,255,${.028 + Math.random() * .045})`;
+          ctx.lineWidth = 1; ctx.beginPath();
+          ctx.arc(cx + ox, cy, r, Math.random() * TAU, Math.random() * TAU + 2.4); ctx.stroke();
+        }
+      }
+    }
+  }, { repeat: true });
+  t.repeat.set(.62, .62);
+  return t;
+}
+
+function makeDialTexture(){
+  const S = 2048, R = 4.14, px = (S / 2) / R;
+  return makeCanvasTexture(S, S, (ctx) => {
+    const c = S / 2, rIn = 3.14 * px, rOut = 4.145 * px;
+    ctx.clearRect(0, 0, S, S);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c, c, rOut, 0, TAU); ctx.arc(c, c, rIn, 0, TAU, true); ctx.closePath(); ctx.clip('evenodd');
+    let g = ctx.createRadialGradient(c, c, rIn, c, c, rOut);
+    g.addColorStop(0, '#10263f'); g.addColorStop(.48, '#0b1c31'); g.addColorStop(1, '#06111f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // 放射状太阳纹
+    for(let i = 0; i < 960; i++){
+      const a = i / 960 * TAU;
+      ctx.strokeStyle = `rgba(150,195,255,${.012 + Math.random() * .032})`;
+      ctx.lineWidth = Math.random() < .18 ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * (rIn - 4), c + Math.sin(a) * (rIn - 4));
+      ctx.lineTo(c + Math.cos(a) * (rOut + 12), c + Math.sin(a) * (rOut + 12)); ctx.stroke();
+    }
+    // 蓝调渐层
+    g = ctx.createRadialGradient(c, c, 3.42 * px, c, c, 4.16 * px);
+    g.addColorStop(0, 'rgba(40,92,155,0)'); g.addColorStop(.6, 'rgba(40,90,150,.24)'); g.addColorStop(1, 'rgba(2,7,13,.66)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // 金质细线
+    for(const [rr, al, lw] of [[3.16, .38, 2.2], [3.535, .22, 1.6], [3.935, .26, 1.6]]){
+      ctx.beginPath(); ctx.arc(c, c, rr * px, 0, TAU);
+      ctx.strokeStyle = `rgba(224,190,137,${al})`; ctx.lineWidth = lw; ctx.stroke();
+    }
+    // 星尘
+    for(let i = 0; i < 320; i++){
+      const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * (rOut - rIn - 26) + rIn + 13;
+      const x = c + Math.cos(a) * rr, y = c + Math.sin(a) * rr;
+      ctx.fillStyle = `rgba(224,234,255,${.07 + Math.random() * .34})`;
+      ctx.beginPath(); ctx.arc(x, y, Math.random() * 1.5 + .4, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    // 外圈刻度
+    for(let i = 0; i < 300; i++){
+      const a = i * TAU / 300;
+      const five = i % 25 === 0, major = i % 5 === 0;
+      const r1 = (five ? 3.915 : major ? 3.955 : 4.025) * px;
+      const r2 = (five || major ? 4.108 : 4.078) * px;
+      ctx.strokeStyle = five ? 'rgba(247,228,193,.96)' : major ? 'rgba(236,214,178,.86)' : 'rgba(204,198,182,.40)';
+      ctx.lineWidth = five ? 7 : major ? 4.4 : 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1);
+      ctx.lineTo(c + Math.sin(a) * r2, c - Math.cos(a) * r2); ctx.stroke();
+    }
+    // 分钟数字
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '500 47px "Cinzel", Georgia, "Times New Roman", serif';
+    ctx.fillStyle = '#f0dfc2';
+    for(let i = 1; i <= 12; i++){
+      const a = i * TAU / 12, rr = 3.752 * px;
+      ctx.save(); ctx.translate(c + Math.sin(a) * rr, c - Math.cos(a) * rr); ctx.rotate(a);
+      ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      ctx.fillText(String(i * 5).padStart(2, '0'), 0, 2);
+      ctx.restore();
+    }
+    ctx.shadowColor = 'transparent';
+    // 12 点下方微字
+    ctx.save();
+    ctx.translate(c, c + 3.31 * px); ctx.fillStyle = 'rgba(222,192,146,.72)';
+    ctx.font = '500 22px "Cinzel", Georgia, serif'; spacedText(ctx, 'SWISS MADE', 0, 0, 7);
+    ctx.restore();
+  });
+}
+
+function makeSubdialTexture(){
+  const S = 512, R = .70, px = (S / 2) / R, c = S / 2;
+  return makeCanvasTexture(S, S, (ctx) => {
+    ctx.clearRect(0, 0, S, S);
+    const ro = .70 * px, ri = .30 * px;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c, c, ro, 0, TAU); ctx.arc(c, c, ri, 0, TAU, true); ctx.closePath(); ctx.clip('evenodd');
+    let g = ctx.createRadialGradient(c, c, ri, c, c, ro);
+    g.addColorStop(0, '#122b47'); g.addColorStop(.6, '#0a1c32'); g.addColorStop(1, '#061322');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // 同心玑镂纹
+    for(let r = 14; r < ro; r += 11){
+      ctx.beginPath(); ctx.arc(c, c, r, 0, TAU);
+      ctx.strokeStyle = `rgba(158,198,255,${.05 + (r % 22 === 0 ? .045 : 0)})`; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    for(let i = 0; i < 120; i++){
+      const a = i / 120 * TAU;
+      ctx.strokeStyle = 'rgba(170,205,255,.035)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * ri, c + Math.sin(a) * ri);
+      ctx.lineTo(c + Math.cos(a) * ro, c + Math.sin(a) * ro); ctx.stroke();
+    }
+    ctx.restore();
+    // 外缘金线
+    for(const [rr, lw, col] of [[.684, 3, 'rgba(225,190,135,.75)'], [.516, 2, 'rgba(225,190,135,.36)'], [.318, 2, 'rgba(225,190,135,.5)']]){
+      ctx.beginPath(); ctx.arc(c, c, rr * px, 0, TAU); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+    }
+    // 秒刻度
+    for(let i = 0; i < 60; i++){
+      const a = i * TAU / 60, major = i % 5 === 0;
+      const r1 = (major ? .535 : .585) * px, r2 = (.662) * px;
+      ctx.strokeStyle = major ? 'rgba(243,225,193,.95)' : 'rgba(210,207,196,.52)';
+      ctx.lineWidth = major ? 4.4 : 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1);
+      ctx.lineTo(c + Math.sin(a) * r2, c - Math.cos(a) * r2); ctx.stroke();
+    }
+    // 数字 60 / 15 / 30 / 45
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '500 31px "Cinzel", Georgia, serif';
+    ctx.fillStyle = '#ecd9b9';
+    const labels = [[0, '60'], [15, '15'], [30, '30'], [45, '45']];
+    for(const [idx, txt] of labels){
+      const a = idx * TAU / 60, rr = .432 * px;
+      ctx.fillText(txt, c + Math.sin(a) * rr, c - Math.cos(a) * rr + 2);
+    }
+    });
+}
+
+function makeBrandTexture(){
+  return makeCanvasTexture(1024, 256, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f3d9ad';
+    ctx.font = '600 108px "Cinzel", Georgia, "Times New Roman", serif';
+    spacedText(ctx, 'AURELION', 512, 102, 14);
+    ctx.fillStyle = 'rgba(224,192,144,.86)';
+    ctx.font = '500 30px "Cinzel", Georgia, serif';
+    spacedText(ctx, 'GENÈVE · CALIBRE AL-08', 512, 194, 7);
+  });
+}
+
+function makeEngravedRingTexture(){
+  const S = 2048, R = 4.14, px = (S / 2) / R, c = S / 2;
+  return makeCanvasTexture(S, S, (ctx) => {
+    ctx.clearRect(0, 0, S, S);
+    const ro = 4.14 * px, ri = 3.55 * px;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c, c, ro, 0, TAU); ctx.arc(c, c, ri, 0, TAU, true); ctx.closePath(); ctx.clip('evenodd');
+    const g = ctx.createRadialGradient(c, c, ri, c, c, ro);
+    g.addColorStop(0, '#161d27'); g.addColorStop(.5, '#1b2431'); g.addColorStop(1, '#0b1018');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // 环形拉丝
+    for(let i = 0; i < 520; i++){
+      const r = ri + Math.random() * (ro - ri + 20) - 10;
+      ctx.beginPath(); ctx.arc(c, c, r, Math.random() * TAU, Math.random() * TAU + .6 + Math.random() * 1.8);
+      ctx.strokeStyle = `rgba(200,218,245,${.018 + Math.random() * .045})`; ctx.lineWidth = 1 + Math.random(); ctx.stroke();
+    }
+    ctx.restore();
+    // 金线边饰
+    for(const [rr, lw, col] of [[4.112, 5, 'rgba(226,192,138,.85)'], [4.045, 2, 'rgba(226,192,138,.42)'], [3.655, 2, 'rgba(226,192,138,.4)'], [3.585, 5, 'rgba(226,192,138,.72)']]){
+      ctx.beginPath(); ctx.arc(c, c, rr * px, 0, TAU); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+    }
+    const arcText = (text, radius, font, color, mode, letterGap) => {
+      ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const chars = Array.from(text);
+      const widths = chars.map(ch => ctx.measureText(ch).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + letterGap * (chars.length - 1);
+      const span = totalW / radius;
+      let theta;
+      if(mode === 'top'){
+        theta = -Math.PI / 2 - span / 2;
+        for(let i = 0; i < chars.length; i++){
+          const a = theta + (widths[i] / 2) / radius;
+          const x = c + Math.cos(a) * radius, y = c + Math.sin(a) * radius;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); ctx.fillText(chars[i], 0, 0); ctx.restore();
+          theta += (widths[i] + letterGap) / radius;
+        }
+      }else{
+        // 底部：从左到右阅读
+        theta = Math.PI / 2 + span / 2;
+        for(let i = 0; i < chars.length; i++){
+          const a = theta - (widths[i] / 2) / radius;
+          const x = c + Math.cos(a) * radius, y = c + Math.sin(a) * radius;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(a - Math.PI / 2); ctx.fillText(chars[i], 0, 0); ctx.restore();
+          theta -= (widths[i] + letterGap) / radius;
+        }
+      }
+    };
+    arcText('AURELION · GENÈVE', 3.845 * px, '500 76px "Cinzel", Georgia, serif', '#f0d7ab', 'top', 16);
+    arcText('CALIBRE AL-08 · 38 RUBIS · 28 800 A/h · N° 008 / 088', 3.845 * px, '500 50px "Cinzel", Georgia, serif', 'rgba(228,198,150,.9)', 'bottom', 9);
+    // 两侧小星饰
+    for(const a of [0, Math.PI]){
+      const x = c + Math.cos(a) * 3.85 * px, y = c + Math.sin(a) * 3.85 * px;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = 'rgba(235,206,158,.9)'; ctx.fillRect(-5, -16, 10, 32); ctx.fillRect(-16, -5, 32, 10);
+      ctx.restore();
+      for(const s of [-1, 1]){
+        ctx.beginPath(); ctx.arc(c + Math.cos(a) * 3.85 * px + s * 56, c + Math.sin(a) * 3.85 * px, 4, 0, TAU);
+        ctx.fillStyle = 'rgba(228,198,150,.8)'; ctx.fill();
+      }
+    }
+  });
+}
+
+function makeLeatherTextures(){
+  const drawScales = (ctx, w, h, mono) => {
+    ctx.fillStyle = mono ? '#3a3a3a' : '#07111d'; ctx.fillRect(0, 0, w, h);
+    const cols = 4, rows = 4, cw = w / cols, ch = h / rows;
+    for(let r = 0; r < rows; r++) for(let col = 0; col < cols; col++){
+      const x = col * cw + 7, y = r * ch + 7, ww = cw - 14, hh = ch - 14, rr = 25;
+      const roundRect = (cx, cy, wid, hei, rad2) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + rad2, cy); ctx.lineTo(cx + wid - rad2, cy); ctx.quadraticCurveTo(cx + wid, cy, cx + wid, cy + rad2);
+        ctx.lineTo(cx + wid, cy + hei - rad2); ctx.quadraticCurveTo(cx + wid, cy + hei, cx + wid - rad2, cy + hei);
+        ctx.lineTo(cx + rad2, cy + hei); ctx.quadraticCurveTo(cx, cy + hei, cx, cy + hei - rad2);
+        ctx.lineTo(cx, cy + rad2); ctx.quadraticCurveTo(cx, cy, cx + rad2, cy); ctx.closePath();
+      };
+      roundRect(x, y, ww, hh, rr);
+      const g = ctx.createRadialGradient(x + ww * .32, y + hh * .26, 4, x + ww * .5, y + hh * .5, ww * .72);
+      if(mono){ g.addColorStop(0, '#f2f2f2'); g.addColorStop(.55, '#a8a8a8'); g.addColorStop(1, '#4e4e4e'); }
+      else { g.addColorStop(0, '#19314d'); g.addColorStop(.42, '#102238'); g.addColorStop(.82, '#091625'); g.addColorStop(1, '#050d17'); }
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = mono ? '#0b0b0b' : '#02060c'; ctx.lineWidth = 6; ctx.stroke();
+      if(!mono){
+        roundRect(x + 5, y + 5, ww - 10, hh - 10, rr - 4);
+        ctx.strokeStyle = 'rgba(128,174,228,.11)'; ctx.lineWidth = 2; ctx.stroke();
+        for(let k = 0; k < 16; k++){
+          ctx.fillStyle = `rgba(160,200,245,${Math.random() * .035})`;
+          ctx.fillRect(x + 12 + Math.random() * (ww - 24), y + 12 + Math.random() * (hh - 24), 2 + Math.random() * 5, 1.5);
+        }
+      }
+    }
+    // 中缝
+    if(!mono){
+      const cg = ctx.createLinearGradient(w / 2 - 12, 0, w / 2 + 12, 0);
+      cg.addColorStop(0, 'rgba(0,0,0,0)'); cg.addColorStop(.5, 'rgba(0,0,0,.38)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cg; ctx.fillRect(w / 2 - 12, 0, 24, h);
+      // 两侧缝线
+      for(const sx of [31, w - 31]){
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 6;
+        ctx.setLineDash([16, 16]); ctx.lineDashOffset = 1;
+        ctx.beginPath(); ctx.moveTo(sx + 2, 0); ctx.lineTo(sx + 2, h); ctx.stroke();
+        ctx.strokeStyle = 'rgba(206,174,125,.9)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  };
+  const map = makeCanvasTexture(512, 512, (ctx, w, h) => drawScales(ctx, w, h, false), { repeatT: true });
+  const bump = makeCanvasTexture(512, 512, (ctx, w, h) => drawScales(ctx, w, h, true), { linear: true, repeatT: true });
+  map.repeat.set(1, 2.7); bump.repeat.set(1, 2.7);
+  map.offset.set(0, .12);
+  return { map, bump };
+}
+
+function makeSoftDotTexture(){
+  return makeCanvasTexture(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,246,228,1)'); g.addColorStop(.25, 'rgba(255,228,186,.7)');
+    g.addColorStop(.6, 'rgba(255,210,150,.16)'); g.addColorStop(1, 'rgba(255,200,140,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  });
+}
+
+function makeTourbillonBaseTexture(){
+  const S = 1024, R = 1.05, px = (S / 2) / R, c = S / 2;
+  return makeCanvasTexture(S, S, (ctx) => {
+    const g = ctx.createRadialGradient(c - 100, c - 120, 40, c, c, S / 2);
+    g.addColorStop(0, '#1b3b61'); g.addColorStop(.45, '#0e2340'); g.addColorStop(1, '#050f1c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    for(let i = 0; i < 520; i++){
+      const a = i / 520 * TAU;
+      ctx.strokeStyle = `rgba(170,208,255,${.03 + Math.random() * .08})`; ctx.lineWidth = Math.random() < .2 ? 2.4 : 1.2;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.lineTo(c + Math.cos(a) * S, c + Math.sin(a) * S); ctx.stroke();
+    }
+    for(let r = 40; r < S / 2; r += 24){
+      ctx.beginPath(); ctx.arc(c, c, r, 0, TAU);
+      ctx.strokeStyle = `rgba(185,212,255,${.03 + (r % 96 === 0 ? .05 : 0)})`; ctx.lineWidth = r % 96 === 0 ? 3 : 1.2; ctx.stroke();
+    }
+  });
+}
+
+/* =====================================================================
+   2. 渲染器 · 环境 · 材质
+   ===================================================================== */
+let scene, camera, composer, bloomPass, controls;
+let watch, rig;
+const MAT = {};
+const TEX = {};
+const VIEW = { w: 1, h: 1, dpr: 1 };
+
+function initRenderer(){
+  const canvas = $('#scene');
+  renderer = new THREE.WebGLRenderer({
+    canvas, antialias: true, alpha: false, stencil: false,
+    powerPreference: 'high-performance'
+  });
+  VIEW.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  VIEW.w = window.innerWidth; VIEW.h = window.innerHeight;
+  renderer.setPixelRatio(VIEW.dpr);
+  renderer.setSize(VIEW.w, VIEW.h, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+}
+
+/* 用发光柔光箱搭建 HDR 影棚，再烘焙为环境反射贴图 */
+function createEnvTexture(){
+  const env = new THREE.Scene();
+  const addPanel = (w, h, x, y, z, r, g, b, intensity = 1) => {
+    const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+    mat.color.setRGB(r * intensity, g * intensity, b * intensity);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    return m;
+  };
+  // 暗色影棚围墙
+  const roomMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide, toneMapped: false });
+  roomMat.color.setRGB(.018, .022, .032);
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), roomMat));
+  // 地面微暖反光
+  const floorMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+  floorMat.color.setRGB(.055, .042, .032);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -15; env.add(floor);
+
+  // 主光：左上暖色大柔光箱
+  addPanel(12, 8, -10, 9.5, 10, 1.0, .84, .66, 6.2);
+  // 右侧冷色长条柔光
+  addPanel(2.6, 17, 12.5, 2, 8, .58, .76, 1.0, 5.4);
+  // 顶部横向灯带
+  addPanel(18, 2.2, 0, 13, 3, 1.0, .95, .86, 7.0);
+  // 下方暖色反光板
+  addPanel(11, 3.2, -1, -10.5, 7.5, 1.0, .6, .33, 2.8);
+  // 左后冷色轮廓灯
+  addPanel(1.6, 13, -14, 1, -3, .48, .66, 1.0, 4.6);
+  // 背后柔光（用于背透镜头反射）
+  addPanel(9, 9, 2, 3, -15, .56, .66, .88, 2.2);
+  // 正前补光
+  addPanel(7, 7, -2, -1.5, 17, .88, .92, 1.0, 1.4);
+  // 小方形轮廓高光
+  addPanel(1.6, 3.4, 5.5, -5.5, 13, 1.0, .86, .66, 8.0);
+  // 正面圆形主高光：让镜面、表圈、宝石出现锐利星点
+  addPanel(2.2, 2.2, 3.2, 5.0, 16, 1.0, .94, .84, 15.0);
+  // 环形灯：抛光金属上留下弧形光带
+  const ringMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  ringMat.color.setRGB(1.0 * 4.2, .82 * 4.2, .6 * 4.2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, .12, 8, 72), ringMat);
+  ring.position.set(-4.2, 1.6, 13.5); ring.lookAt(0, 0, 0); env.add(ring);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileCubemapShader();
+  const rt = pmrem.fromScene(env, .035, .1, 120);
+  pmrem.dispose();
+  env.traverse(o => { if(o.isMesh){ o.geometry.dispose(); o.material.dispose(); } });
+  return rt.texture;
+}
+
+function addSceneBackdrop(){
+  const geo = new THREE.SphereGeometry(72, 48, 32);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `
+      varying vec3 vDir;
+      void main(){
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec3 vDir;
+      float hash12(vec2 p){
+        vec3 p3 = fract(vec3(p.xyx) * .1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+      void main(){
+        vec3 d = normalize(vDir);
+        float up = d.y * .5 + .5;
+        vec3 col = mix(vec3(.0055, .0075, .0125), vec3(.017, .023, .036), smoothstep(.1, .95, up));
+        // 左前暖色光晕
+        vec3 l1 = normalize(vec3(-.52, .26, .8));
+        float g1 = pow(max(dot(d, l1), 0.0), 4.0);
+        col += vec3(.060, .039, .019) * g1;
+        // 右侧冷色光晕
+        vec3 l2 = normalize(vec3(.8, .08, .42));
+        float g2 = pow(max(dot(d, l2), 0.0), 6.0);
+        col += vec3(.009, .024, .055) * g2;
+        // 背后冷光（背透镜头氛围）
+        vec3 l3 = normalize(vec3(-.1, .15, -.9));
+        float g3 = pow(max(dot(d, l3), 0.0), 4.0);
+        col += vec3(.018, .026, .048) * g3;
+        // 底部压暗
+        col *= mix(.42, 1.0, smoothstep(-.95, -.12, d.y));
+        // 抖动，消除暗部色带
+        col += (hash12(gl_FragCoord.xy) - .5) * .0022;
+        gl_FragColor = vec4(col, 1.0);
+      }`
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+}
+
+function buildMaterials(){
+  // ---- 贴图 ----
+  TEX.gold = makeGenevaTex('#f6dfae', '#d3a563', '#96693b');
+  TEX.rose = makeGenevaTex('#f8d0b2', '#d5956c', '#9a5f41');
+  TEX.rhodium = makeGenevaTex('#f5f8fc', '#bdc7d4', '#727e8e');
+  TEX.blue = makeGenevaTex('#5c8ce6', '#214ba8', '#0c2160');
+  TEX.perlage = makePerlageTex();
+  TEX.dial = makeDialTexture();
+  TEX.subdial = makeSubdialTexture();
+  TEX.brand = makeBrandTexture();
+  TEX.engraved = makeEngravedRingTexture();
+  TEX.tourbBase = makeTourbillonBaseTexture();
+  TEX.softDot = makeSoftDotTexture();
+  const leather = makeLeatherTextures();
+  TEX.leather = leather.map; TEX.leatherBump = leather.bump;
+
+  // ---- 日内瓦波纹金属（盖面 / 抛光侧面）----
+  const cap = (map, color = 0xffffff) => new THREE.MeshPhysicalMaterial({
+    map, color, metalness: 1, roughness: .27, clearcoat: .18, clearcoatRoughness: .22, envMapIntensity: 1.12
+  });
+  MAT.goldCap = cap(TEX.gold);
+  MAT.roseCap = cap(TEX.rose);
+  MAT.rhodiumCap = cap(TEX.rhodium);
+  MAT.blueCap = cap(TEX.blue);
+
+  MAT.goldSide = new THREE.MeshPhysicalMaterial({ color: 0xf0c882, metalness: 1, roughness: .11, clearcoat: .15, envMapIntensity: 1.45 });
+  MAT.roseSide = new THREE.MeshPhysicalMaterial({ color: 0xeab58e, metalness: 1, roughness: .10, clearcoat: .2, envMapIntensity: 1.45 });
+  MAT.rhodiumSide = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, metalness: 1, roughness: .10, clearcoat: .15, envMapIntensity: 1.5 });
+  MAT.blueSide = new THREE.MeshPhysicalMaterial({ color: 0x2455c8, metalness: 1, roughness: .14, clearcoat: .45, envMapIntensity: 1.4 });
+
+  MAT.goldMats = [MAT.goldCap, MAT.goldSide];
+  MAT.roseMats = [MAT.roseCap, MAT.roseSide];
+  MAT.rhodiumMats = [MAT.rhodiumCap, MAT.rhodiumSide];
+  MAT.blueMats = [MAT.blueCap, MAT.blueSide];
+
+  // ---- 表壳金属 ----
+  MAT.rosePolished = new THREE.MeshPhysicalMaterial({
+    color: 0xe7b38c, metalness: 1, roughness: .085, clearcoat: .32, clearcoatRoughness: .08,
+    envMapIntensity: 1.5, side: THREE.DoubleSide
+  });
+  MAT.roseBezel = new THREE.MeshPhysicalMaterial({
+    color: 0xe9b791, metalness: 1, roughness: .065, clearcoat: .4, clearcoatRoughness: .06,
+    envMapIntensity: 1.62, side: THREE.DoubleSide
+  });
+  MAT.roseBrushed = new THREE.MeshPhysicalMaterial({
+    color: 0xcd9875, metalness: 1, roughness: .27, clearcoat: .12, clearcoatRoughness: .3,
+    envMapIntensity: 1.28, side: THREE.DoubleSide
+  });
+  MAT.roseGoldPolished = new THREE.MeshPhysicalMaterial({
+    color: 0xf2cb8d, metalness: 1, roughness: .085, clearcoat: .28, envMapIntensity: 1.55
+  });
+  MAT.goldPolished = new THREE.MeshPhysicalMaterial({
+    color: 0xf4d089, metalness: 1, roughness: .09, clearcoat: .26, envMapIntensity: 1.55
+  });
+  MAT.steel = new THREE.MeshPhysicalMaterial({ color: 0xe6ebf2, metalness: 1, roughness: .085, envMapIntensity: 1.55 });
+  MAT.steelDark = new THREE.MeshPhysicalMaterial({ color: 0x7a8594, metalness: .96, roughness: .27, envMapIntensity: 1.2 });
+  MAT.blued = new THREE.MeshPhysicalMaterial({ color: 0x214fbe, metalness: 1, roughness: .15, clearcoat: .5, clearcoatRoughness: .08, envMapIntensity: 1.5 });
+  MAT.hairspring = new THREE.MeshStandardMaterial({ color: 0x7c9bea, metalness: .95, roughness: .2, envMapIntensity: 1.4, emissive: 0x0c1f4f, emissiveIntensity: .5 });
+  MAT.screwSlot = new THREE.MeshStandardMaterial({ color: 0x06080c, metalness: .4, roughness: .6 });
+
+  // ---- 宝石、夜光、珐琅、深色件 ----
+  MAT.ruby = new THREE.MeshPhysicalMaterial({
+    color: 0xa90f3c, metalness: 0, roughness: .05, clearcoat: 1, clearcoatRoughness: .02,
+    emissive: 0x3d0014, emissiveIntensity: .85, envMapIntensity: 1.3
+  });
+  MAT.lume = new THREE.MeshStandardMaterial({
+    color: 0xe9e6d3, metalness: .08, roughness: .38, emissive: 0xb9d6b4, emissiveIntensity: .34
+  });
+  MAT.crystal = new THREE.MeshPhysicalMaterial({
+    color: 0xd6e6ff, metalness: 0, roughness: .012, clearcoat: 1, clearcoatRoughness: .01,
+    transparent: true, opacity: .055, envMapIntensity: 1.15, side: THREE.FrontSide, depthWrite: false
+  });
+  MAT.crystalBack = new THREE.MeshPhysicalMaterial({
+    color: 0xc4d9fa, metalness: 0, roughness: .015, clearcoat: 1, clearcoatRoughness: .01,
+    transparent: true, opacity: .045, envMapIntensity: 1.15, side: THREE.FrontSide, depthWrite: false
+  });
+  MAT.enamel = new THREE.MeshPhysicalMaterial({
+    color: 0x061526, metalness: .3, roughness: .2, clearcoat: 1, clearcoatRoughness: .045, envMapIntensity: .9
+  });
+  MAT.enamelDark = new THREE.MeshStandardMaterial({ color: 0x07101c, metalness: .65, roughness: .32, envMapIntensity: .75 });
+  MAT.ink = new THREE.MeshStandardMaterial({ color: 0x05070b, metalness: .4, roughness: .55 });
+
+  MAT.perlageCap = new THREE.MeshPhysicalMaterial({
+    map: TEX.perlage, metalness: .95, roughness: .36, clearcoat: .12, clearcoatRoughness: .3, envMapIntensity: .88
+  });
+  MAT.perlageSide = new THREE.MeshPhysicalMaterial({ color: 0x2a3039, metalness: .95, roughness: .34, envMapIntensity: .9 });
+  MAT.perlageMats = [MAT.perlageCap, MAT.perlageSide];
+  MAT.tourbBase = new THREE.MeshPhysicalMaterial({
+    map: TEX.tourbBase, metalness: .62, roughness: .23, clearcoat: .82, clearcoatRoughness: .07, envMapIntensity: .88
+  });
+
+  MAT.leather = new THREE.MeshPhysicalMaterial({
+    map: TEX.leather, bumpMap: TEX.leatherBump, bumpScale: .085, color: 0xffffff,
+    metalness: .08, roughness: .56, clearcoat: .2, clearcoatRoughness: .48, envMapIntensity: .85, side: THREE.DoubleSide
+  });
+  MAT.leatherEdge = new THREE.MeshStandardMaterial({ color: 0x08111d, metalness: .1, roughness: .52, side: THREE.DoubleSide });
+
+  MAT.dial = new THREE.MeshPhysicalMaterial({
+    map: TEX.dial, metalness: .5, roughness: .28, clearcoat: .7, clearcoatRoughness: .12, envMapIntensity: .95
+  });
+  MAT.subdial = new THREE.MeshPhysicalMaterial({
+    map: TEX.subdial, metalness: .45, roughness: .24, clearcoat: .85, clearcoatRoughness: .08, envMapIntensity: .95
+  });
+  MAT.brandText = new THREE.MeshBasicMaterial({ map: TEX.brand, transparent: true, depthWrite: false, toneMapped: false });
+  MAT.engraved = new THREE.MeshStandardMaterial({ map: TEX.engraved, metalness: .55, roughness: .36, envMapIntensity: .95 });
+  MAT.dust = new THREE.PointsMaterial({
+    map: TEX.softDot, size: .085, sizeAttenuation: true, transparent: true, opacity: .55,
+    depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffe2b4, toneMapped: false
+  });
+}
+
+
+/* =====================================================================
+   3. 几何工具
+   ===================================================================== */
+function circleShape(r, cx = 0, cy = 0, holeR = 0, hx = cx, hy = cy){
+  const s = new THREE.Shape();
+  s.absarc(cx, cy, r, 0, TAU, false);
+  if(holeR > 0){
+    const p = new THREE.Path();
+    p.absarc(hx, hy, holeR, 0, TAU, true);
+    s.holes.push(p);
+  }
+  return s;
+}
+function ringShape(rOut, rIn, cx = 0, cy = 0){
+  return circleShape(rOut, cx, cy, rIn, cx, cy);
+}
+function roundedRectShape(w, h, r, cx = 0, cy = 0){
+  const s = new THREE.Shape();
+  const x = cx - w / 2, y = cy - h / 2;
+  r = Math.min(r, w / 2, h / 2);
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  s.closePath();
+  return s;
+}
+function extrudedMesh(shape, { depth, bevel = 0, bevelSegments = 2, curveSegments = 24, mats, z = 0, steps = 1 }){
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth, steps, curveSegments,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel, bevelSize: bevel, bevelSegments
+  });
+  geo.translate(0, 0, -depth / 2);
+  const mesh = new THREE.Mesh(geo, mats);
+  mesh.position.z = z;
+  return mesh;
+}
+
+/* 沿平滑曲线生成带圆头的镂空桥板轮廓 */
+function ribbonShape(points, width, holes = []){
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal', .5);
+  const N = clamp(Math.round(curve.getLength() * 10), 28, 82);
+  const capSeg = 9;
+  const L = [], R = [], C = [];
+  for(let i = 0; i < N; i++){
+    const t = i / (N - 1);
+    const p = curve.getPointAt(t), tn = curve.getTangentAt(t);
+    const len = Math.hypot(tn.x, tn.y) || 1;
+    const tx = tn.x / len, ty = tn.y / len, nx = -ty, ny = tx;
+    const w = (typeof width === 'function' ? width(t) : width) / 2;
+    L.push([p.x + nx * w, p.y + ny * w]);
+    R.push([p.x - nx * w, p.y - ny * w]);
+    C.push([p.x, p.y, nx, ny, w]);
+  }
+  const shape = new THREE.Shape();
+  const c0 = C[0];
+  const a0 = Math.atan2(c0[3], c0[2]);
+  let started = false;
+  const push = (x, y) => { if(!started){ shape.moveTo(x, y); started = true; } else shape.lineTo(x, y); };
+  // 起点半圆：从 R0 绕过尾部到 L0
+  for(let k = 0; k <= capSeg; k++){
+    const th = a0 + Math.PI - k * Math.PI / capSeg;
+    push(c0[0] + Math.cos(th) * c0[4], c0[1] + Math.sin(th) * c0[4]);
+  }
+  for(let i = 1; i < N; i++) push(L[i][0], L[i][1]);
+  const c1 = C[N - 1], a1 = Math.atan2(c1[3], c1[2]);
+  for(let k = 1; k <= capSeg; k++){
+    const th = a1 - k * Math.PI / capSeg;
+    push(c1[0] + Math.cos(th) * c1[4], c1[1] + Math.sin(th) * c1[4]);
+  }
+  for(let i = N - 2; i >= 0; i--) push(R[i][0], R[i][1]);
+  shape.closePath();
+  for(const h of holes){
+    const p = new THREE.Path();
+    p.absarc(h[0], h[1], h[2], 0, TAU, true);
+    shape.holes.push(p);
+  }
+  return shape;
+}
+
+function arcBandShape(rIn, rOut, a0, a1, holes = []){
+  const s = new THREE.Shape();
+  s.absarc(0, 0, rOut, a0, a1, false);
+  s.absarc(0, 0, rIn, a1, a0, true);
+  s.closePath();
+  for(const h of holes){
+    const p = new THREE.Path();
+    p.absarc(h[0], h[1], h[2], 0, TAU, true);
+    s.holes.push(p);
+  }
+  return s;
+}
+
+/* 表轮：梯形轮齿 + 弧形辐条窗口 */
+function gearShape(rOuter, rRoot, teeth, spokes, rHub, rWinIn, rWinOut){
+  const shape = new THREE.Shape();
+  const step = TAU / teeth;
+  let first = true;
+  for(let i = 0; i < teeth; i++){
+    const a = i * step;
+    const pts = [
+      [a - step * .32, rRoot],
+      [a - step * .225, rRoot + (rOuter - rRoot) * .58],
+      [a - step * .135, rOuter],
+      [a + step * .135, rOuter],
+      [a + step * .225, rRoot + (rOuter - rRoot) * .58],
+      [a + step * .32, rRoot],
+      [a + step * .5, rRoot - rRoot * .012]
+    ];
+    for(const [ang, rr] of pts){
+      const x = Math.cos(ang) * rr, y = Math.sin(ang) * rr;
+      if(first){ shape.moveTo(x, y); first = false; } else shape.lineTo(x, y);
+    }
+  }
+  shape.closePath();
+  if(rHub > 0){
+    const hub = new THREE.Path();
+    hub.absarc(0, 0, rHub, 0, TAU, true);
+    shape.holes.push(hub);
+  }
+  if(spokes > 0 && rWinOut - rWinIn > .04){
+    const sp = TAU / spokes;
+    for(let k = 0; k < spokes; k++){
+      const mid = (k + .5) * sp, half = sp * .305;
+      const p = new THREE.Path();
+      p.absarc(0, 0, rWinOut, mid - half, mid + half, false);
+      p.absarc(0, 0, rWinIn, mid + half, mid - half, true);
+      p.closePath();
+      shape.holes.push(p);
+    }
+  }
+  return shape;
+}
+
+/* 红宝石轴承座（朝 +Z） */
+function makeJewel(x, y, z, r = .11){
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const chaton = new THREE.Mesh(new THREE.TorusGeometry(r * 1.58, r * .40, 12, 40), MAT.rosePolished);
+  g.add(chaton);
+  const seat = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.46, r * 1.58, r * .34, 32).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  seat.position.z = -r * .26; g.add(seat);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 26, 14, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2), MAT.ruby);
+  dome.position.z = r * .04; g.add(dome);
+  return g;
+}
+
+/* 蓝钢 / 玫瑰金螺丝（默认朝 +Z，facing=-1 时朝 -Z） */
+function makeScrew(x, y, z, r = .055, mat = MAT.blued, slotAngle = .6, facing = 1){
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .93, .034, 28).rotateX(Math.PI / 2), mat);
+  g.add(head);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(r * .96, r * .1, 8, 28), MAT.steel);
+  collar.position.z = .012; g.add(collar);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(r * 1.62, r * .17, .012), MAT.screwSlot);
+  slot.position.z = .021; slot.rotation.z = slotAngle; g.add(slot);
+  if(facing < 0) g.rotation.y = Math.PI;
+  return g;
+}
+
+/* 带圆角凸台的桥板底盘 */
+function makeBoss(x, y, r, { z = .405, depth = .08, bevel = .028, mats = MAT.roseMats } = {}){
+  return extrudedMesh(circleShape(r, x, y), { depth, bevel, bevelSegments: 2, curveSegments: 40, mats, z });
+}
+
+/* =====================================================================
+   4. 表壳 · 表耳 · 表冠 · 蓝宝石水晶
+   ===================================================================== */
+function buildCase(watch){
+  const g = new THREE.Group();
+  g.name = 'case';
+
+  // 中壳：拉丝与抛光交替的弧面
+  const bandPts = [[5.08, -.86], [5.18, -.73], [5.225, -.45], [5.235, -.02], [5.22, .22], [5.15, .33], [5.02, .36]];
+  const bandCurve = new THREE.SplineCurve(bandPts.map(p => new THREE.Vector2(p[0], p[1])));
+  const bandGeo = new THREE.LatheGeometry(bandCurve.getPoints(40), 192);
+  bandGeo.rotateX(Math.PI / 2);
+  g.add(new THREE.Mesh(bandGeo, MAT.roseBrushed));
+
+  // 抛光弧面表圈
+  const bezPts = [[4.10, .22], [4.10, .60], [4.15, .70], [4.27, .79], [4.46, .86], [4.68, .90],
+                  [4.88, .89], [5.04, .82], [5.135, .70], [5.18, .54], [5.185, .37], [5.04, .26]];
+  const bezCurve = new THREE.SplineCurve(bezPts.map(p => new THREE.Vector2(p[0], p[1])));
+  const bezGeo = new THREE.LatheGeometry(bezCurve.getPoints(64), 200);
+  bezGeo.rotateX(Math.PI / 2);
+  g.add(new THREE.Mesh(bezGeo, MAT.roseBezel));
+
+  // 表圈内缘一圈镜面倒角，令蓝宝石边缘出现细亮线
+  const edgeRing = new THREE.Mesh(new THREE.TorusGeometry(4.14, .035, 14, 192), MAT.rosePolished);
+  edgeRing.position.z = .765; g.add(edgeRing);
+
+  // 底盖外圈
+  const backRingShape = ringShape(5.13, 3.55);
+  const backRing = extrudedMesh(backRingShape, {
+    depth: .12, bevel: .035, bevelSegments: 3, curveSegments: 96,
+    mats: [MAT.roseBrushed, MAT.rosePolished], z: -.94
+  });
+  g.add(backRing);
+
+  // 穹顶蓝宝石水晶
+  const crPts = [[4.13, .80], [3.98, .93], [3.55, 1.02], [2.72, 1.082], [1.45, 1.115], [0, 1.125]];
+  const crCurve = new THREE.SplineCurve(crPts.map(p => new THREE.Vector2(p[0], p[1])));
+  const crGeo = new THREE.LatheGeometry(crCurve.getPoints(44), 180);
+  crGeo.rotateX(Math.PI / 2);
+  const crystal = new THREE.Mesh(crGeo, MAT.crystal);
+  crystal.renderOrder = 20; crystal.name = 'front-crystal';
+  g.add(crystal);
+
+  // ---- 表耳 ----
+  const lugShape = new THREE.Shape();
+  lugShape.moveTo(1.72, 4.56);
+  lugShape.bezierCurveTo(1.88, 5.22, 2.02, 5.86, 2.40, 6.18);
+  lugShape.bezierCurveTo(2.62, 6.36, 3.03, 6.30, 3.19, 6.00);
+  lugShape.bezierCurveTo(3.34, 5.52, 3.23, 4.92, 3.00, 4.34);
+  lugShape.bezierCurveTo(2.78, 4.05, 2.06, 4.14, 1.72, 4.56);
+  const lugGeo = new THREE.ExtrudeGeometry(lugShape, {
+    depth: .62, steps: 1, curveSegments: 28, bevelEnabled: true, bevelThickness: .10, bevelSize: .10, bevelSegments: 3
+  });
+  lugGeo.translate(0, 0, -.31);
+  for(const sx of [-1, 1]) for(const sy of [-1, 1]){
+    const lug = new THREE.Mesh(lugGeo, [MAT.roseBrushed, MAT.rosePolished]);
+    lug.scale.set(sx, sy, 1);
+    lug.position.z = -.08;
+    g.add(lug);
+    // 表耳顶部的小圆钉
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .045, 24).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+    pin.position.set(sx * 2.66, sy * 5.62, .265); g.add(pin);
+    const pinSlot = new THREE.Mesh(new THREE.BoxGeometry(.115, .022, .012), MAT.screwSlot);
+    pinSlot.position.set(sx * 2.66, sy * 5.62, .291); pinSlot.rotation.z = sx * .55; g.add(pinSlot);
+  }
+  // 生耳
+  for(const sy of [-1, 1]){
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.5, 24).rotateZ(Math.PI / 2), MAT.steel);
+    bar.position.set(0, sy * 5.94, -.055); g.add(bar);
+  }
+
+  // ---- 表冠 ----
+  const crown = new THREE.Group(); crown.name = 'crown';
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(.35, .37, .34, 48).rotateZ(-Math.PI / 2), MAT.rosePolished);
+  tube.position.set(5.23, 0, .03); crown.add(tube);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.37, .052, 16, 64).rotateY(Math.PI / 2), MAT.roseBezel);
+  collar.position.set(5.42, 0, .03); crown.add(collar);
+  // 坑纹表冠：18 道立体凹槽
+  const cg = new THREE.CylinderGeometry(.455, .455, .54, 180, 24, false);
+  {
+    const pos = cg.attributes.position;
+    for(let i = 0; i < pos.count; i++){
+      const x = pos.getX(i), z = pos.getZ(i), rr = Math.hypot(x, z);
+      if(rr > .02){
+        const ang = Math.atan2(z, x);
+        const s = 1 + .055 * Math.cos(ang * 18) + .012 * Math.cos(ang * 36);
+        pos.setX(i, x * s); pos.setZ(i, z * s);
+      }
+    }
+    cg.computeVertexNormals();
+    cg.rotateZ(-Math.PI / 2);
+  }
+  const cBody = new THREE.Mesh(cg, MAT.roseBrushed); cBody.position.set(5.72, 0, .03); crown.add(cBody);
+  const cRing1 = new THREE.Mesh(new THREE.TorusGeometry(.455, .032, 14, 80).rotateY(Math.PI / 2), MAT.roseBezel);
+  cRing1.position.set(5.47, 0, .03); crown.add(cRing1);
+  const cRing2 = new THREE.Mesh(new THREE.TorusGeometry(.445, .03, 14, 80).rotateY(Math.PI / 2), MAT.roseBezel);
+  cRing2.position.set(5.985, 0, .03); crown.add(cRing2);
+  const cCap = new THREE.Mesh(new THREE.CylinderGeometry(.405, .43, .085, 72).rotateZ(-Math.PI / 2), MAT.rosePolished);
+  cCap.position.set(6.045, 0, .03); crown.add(cCap);
+  const cDisc = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .028, 64).rotateZ(-Math.PI / 2), MAT.roseBrushed);
+  cDisc.position.set(6.092, 0, .03); crown.add(cDisc);
+  const cTorus = new THREE.Mesh(new THREE.TorusGeometry(.285, .018, 12, 64).rotateY(Math.PI / 2), MAT.roseBezel);
+  cTorus.position.set(6.112, 0, .03); crown.add(cTorus);
+  // 表冠端面 Λ 字徽记
+  const monoA = new THREE.Mesh(new THREE.BoxGeometry(.024, .25, .042), MAT.roseBezel);
+  monoA.position.set(6.116, .0, .03 + .044); monoA.rotation.x = -.42; crown.add(monoA);
+  const monoB = new THREE.Mesh(new THREE.BoxGeometry(.024, .25, .042), MAT.roseBezel);
+  monoB.position.set(6.116, .0, .03 - .044); monoB.rotation.x = .42; crown.add(monoB);
+  const monoBar = new THREE.Mesh(new THREE.BoxGeometry(.024, .03, .105), MAT.roseBezel);
+  monoBar.position.set(6.116, -.032, .03); crown.add(monoBar);
+  g.add(crown);
+
+  // 表冠护肩
+  for(const sy of [-1, 1]){
+    const guard = new THREE.Mesh(new THREE.SphereGeometry(.25, 28, 18), MAT.roseBezel);
+    guard.scale.set(1.15, .78, 1.3);
+    guard.position.set(5.08, sy * .62, .03); g.add(guard);
+  }
+
+  watch.add(g);
+}
+
+/* =====================================================================
+   5. 主夹板 · 复杂齿轮系 · 发条盒
+   ===================================================================== */
+function buildBasePlate(watch){
+  const shape = circleShape(4.15, 0, 0);
+  // 中央大镂空
+  const centerHole = new THREE.Path();
+  centerHole.absarc(0, 0, 2.12, 0, TAU, true);
+  shape.holes.push(centerHole);
+  // 外圈八枚圆形镂空，透出底层机芯
+  for(let k = 0; k < 8; k++){
+    const a = rad(22.5 + k * 45), rr = 2.68;
+    const h = new THREE.Path();
+    h.absarc(Math.cos(a) * rr, Math.sin(a) * rr, .355, 0, TAU, true);
+    shape.holes.push(h);
+  }
+  const plate = extrudedMesh(shape, {
+    depth: .10, bevel: .015, bevelSegments: 2, curveSegments: 96, mats: MAT.perlageMats, z: -.49
+  });
+  watch.add(plate);
+}
+
+function makeGear(spec){
+  const { x, y, z, r, teeth, thick = .055, mat = 'gold', spokes = 5, speed = 0, phase = 0, ruby = false } = spec;
+  const mats = mat === 'gold' ? MAT.goldMats : mat === 'rose' ? MAT.roseMats : mat === 'rhodium' ? MAT.rhodiumMats : MAT.blueMats;
+  const shape = gearShape(r, r * .88, teeth, spokes, r * .135, r * .36, r * .635);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thick, steps: 1, curveSegments: 18, bevelEnabled: true,
+    bevelThickness: .0105, bevelSize: Math.min(.009, r * .014), bevelSegments: 1
+  });
+  geo.translate(0, 0, -thick / 2);
+
+  const group = new THREE.Group(); group.position.set(x, y, z);
+  const spin = new THREE.Group(); group.add(spin);
+  spin.add(new THREE.Mesh(geo, mats));
+
+  // 轮毂与轴帽
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * .16, r * .195, .034, 30).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  hub.position.z = thick / 2 + .012; spin.add(hub);
+  const hubRing = new THREE.Mesh(new THREE.TorusGeometry(r * .108, .011, 8, 28), MAT.steel);
+  hubRing.position.z = thick / 2 + .031; spin.add(hubRing);
+  if(ruby){
+    const jr = r * .066;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(jr, 20, 10, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2), MAT.ruby);
+    dome.position.z = thick / 2 + .028; spin.add(dome);
+    const chaton = new THREE.Mesh(new THREE.TorusGeometry(jr * 1.42, jr * .32, 8, 28), MAT.rosePolished);
+    chaton.position.z = thick / 2 + .03; spin.add(chaton);
+  }else{
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * .062, r * .07, .016, 18).rotateX(Math.PI / 2), MAT.steelDark);
+    cap.position.z = thick / 2 + .032; spin.add(cap);
+  }
+
+  // 固定于夹板的抛光轴心
+  const bottom = -.40 - z, top = thick / 2 + .022;
+  const arbor = new THREE.Mesh(
+    new THREE.CylinderGeometry(Math.max(.034, r * .052), Math.max(.034, r * .052), top - bottom, 20).rotateX(Math.PI / 2),
+    MAT.steel
+  );
+  arbor.position.z = (top + bottom) / 2; group.add(arbor);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(r * .09, r * .115, .055, 24).rotateX(Math.PI / 2), MAT.steelDark);
+  collar.position.z = -thick / 2 - .038; group.add(collar);
+
+  watch.add(group);
+  rig.gears.push({ spin, speed: rad(speed), phase });
+  return group;
+}
+
+function buildGearTrain(watch){
+  const G = [
+    // ---- 第一层：中心轮与直接咬合的两个大轮 ----
+    { x: 0, y: 0, z: .035, r: 1.08, teeth: 64, spokes: 6, mat: 'rhodium', thick: .058, speed: 1.15, phase: .13, ruby: true },
+    { x: -1.483, y: -1.102, z: .035, r: .76, teeth: 48, spokes: 5, mat: 'gold', thick: .058, speed: -1.533, phase: .42, ruby: true },
+    { x: 1.553, y: -.531, z: .035, r: .56, teeth: 36, spokes: 5, mat: 'gold', speed: -2.044, phase: .24 },
+    { x: -.42, y: 1.59, z: .035, r: .47, teeth: 30, spokes: 5, mat: 'gold', speed: 2.80, phase: .71 },
+
+    // ---- 第二层：三轮系 ----
+    { x: .84, y: -.18, z: .115, r: .68, teeth: 44, spokes: 5, mat: 'gold', speed: -3.10, phase: .16, ruby: true },
+    { x: -1.35, y: 1.05, z: .115, r: .78, teeth: 52, spokes: 6, mat: 'gold', speed: 2.55, phase: .33, ruby: true },
+    { x: -2.48, y: -.55, z: .115, r: .46, teeth: 30, spokes: 4, mat: 'rhodium', speed: -5.40, phase: .58 },
+    { x: 2.20, y: -1.20, z: .115, r: .56, teeth: 36, spokes: 5, mat: 'gold', speed: 4.20, phase: .52 },
+    { x: .25, y: 2.30, z: .115, r: .48, teeth: 30, spokes: 4, mat: 'rhodium', speed: -4.80, phase: .12 },
+
+    // ---- 第三层：四轮与小秒轮系 ----
+    { x: 1.62, y: -1.06, z: .195, r: .62, teeth: 40, spokes: 6, mat: 'gold', speed: 6.40, phase: .44, ruby: true },
+    { x: 2.48, y: -.22, z: .195, r: .47, teeth: 32, spokes: 5, mat: 'gold', speed: -5.85, phase: .21 },
+    { x: -1.88, y: 1.55, z: .195, r: .62, teeth: 40, spokes: 5, mat: 'gold', speed: 5.20, phase: .64 },
+    { x: -.18, y: 1.52, z: .195, r: .44, teeth: 28, spokes: 4, mat: 'rhodium', speed: -7.00, phase: .28 },
+    { x: -1.18, y: -.38, z: .195, r: .50, teeth: 32, spokes: 5, mat: 'gold', speed: -6.10, phase: .53 },
+    { x: -2.25, y: -1.12, z: .195, r: .55, teeth: 36, spokes: 5, mat: 'rhodium', speed: 5.60, phase: .37 },
+
+    // ---- 第四层：蓝钢与抛光小轮，制造纵深 ----
+    { x: .60, y: .55, z: .275, r: .31, teeth: 26, spokes: 6, mat: 'blue', thick: .05, speed: -8.40, phase: .22, ruby: true },
+    { x: .93, y: -.73, z: .275, r: .29, teeth: 22, spokes: 4, mat: 'gold', thick: .05, speed: 9.20, phase: .41 },
+    { x: -2.63, y: .90, z: .275, r: .31, teeth: 24, spokes: 4, mat: 'rhodium', thick: .05, speed: -9.00, phase: .31 },
+    { x: -1.82, y: -2.0, z: .275, r: .27, teeth: 20, spokes: 4, mat: 'gold', thick: .05, speed: 10.60, phase: .17 }
+  ];
+  for(const spec of G) makeGear(spec);
+}
+
+function buildBarrel(watch){
+  const BX = 1.72, BY = 1.28;
+  const group = new THREE.Group(); group.position.set(BX, BY, 0); group.name = 'barrel';
+  watch.add(group);
+
+  // 底部大齿轮（发条盒轮）
+  const wheelShape = gearShape(1.02, .965, 72, 0, 0, 0, 0);
+  const wheel = extrudedMesh(wheelShape, { depth: .045, bevel: .009, bevelSegments: 1, curveSegments: 18, mats: MAT.goldMats, z: .108 });
+  group.add(wheel);
+
+  // 盒底、外壁与同心抛光圈
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(.97, .97, .028, 96).rotateX(Math.PI / 2), MAT.roseBrushed);
+  floor.position.z = .103; group.add(floor);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(.985, .985, .16, 120, 1, true).rotateX(Math.PI / 2), MAT.roseBrushed);
+  wall.position.z = .165; group.add(wall);
+  const rimTop = new THREE.Mesh(new THREE.TorusGeometry(.972, .032, 16, 128), MAT.roseBezel);
+  rimTop.position.z = .242; group.add(rimTop);
+  const rimMid = new THREE.Mesh(new THREE.TorusGeometry(.996, .017, 12, 128), MAT.roseGoldPolished);
+  rimMid.position.z = .142; group.add(rimMid);
+
+  // 蓝钢主发条：真实螺旋带几何
+  MAT.mainspring = MAT.mainspring || new THREE.MeshStandardMaterial({
+    color: 0x6f8fe0, metalness: .95, roughness: .22, envMapIntensity: 1.35,
+    emissive: 0x0a1a44, emissiveIntensity: .35, side: THREE.DoubleSide
+  });
+  {
+    const N = 620, turns = 6.15, rStart = .255, rEnd = .885, hw = .0155, z0 = .117, z1 = .224;
+    const pos = [], idx = [];
+    for(let i = 0; i <= N; i++){
+      const t = i / N, a = t * turns * TAU + .4;
+      const rr = lerp(rStart, rEnd, Math.pow(t, .94));
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const ri = rr - hw, ro = rr + hw;
+      pos.push(ri * ca, ri * sa, z0, ro * ca, ro * sa, z0, ro * ca, ro * sa, z1, ri * ca, ri * sa, z1);
+    }
+    const quad = (a, b, c, d) => { idx.push(a, b, c, a, c, d); };
+    for(let i = 0; i < N; i++){
+      const a = i * 4, b = (i + 1) * 4;
+      quad(a, a + 1, b + 1, b);         // 底
+      quad(a + 1, a + 2, b + 2, b + 1); // 外
+      quad(a + 2, a + 3, b + 3, b + 2); // 顶
+      quad(a + 3, a, b, b + 3);         // 内
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    sg.setIndex(idx); sg.computeVertexNormals();
+    group.add(new THREE.Mesh(sg, MAT.mainspring));
+  }
+
+  // 发条盒镂空盖：外环 + 三条弧形轮辐
+  const coverRing = new THREE.Mesh(new THREE.TorusGeometry(.875, .028, 14, 128), MAT.roseGoldPolished);
+  coverRing.position.z = .254; group.add(coverRing);
+  const armShape = ribbonShape([[0, 0], [.3, .08], [.58, .10], [.83, .035]], .125);
+  for(let k = 0; k < 3; k++){
+    const arm = extrudedMesh(armShape, { depth: .034, bevel: .007, bevelSegments: 1, curveSegments: 16, mats: MAT.roseMats, z: .253 });
+    arm.rotation.z = k * TAU / 3 + .48;
+    group.add(arm);
+  }
+  const bossTop = extrudedMesh(circleShape(.19, 0, 0), { depth: .04, bevel: .015, bevelSegments: 2, curveSegments: 36, mats: MAT.roseMats, z: .256 });
+  group.add(bossTop);
+  group.add(makeJewel(0, 0, .298, .066));
+  // 盖环上的蓝钢螺丝
+  for(const [a, sa] of [[.52, .3], [.52 + TAU / 3, -.5], [.52 + TAU * 2 / 3, .9]]){
+    group.add(makeScrew(Math.cos(a) * .875, Math.sin(a) * .875, .284, .05, MAT.blued, sa));
+  }
+  // 棘轮止逆爪（小装饰）
+  const click = extrudedMesh(ribbonShape([[-.94, .52], [-.72, .30], [-.45, .22]], .085), {
+    depth: .036, bevel: .01, bevelSegments: 1, curveSegments: 12, mats: MAT.rhodiumMats, z: .31
+  });
+  click.position.set(.08, -.1, 0); group.add(click);
+  group.add(makeScrew(-.86, .42, .334, .052, MAT.blued, .9));
+
+  rig.gears.push({ spin: group, speed: rad(.55), phase: .2 });
+}
+
+/* =====================================================================
+   6. 镂空表盘 · 时标 · 小秒盘 · 品牌铭牌 · 镂空桥板
+   ===================================================================== */
+function buildDialChrome(watch){
+  // 表盘承托环与蓝色太阳纹刻度圈
+  const support = extrudedMesh(ringShape(4.145, 3.13), {
+    depth: .14, bevel: 0, curveSegments: 128, mats: MAT.enamelDark, z: .41
+  });
+  watch.add(support);
+  const dialPlane = new THREE.Mesh(new THREE.RingGeometry(3.14, 4.145, 192, 1), MAT.dial);
+  dialPlane.position.z = .483; watch.add(dialPlane);
+  // 内圈金线
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(3.148, .042, 16, 192), MAT.rosePolished);
+  innerRing.position.z = .49; watch.add(innerRing);
+
+  // ---- 立体玫瑰金时标 ----
+  const lumeMat = MAT.lume;
+  const markerShapeCache = {};
+  const getMarkerShape = (w, l) => {
+    const key = w.toFixed(3) + '_' + l.toFixed(3);
+    if(markerShapeCache[key]) return markerShapeCache[key];
+    const s = new THREE.Shape();
+    s.moveTo(-w * .44, -l / 2);
+    s.lineTo(w * .44, -l / 2);
+    s.lineTo(w * .5, l / 2 - .085);
+    s.lineTo(0, l / 2);
+    s.lineTo(-w * .5, l / 2 - .085);
+    s.closePath();
+    markerShapeCache[key] = s;
+    return s;
+  };
+  const addMarker = (parent, lx, w, l) => {
+    const shape = getMarkerShape(w, l);
+    const mesh = extrudedMesh(shape, {
+      depth: .075, bevel: .018, bevelSegments: 2, curveSegments: 10, mats: MAT.roseMats, z: .545
+    });
+    mesh.position.x = lx; parent.add(mesh);
+    const lume = new THREE.Mesh(new THREE.BoxGeometry(w * .30, l * .52, .012), lumeMat);
+    lume.position.set(lx, -.012, .600); parent.add(lume);
+  };
+  const R_MARK = 3.31;
+  for(let i = 0; i < 12; i++){
+    const a = i * TAU / 12;
+    const grp = new THREE.Group();
+    grp.position.set(Math.sin(a) * R_MARK, Math.cos(a) * R_MARK, 0);
+    grp.rotation.z = -a;
+    if(i === 0){
+      addMarker(grp, -.112, .095, .42);
+      addMarker(grp, .112, .095, .42);
+    }else{
+      const w = (i === 3 || i === 9) ? .135 : .12;
+      addMarker(grp, 0, w, .40);
+    }
+    watch.add(grp);
+  }
+
+  // ---- 12 点下方：午夜蓝珐琅铭牌 ----
+  const plaque = extrudedMesh(roundedRectShape(1.72, .46, .075, 0, 2.32), {
+    depth: .05, bevel: .022, bevelSegments: 2, curveSegments: 16, mats: [MAT.enamel, MAT.rosePolished], z: .505
+  });
+  watch.add(plaque);
+  const textPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.58, .395), MAT.brandText);
+  textPlane.position.set(0, 2.32, .5585); textPlane.renderOrder = 3; watch.add(textPlane);
+  watch.add(makeScrew(-.765, 2.32, .556, .028, MAT.blued, .35));
+  watch.add(makeScrew(.765, 2.32, .556, .028, MAT.blued, 1.05));
+
+  // ---- 9 点位：小秒盘 ----
+  const SX = -2.15, SY = .30;
+  const subBody = extrudedMesh(ringShape(.70, .30, SX, SY), {
+    depth: .062, bevel: .022, bevelSegments: 2, curveSegments: 72, mats: MAT.enamelDark, z: .445
+  });
+  watch.add(subBody);
+  const subPlane = new THREE.Mesh(new THREE.RingGeometry(.30, .70, 96, 1), MAT.subdial);
+  subPlane.position.set(SX, SY, .499); watch.add(subPlane);
+  const subOuter = new THREE.Mesh(new THREE.TorusGeometry(.70, .032, 16, 96), MAT.roseBezel);
+  subOuter.position.set(SX, SY, .499); watch.add(subOuter);
+  const subInner = new THREE.Mesh(new THREE.TorusGeometry(.30, .024, 14, 72), MAT.roseGoldPolished);
+  subInner.position.set(SX, SY, .505); watch.add(subInner);
+  // 圆孔下可见的蓝钢小秒轮
+  makeGear({ x: SX, y: SY, z: .338, r: .264, teeth: 20, spokes: 4, mat: 'blue', thick: .046, speed: 6.0, phase: .2, ruby: true });
+  // 小秒针
+  const shShape = new THREE.Shape();
+  shShape.moveTo(-.023, -.166); shShape.lineTo(-.019, -.06); shShape.lineTo(-.033, .025);
+  shShape.lineTo(-.010, .39); shShape.lineTo(0, .545); shShape.lineTo(.010, .39);
+  shShape.lineTo(.033, .025); shShape.lineTo(.019, -.06); shShape.lineTo(.023, -.166); shShape.closePath();
+  const secondsHand = new THREE.Group();
+  secondsHand.position.set(SX, SY, .54);
+  const shMesh = extrudedMesh(shShape, { depth: .02, bevel: .006, bevelSegments: 1, curveSegments: 8, mats: MAT.blued, z: 0 });
+  secondsHand.add(shMesh);
+  const shTail = new THREE.Mesh(new THREE.TorusGeometry(.047, .017, 10, 28), MAT.blued);
+  shTail.position.y = -.158; secondsHand.add(shTail);
+  watch.add(secondsHand);
+  rig.hands.seconds = secondsHand;
+  // 小秒针中心帽与宝石
+  watch.add(extrudedMesh(circleShape(.072, SX, SY), { depth: .028, bevel: .01, bevelSegments: 2, curveSegments: 28, mats: MAT.roseMats, z: .562 }));
+  watch.add(makeJewel(SX, SY, .586, .038));
+}
+
+function buildBridges(watch){
+  const ZB = .365, ZBOSS = .405, ZJEWEL = .471, ZSCREW = .437;
+  const addBridge = (points, width) => {
+    const shape = ribbonShape(points, width);
+    const mesh = extrudedMesh(shape, {
+      depth: .09, bevel: .026, bevelSegments: 2, curveSegments: 20, mats: MAT.roseMats, z: ZB
+    });
+    watch.add(mesh);
+  };
+  const boss = (x, y, r) => watch.add(makeBoss(x, y, r, { z: ZBOSS, depth: .08, bevel: .028, mats: MAT.roseMats }));
+  const jewel = (x, y, r) => watch.add(makeJewel(x, y, ZJEWEL, r));
+  const screw = (x, y, r, sa = .5) => watch.add(makeScrew(x, y, ZSCREW, r, MAT.blued, sa));
+
+  // 左上：发条盒上桥
+  addBridge([[-2.46, 1.30], [-1.86, 1.75], [-1.28, 2.18], [-.98, 2.72]], .30);
+  boss(-2.46, 1.30, .185); boss(-1.86, 1.75, .23); boss(-.98, 2.72, .215);
+  jewel(-1.86, 1.75, .104); jewel(-.98, 2.72, .086);
+  screw(-2.46, 1.30, .058, .4); screw(-1.28, 2.18, .048, 1.1);
+
+  // 右上：发条盒与三轮系桥
+  addBridge([[.96, 2.70], [1.58, 2.28], [2.18, 1.60], [2.68, .90], [2.93, .12]], .34);
+  boss(.96, 2.70, .19); boss(1.58, 2.28, .215); boss(2.18, 1.60, .235); boss(2.68, .90, .205);
+  jewel(1.58, 2.28, .09); jewel(2.18, 1.60, .108); jewel(2.68, .90, .088);
+  screw(.96, 2.70, .058, .2); screw(2.93, .12, .052, 1.25);
+
+  // 中心轮夹板
+  addBridge([[-1.25, .48], [-.66, .23], [0, 0]], .27);
+  boss(-1.25, .48, .17); boss(-.66, .23, .18); boss(0, 0, .275);
+  jewel(-.66, .23, .07); jewel(0, 0, .11);
+  screw(-1.25, .48, .055, .7);
+
+  // 左下与右下：环抱陀飞轮的双桥
+  addBridge([[-2.86, -.62], [-2.58, -1.38], [-1.96, -2.08], [-1.48, -2.28]], .27);
+  boss(-2.86, -.62, .175); boss(-2.58, -1.38, .205); boss(-1.96, -2.08, .21); boss(-1.48, -2.28, .17);
+  jewel(-2.58, -1.38, .086); jewel(-1.96, -2.08, .094);
+  screw(-2.86, -.62, .05, .3); screw(-1.48, -2.28, .052, 1.0);
+
+  addBridge([[2.90, -.42], [2.58, -1.24], [1.96, -2.06], [1.50, -2.26]], .27);
+  boss(2.90, -.42, .175); boss(2.58, -1.24, .205); boss(1.96, -2.06, .21); boss(1.50, -2.26, .17);
+  jewel(2.58, -1.24, .086); jewel(1.96, -2.06, .094);
+  screw(2.90, -.42, .05, .9); screw(1.50, -2.26, .052, .25);
+}
+
+/* =====================================================================
+   7. 六十秒陀飞轮：旋转框架 · 摆轮 · 游丝 · 擒纵轮 · 擒纵叉
+   ===================================================================== */
+function buildTourbillon(watch){
+  const TX = 0, TY = -1.72;
+  // 静态外圈
+  const ring = extrudedMesh(ringShape(1.33, 1.055), {
+    depth: .10, bevel: .028, bevelSegments: 2, curveSegments: 96, mats: MAT.roseMats, z: .44
+  });
+  ring.position.set(TX, TY, .44); watch.add(ring);
+  const innerLip = new THREE.Mesh(new THREE.TorusGeometry(1.06, .02, 12, 96), MAT.roseBezel);
+  innerLip.position.set(TX, TY, .512); watch.add(innerLip);
+  for(let k = 0; k < 6; k++){
+    const a = rad(30 + k * 60);
+    watch.add(makeScrew(TX + Math.cos(a) * 1.19, TY + Math.sin(a) * 1.19, .518, .044, MAT.blued, a + .8));
+  }
+
+  // 陀飞轮底舱：午夜蓝放射纹
+  const baseSide = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, .05, 96).rotateX(Math.PI / 2), MAT.enamelDark);
+  baseSide.position.set(TX, TY, -.065); watch.add(baseSide);
+  const baseTop = new THREE.Mesh(new THREE.CircleGeometry(1.04, 96), MAT.tourbBase);
+  baseTop.position.set(TX, TY, -.038); watch.add(baseTop);
+  for(const [rr, tube, z] of [[.82, .021, -.025], [.52, .012, -.027], [.30, .01, -.027]]){
+    const t = new THREE.Mesh(new THREE.TorusGeometry(rr, tube, 12, 96), MAT.roseGoldPolished);
+    t.position.set(TX, TY, z); watch.add(t);
+  }
+
+  // ---- 旋转框架 ----
+  const cage = new THREE.Group(); cage.position.set(TX, TY, 0); cage.name = 'tourbillon-cage';
+  watch.add(cage);
+  const upperRing = new THREE.Mesh(new THREE.TorusGeometry(.95, .023, 14, 112), MAT.roseBezel);
+  upperRing.position.z = .49; cage.add(upperRing);
+  const lowerRing = new THREE.Mesh(new THREE.TorusGeometry(.92, .02, 12, 112), MAT.roseGoldPolished);
+  lowerRing.position.z = .085; cage.add(lowerRing);
+
+  // 三条弧形上桥（旋转框架）
+  const armShape = ribbonShape([[.015, 0], [.26, .135], [.6, .165], [.93, .03]], .145);
+  for(let k = 0; k < 3; k++){
+    const rot = k * TAU / 3 + rad(15);
+    const arm = extrudedMesh(armShape, {
+      depth: .048, bevel: .014, bevelSegments: 2, curveSegments: 18, mats: MAT.roseMats, z: .493
+    });
+    arm.rotation.z = rot; cage.add(arm);
+    const tipA = rot + .032;
+    cage.add(makeScrew(Math.cos(tipA) * .926, Math.sin(tipA) * .926, .531, .05, MAT.blued, tipA + 1.2));
+    // 下框架蓝钢立柱
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .39, 12), MAT.steel);
+    post.position.set(Math.cos(tipA) * .93, Math.sin(tipA) * .93, .29); cage.add(post);
+  }
+  cage.add(extrudedMesh(circleShape(.235), {
+    depth: .05, bevel: .016, bevelSegments: 2, curveSegments: 40, mats: MAT.roseMats, z: .503
+  }));
+  cage.add(makeJewel(0, 0, .542, .066));
+
+  // ---- 摆轮 ----
+  const balance = new THREE.Group(); cage.add(balance);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.60, .058, 20, 112), MAT.goldPolished);
+  rim.position.z = .332; balance.add(rim);
+  const rimInner = new THREE.Mesh(new THREE.TorusGeometry(.60, .02, 10, 112), MAT.roseBezel);
+  rimInner.position.z = .378; balance.add(rimInner);
+  const spokeShape = ribbonShape([[-.575, 0], [-.28, .012], [0, .012], [.28, .012], [.575, 0]], .05);
+  const spokeGeo = new THREE.ExtrudeGeometry(spokeShape, {
+    depth: .036, steps: 1, curveSegments: 8, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 1
+  });
+  spokeGeo.translate(0, 0, -.018);
+  for(let k = 0; k < 2; k++){
+    const sp = new THREE.Mesh(spokeGeo, MAT.goldMats);
+    sp.rotation.z = k * Math.PI / 2; sp.position.z = .332; balance.add(sp);
+  }
+  // 微调螺钉 12 枚
+  for(let k = 0; k < 12; k++){
+    const a = k * TAU / 12 + TAU / 24;
+    const sgeo = new THREE.CylinderGeometry(.034, .029, .092, 12).rotateZ(a - Math.PI / 2);
+    const sm = new THREE.Mesh(sgeo, k % 2 ? MAT.goldPolished : MAT.roseGoldPolished);
+    sm.position.set(Math.cos(a) * .634, Math.sin(a) * .634, .332); balance.add(sm);
+  }
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .36, 16).rotateX(Math.PI / 2), MAT.steel);
+  staff.position.z = .225; balance.add(staff);
+  const hubB = new THREE.Mesh(new THREE.CylinderGeometry(.105, .12, .085, 28).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  hubB.position.z = .332; balance.add(hubB);
+  const roller = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .024, 28).rotateX(Math.PI / 2), MAT.blued);
+  roller.position.z = .178; balance.add(roller);
+  const impulsePin = new THREE.Mesh(new THREE.SphereGeometry(.024, 14, 10), MAT.ruby);
+  impulsePin.position.set(0, -.062, .166); balance.add(impulsePin);
+
+  // ---- 蓝钢游丝 ----
+  const hsPts = [];
+  const hsTurns = 8.4, hsN = 360;
+  for(let i = 0; i <= hsN; i++){
+    const t = i / hsN, a = t * hsTurns * TAU + .5, rr = lerp(.095, .40, Math.pow(t, .96));
+    hsPts.push(new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr, 0));
+  }
+  const hsCurve = new THREE.CatmullRomCurve3(hsPts, false, 'centripetal', .5);
+  const hairspring = new THREE.Mesh(new THREE.TubeGeometry(hsCurve, 420, .0082, 5, false), MAT.hairspring);
+  hairspring.position.z = .407; cage.add(hairspring);
+  const collet = new THREE.Mesh(new THREE.CylinderGeometry(.058, .062, .038, 24).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  collet.position.z = .407; cage.add(collet);
+  cage.add(makeJewel(0, 0, .428, .03));
+  const stud = new THREE.Mesh(new THREE.CylinderGeometry(.036, .042, .07, 16), MAT.roseGoldPolished);
+  stud.position.set(Math.cos(.5) * .40, Math.sin(.5) * .40, .423); cage.add(stud);
+
+  // ---- 擒纵轮（15 齿） ----
+  const escape = new THREE.Group(); escape.position.set(.405, -.335, .108); cage.add(escape);
+  const eShape = gearShape(.285, .212, 15, 4, .032, .072, .16);
+  const eGeo = new THREE.ExtrudeGeometry(eShape, {
+    depth: .034, steps: 1, curveSegments: 18, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1
+  });
+  eGeo.translate(0, 0, -.017);
+  escape.add(new THREE.Mesh(eGeo, MAT.rhodiumMats));
+  const eHub = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .052, 24).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  eHub.position.z = .016; escape.add(eHub);
+  escape.add(makeJewel(0, 0, .048, .026));
+  const eArbor = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .25, 12).rotateX(Math.PI / 2), MAT.steel);
+  eArbor.position.z = -.05; escape.add(eArbor);
+
+  // ---- 擒纵叉 ----
+  const palletBase = Math.atan2(-.165, .205);
+  const pallet = new THREE.Group(); pallet.position.set(.20, -.17, .205); pallet.rotation.z = palletBase; cage.add(pallet);
+  const pMat = MAT.steel;
+  const forkLong = new THREE.Mesh(new THREE.BoxGeometry(.27, .052, .024), pMat);
+  forkLong.position.x = .115; pallet.add(forkLong);
+  const forkShort = new THREE.Mesh(new THREE.BoxGeometry(.21, .042, .024), pMat);
+  forkShort.position.x = -.095; pallet.add(forkShort);
+  const forkMid = new THREE.Mesh(new THREE.BoxGeometry(.10, .075, .024), pMat);
+  forkMid.position.x = .015; pallet.add(forkMid);
+  const stoneA = new THREE.Mesh(new THREE.BoxGeometry(.072, .026, .036), MAT.ruby);
+  stoneA.position.set(.238, .048, .002); stoneA.rotation.z = .32; pallet.add(stoneA);
+  const stoneB = new THREE.Mesh(new THREE.BoxGeometry(.072, .026, .036), MAT.ruby);
+  stoneB.position.set(.238, -.048, .002); stoneB.rotation.z = -.32; pallet.add(stoneB);
+  const impulse = new THREE.Mesh(new THREE.BoxGeometry(.04, .085, .036), MAT.ruby);
+  impulse.position.set(-.195, 0, 0); pallet.add(impulse);
+  const pPivot = new THREE.Mesh(new THREE.CylinderGeometry(.036, .04, .11, 20).rotateX(Math.PI / 2), MAT.roseGoldPolished);
+  pPivot.position.z = .01; pallet.add(pPivot);
+
+  rig.tourb = { cage, balance, escape, pallet, palletBase, hairspring };
+}
+
+/* =====================================================================
+   8. 镂空夜光指针与中心宝石帽
+   ===================================================================== */
+function buildHands(watch){
+  const lumeOutline = (p, L, y0, y1, w) => {
+    p.moveTo(0, y1);
+    p.bezierCurveTo(w * .42, lerp(y0, y1, .78), w * .62, lerp(y0, y1, .56), w * .50, lerp(y0, y1, .34));
+    p.bezierCurveTo(w * .40, y0 + w * .35, -w * .40, y0 + w * .35, -w * .50, lerp(y0, y1, .34));
+    p.bezierCurveTo(-w * .62, lerp(y0, y1, .56), -w * .42, lerp(y0, y1, .78), 0, y1);
+    p.closePath();
+  };
+  const makeHand = (L, W, tail, y0, y1, lw) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-tail * .46, -tail);
+    shape.quadraticCurveTo(0, -tail * 1.26, tail * .46, -tail);
+    shape.lineTo(W * .34, -.04);
+    shape.lineTo(W * .5, .18);
+    shape.lineTo(W * .5, L * .42);
+    shape.lineTo(0, L);
+    shape.lineTo(-W * .5, L * .42);
+    shape.lineTo(-W * .5, .18);
+    shape.lineTo(-W * .34, -.04);
+    shape.closePath();
+    const hole = new THREE.Path(); lumeOutline(hole, L, y0, y1, lw); shape.holes.push(hole);
+    const mesh = extrudedMesh(shape, {
+      depth: .038, bevel: .012, bevelSegments: 2, curveSegments: 22, mats: MAT.roseMats, z: 0
+    });
+    const lShape = new THREE.Shape(); lumeOutline(lShape, L, y0, y1, lw * .93);
+    const lume = extrudedMesh(lShape, {
+      depth: .026, bevel: .004, bevelSegments: 1, curveSegments: 18, mats: MAT.lume, z: -.006
+    });
+    return { mesh, lume };
+  };
+
+  // 时针
+  const hour = new THREE.Group(); hour.position.set(0, 0, .655); hour.name = 'hour-hand';
+  const hh = makeHand(1.98, .25, .30, .52, 1.56, .060);
+  hour.add(hh.mesh, hh.lume);
+  const hHub = new THREE.Mesh(new THREE.CylinderGeometry(.205, .225, .052, 48).rotateX(Math.PI / 2), MAT.rosePolished);
+  hHub.position.z = -.004; hour.add(hHub);
+  watch.add(hour); rig.hands.hour = hour;
+
+  // 分针
+  const minute = new THREE.Group(); minute.position.set(0, 0, .765); minute.name = 'minute-hand';
+  const mm = makeHand(2.98, .172, .27, .62, 2.34, .044);
+  minute.add(mm.mesh, mm.lume);
+  const mHub = new THREE.Mesh(new THREE.CylinderGeometry(.172, .192, .052, 48).rotateX(Math.PI / 2), MAT.rosePolished);
+  mHub.position.z = -.004; minute.add(mHub);
+  watch.add(minute); rig.hands.minute = minute;
+
+  // 中心玫瑰金帽 + 红宝石弧面
+  watch.add(extrudedMesh(circleShape(.195), {
+    depth: .045, bevel: .016, bevelSegments: 2, curveSegments: 48, mats: MAT.roseMats, z: .805
+  }));
+  const capRing = new THREE.Mesh(new THREE.TorusGeometry(.15, .018, 14, 56), MAT.roseBezel);
+  capRing.position.z = .842; watch.add(capRing);
+  watch.add(makeJewel(0, 0, .842, .078));
+}
+
+/* =====================================================================
+   9. 蓝宝石背透 · 环形镌刻 · 镂空自动陀
+   ===================================================================== */
+function buildCaseback(watch){
+  // 环形日内瓦印记镌刻（覆于底盖内圈）
+  const engrave = new THREE.Mesh(new THREE.RingGeometry(3.55, 4.145, 192, 1), MAT.engraved);
+  engrave.rotation.y = Math.PI; engrave.position.z = -1.041; watch.add(engrave);
+
+  // 背透蓝宝石
+  const backGlass = new THREE.Mesh(new THREE.CircleGeometry(3.565, 96).rotateY(Math.PI), MAT.crystalBack);
+  backGlass.position.z = -1.004; backGlass.renderOrder = 18; watch.add(backGlass);
+
+  // 主夹板背面的蓝钢螺丝
+  for(const a of [0, 90, 180, 270]){
+    const ar = rad(a);
+    watch.add(makeScrew(Math.cos(ar) * 2.68, Math.sin(ar) * 2.68, -.557, .056, MAT.blued, ar + .6, -1));
+  }
+
+  // 背侧斜桥（从背透可见，增强机芯层叠感）
+  const backBridge = extrudedMesh(ribbonShape([[-2.42, -.52], [-1.0, -.10], [.62, -.50], [2.34, -.22]], .26), {
+    depth: .07, bevel: .02, bevelSegments: 2, curveSegments: 20, mats: MAT.roseMats, z: -.57
+  });
+  watch.add(backBridge);
+  const bb1 = makeBoss(-1.0, -.10, .18, { z: -.57, depth: .07, bevel: .022, mats: MAT.roseMats });
+  const bb2 = makeBoss(.62, -.50, .18, { z: -.57, depth: .07, bevel: .022, mats: MAT.roseMats });
+  watch.add(bb1, bb2);
+  watch.add(makeScrew(-1.0, -.10, -.628, .052, MAT.blued, .4, -1));
+  watch.add(makeScrew(.62, -.50, -.628, .052, MAT.blued, 1.1, -1));
+  watch.add(makeScrew(-2.42, -.52, -.628, .05, MAT.blued, .2, -1));
+
+  // ---- 镂空自动陀 ----
+  const rotor = new THREE.Group(); rotor.position.set(0, 0, -.70); rotor.name = 'rotor';
+  const holes = [-.56, 0, .56].map(a => [Math.cos(a) * 3.04, Math.sin(a) * 3.04, .185]);
+  const weight = extrudedMesh(arcBandShape(2.56, 3.42, -.98, .98, holes), {
+    depth: .07, bevel: .018, bevelSegments: 2, curveSegments: 56, mats: MAT.roseMats, z: 0
+  });
+  rotor.add(weight);
+  const armA = ribbonShape([[.14, .10], [.66, .80], [1.02, 1.55], [1.48, 2.08]], .245);
+  const armB = ribbonShape([[.14, -.10], [.66, -.80], [1.02, -1.55], [1.48, -2.08]], .245);
+  rotor.add(extrudedMesh(armA, { depth: .07, bevel: .018, bevelSegments: 2, curveSegments: 22, mats: MAT.roseMats, z: -.006 }));
+  rotor.add(extrudedMesh(armB, { depth: .07, bevel: .018, bevelSegments: 2, curveSegments: 22, mats: MAT.roseMats, z: -.006 }));
+  rotor.add(extrudedMesh(circleShape(.53), {
+    depth: .07, bevel: .018, bevelSegments: 2, curveSegments: 48, mats: MAT.roseMats, z: -.012
+  }));
+  // 自动陀中心轴承（朝背面）
+  const bearing = new THREE.Group(); bearing.rotation.y = Math.PI; bearing.position.z = -.068; rotor.add(bearing);
+  bearing.add(extrudedMesh(circleShape(.36), {
+    depth: .04, bevel: .014, bevelSegments: 2, curveSegments: 40, mats: MAT.roseMats, z: 0
+  }));
+  const bTorus = new THREE.Mesh(new THREE.TorusGeometry(.26, .022, 14, 48), MAT.roseBezel);
+  bTorus.position.z = .034; bearing.add(bTorus);
+  bearing.add(makeJewel(0, 0, .038, .10));
+  // 自动陀配重上的蓝钢螺丝
+  for(const a of [-.80, .80]){
+    rotor.add(makeScrew(Math.cos(a) * 3.05, Math.sin(a) * 3.05, -.054, .052, MAT.blued, a + .5, -1));
+  }
+  // 自动陀边缘抛光倒角线
+  const wEdge = new THREE.Mesh(new THREE.TorusGeometry(3.42, .016, 10, 128, 1.96), MAT.roseBezel);
+  wEdge.rotation.z = -.98; wEdge.position.z = .014; rotor.add(wEdge);
+
+  watch.add(rotor);
+  rig.rotor = rotor;
+}
+
+/* =====================================================================
+   10. 鳄鱼皮表带与玫瑰金针扣
+   ===================================================================== */
+function buildStrapSide(watch, pts, isBottom){
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal', .5);
+  const N = 88, M = 8, TH = .24;
+  const topPos = [], topUV = [], topIdx = [], botPos = [], botUV = [], botIdx = [];
+  const frames = [];
+  for(let j = 0; j <= N; j++){
+    const t = j / N;
+    const p = curve.getPointAt(t), tg = curve.getTangentAt(t);
+    const n = new THREE.Vector3(0, -tg.z, tg.y).normalize();
+    frames.push({ p, tg, n, t });
+    const w = lerp(2.78, 2.04, Math.pow(t, .85));
+    for(let i = 0; i <= M; i++){
+      const u = i / M, xo = (u - .5) * w;
+      topPos.push(p.x + xo + n.x * TH / 2, p.y + n.y * TH / 2, p.z + n.z * TH / 2);
+      botPos.push(p.x + xo - n.x * TH / 2, p.y - n.y * TH / 2, p.z - n.z * TH / 2);
+      topUV.push(u, t); botUV.push(u, t);
+    }
+  }
+  for(let j = 0; j < N; j++) for(let i = 0; i < M; i++){
+    const a = j * (M + 1) + i, b = a + 1, d = a + M + 1, c = d + 1;
+    topIdx.push(a, b, d, b, c, d);
+    botIdx.push(a, d, b, b, d, c);
+  }
+  for(const [pos, uv, idx] of [[topPos, topUV, topIdx], [botPos, botUV, botIdx]]){
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, MAT.leather); watch.add(mesh);
+  }
+  // 皮革侧边封边
+  for(const side of [0, M]){
+    const pos = [], idx = [], uv = [];
+    for(let j = 0; j <= N; j++){
+      const baseTop = (j * (M + 1) + side) * 3, baseBot = (j * (M + 1) + side) * 3;
+      pos.push(topPos[baseTop], topPos[baseTop + 1], topPos[baseTop + 2]);
+      pos.push(botPos[baseBot], botPos[baseBot + 1], botPos[baseBot + 2]);
+      uv.push(0, j / N * 8, 1, j / N * 8);
+    }
+    for(let j = 0; j < N; j++){
+      const a = j * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, c, b, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    watch.add(new THREE.Mesh(geo, MAT.leatherEdge));
+  }
+  return { curve, frames };
+}
+
+function buildStrap(watch){
+  const topPts = [[0, 5.83, -.055], [0, 6.55, .02], [0, 7.55, -.06], [0, 8.90, -.42], [0, 10.35, -1.18], [0, 11.65, -2.35], [0, 12.55, -3.65]];
+  const botPts = [[0, -5.83, -.055], [0, -6.55, .02], [0, -7.55, -.07], [0, -8.90, -.46], [0, -10.35, -1.25], [0, -11.6, -2.45], [0, -12.45, -3.75]];
+  buildStrapSide(watch, topPts, false);
+  const bot = buildStrapSide(watch, botPts, true);
+
+  // 玫瑰金针扣
+  const tB = .43;
+  const pB = bot.curve.getPointAt(tB), tgB = bot.curve.getTangentAt(tB);
+  const nB = new THREE.Vector3(0, -tgB.z, tgB.y).normalize();
+  const bucklePos = pB.clone().addScaledVector(nB, -.165);
+  const buckle = new THREE.Group();
+  buckle.position.copy(bucklePos);
+  buckle.rotation.x = Math.atan2(nB.y, -nB.z);
+  const frameShape = roundedRectShape(2.88, 1.04, .17);
+  frameShape.holes.push(roundedRectShape(2.34, .50, .10));
+  buckle.add(extrudedMesh(frameShape, { depth: .11, bevel: .035, bevelSegments: 3, curveSegments: 20, mats: [MAT.rosePolished, MAT.roseBezel], z: 0 }));
+  const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, 2.48, 20).rotateZ(Math.PI / 2), MAT.roseGoldPolished);
+  crossBar.position.set(0, .085, .05); buckle.add(crossBar);
+  const prong = new THREE.Mesh(new THREE.BoxGeometry(.078, .90, .07), MAT.roseGoldPolished);
+  prong.position.set(0, -.42, .10); buckle.add(prong);
+  const prongTip = new THREE.Mesh(new THREE.SphereGeometry(.055, 16, 12), MAT.roseBezel);
+  prongTip.scale.set(1.1, .75, .7); prongTip.position.set(0, -.875, .095); buckle.add(prongTip);
+  watch.add(buckle);
+
+  // 上表带两只玫瑰金表带环
+  const topCurve = new THREE.CatmullRomCurve3(topPts.map(p => new THREE.Vector3(...p)), false, 'centripetal', .5);
+  for(const tt of [.27, .34]){
+    const p = topCurve.getPointAt(tt), tg = topCurve.getTangentAt(tt).normalize();
+    const n = new THREE.Vector3(0, -tg.z, tg.y).normalize();
+    const w = lerp(2.78, 2.04, Math.pow(tt, .85));
+    const kGroup = new THREE.Group();
+    kGroup.position.copy(p);
+    kGroup.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), tg, n));
+    const barT = new THREE.Mesh(new THREE.BoxGeometry(w + .16, .21, .045), MAT.roseGoldPolished);
+    barT.position.z = .152; kGroup.add(barT);
+    const barB = new THREE.Mesh(new THREE.BoxGeometry(w + .16, .21, .045), MAT.roseGoldPolished);
+    barB.position.z = -.152; kGroup.add(barB);
+    for(const sx of [-1, 1]){
+      const side = new THREE.Mesh(new THREE.BoxGeometry(.045, .21, .35), MAT.roseGoldPolished);
+      side.position.x = sx * (w / 2 + .058); kGroup.add(side);
+    }
+    watch.add(kGroup);
+  }
+}
+
+
+/* =====================================================================
+   11. 装配整表与氛围尘埃
+   ===================================================================== */
+function buildDust(scene){
+  const count = 240;
+  const pos = new Float32Array(count * 3);
+  for(let i = 0; i < count; i++){
+    const r = 6 + Math.random() * 13, a = Math.random() * TAU;
+    pos[i * 3] = Math.cos(a) * r;
+    pos[i * 3 + 1] = (Math.random() - .5) * 18;
+    pos[i * 3 + 2] = Math.sin(a) * r * .85 + 1.5;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const dust = new THREE.Points(geo, MAT.dust);
+  dust.name = 'dust';
+  scene.add(dust);
+  rig.dust = dust;
+}
+
+function buildWatch(){
+  watch = new THREE.Group(); watch.name = 'AURELION-watch';
+  scene.add(watch);
+  rig = { gears: [], hands: { hour: null, minute: null, seconds: null }, tourb: null, rotor: null, dust: null };
+  buildBasePlate(watch);
+  buildGearTrain(watch);
+  buildBarrel(watch);
+  buildDialChrome(watch);
+  buildBridges(watch);
+  buildTourbillon(watch);
+  buildHands(watch);
+  buildCaseback(watch);
+  buildCase(watch);
+  buildStrap(watch);
+}
+
+/* =====================================================================
+   12. 镜头脚本 · 运镜状态机 · 交互 · 主循环
+   ===================================================================== */
+const SHOTS = [
+  {
+    key: 'hero', label: '序幕', en: 'OUVERTURE', title: '曜金 · 镂空陀飞轮', sub: 'AURELION SQUELETTE TOURBILLON',
+    desc: '18K 玫瑰金表壳轻覆穹顶蓝宝石，日内瓦波纹桥板之下，自动上链机芯的齿轮系清晰可辨。',
+    p0: [12.4, 6.0, 24.8], p1: [8.9, 3.4, 22.4], t0: [0, .10, 0], t1: [0, .02, 0], dur: 10
+  },
+  {
+    key: 'movement', label: '机芯', en: 'MOUVEMENT', title: '镂空机芯巡礼', sub: 'CALIBRE AL-08 · 38 RUBIS',
+    desc: '发条盒、中心轮、三轮与四轮错落咬合，蓝钢螺丝与红宝石轴承点亮金色镂空桥板。',
+    p0: [-6.2, 3.4, 12.6], p1: [3.2, 1.8, 11.8], t0: [-.40, .30, .05], t1: [.50, .10, .05], dur: 10
+  },
+  {
+    key: 'tourbillon', label: '擒纵', en: 'TOURBILLON', title: '六十秒陀飞轮', sub: '28,800 A/h · 3 Hz',
+    desc: '三点式玫瑰金框架每分钟旋转一周；摆轮以 3 Hz 往复摆动，蓝钢游丝与擒纵叉清晰可见。',
+    p0: [2.75, .35, 7.2], p1: [-2.0, -1.05, 6.4], t0: [.05, -1.66, .14], t1: [0, -1.74, .10], dur: 9
+  },
+  {
+    key: 'crown', label: '侧影', en: 'PROFIL', title: '表壳与表冠', sub: '39 MM · 18K ROSE GOLD',
+    desc: '拉丝表壳侧缘过渡至镜面抛光表圈，十八道坑纹表冠与雕塑感表耳勾勒修长侧影。',
+    p0: [12.8, 3.5, 8.6], p1: [11.2, -.8, 7.0], t0: [.65, 0, .08], t1: [.55, -.10, .05], dur: 9
+  },
+  {
+    key: 'caseback', label: '背透', en: 'FOND VERRE', title: '蓝宝石背透', sub: 'ROTOR · CÔTES DE GENÈVE',
+    desc: '翻转腕表，镂空自动陀在珍珠纹主夹板上轻摆，环形日内瓦印记镌刻机芯编号与宝石数。',
+    p0: [-7.6, 4.6, -17.2], p1: [6.0, 1.7, -15.8], t0: [0, .2, -.10], t1: [0, -.10, -.10], dur: 10
+  }
+];
+
+const HOTSPOTS = [
+  { pos: [1.72, 1.28, .34], title: '发条盒', en: 'BARILLET · 72H', pref: 'r' },
+  { pos: [-1.86, 1.75, .48], title: '日内瓦波纹桥板', en: 'CÔTES DE GENÈVE', pref: 'l' },
+  { pos: [-.74, -.56, .08], title: '中心轮', en: 'ROUE DE CENTRE · 64 D', pref: 'l' },
+  { pos: [-2.15, .30, .58], title: '小秒盘', en: 'PETITE SECONDE', pref: 'l' },
+  { pos: [0, -1.72, .55], title: '六十秒陀飞轮', en: 'TOURBILLON · 3 HZ', pref: 'r' },
+  { pos: [2.90, -.42, .45], title: '蓝钢螺丝', en: 'VIS BLEUIES', pref: 'r' }
+];
+
+const INTRO_POS = [1.2, 6.4, 32.5];
+const INTRO_TGT = [0, .30, 0];
+
+const camState = {
+  mode: 'intro',           // intro | transition | hold | free
+  t: 0, dur: 4.8,
+  shot: 0, autoPlay: true,
+  curTgt: new THREE.Vector3(0, .3, 0),
+  trans: null, freeTween: null
+};
+const sim = { baseMs: Date.now(), elapsed: 0, beatSec: 0, realT: 0, speed: 1, speedIdx: 0 };
+const SPEEDS = [1, 4, 12];
+let labelsOn = false;
+let heroTimer = null, toastTimer = null, lastClockStr = '';
+
+const $clockTime = $('#clockTime'), $clockDate = $('#clockDate');
+const $heroCopy = $('#heroCopy'), $shotEn = $('#shotEn'), $shotNo = $('#shotNo');
+const $shotTitle = $('#shotTitle'), $shotSub = $('#shotSub'), $shotDesc = $('#shotDesc');
+const $hotspotLayer = $('#hotspots');
+const $playBtn = $('#playBtn'), $labelsBtn = $('#labelsBtn'), $speedBtn = $('#speedBtn');
+const $specPanel = $('#specPanel'), $specBtn = $('#specBtn'), $toast = $('#toast');
+
+const _raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+
+function rawVec(a){ return new THREE.Vector3(a[0], a[1], a[2]); }
+
+function getFit(){
+  const a = VIEW.w / Math.max(1, VIEW.h);
+  return Math.pow(clamp(1.07 / a, 1, 2.42), .92);
+}
+
+/* 某一镜头在进度 u（0→1）时的机位与目标点，fit 用于竖屏适配 */
+function shotPose(index, u, fit = getFit()){
+  const s = SHOTS[index];
+  const t0 = rawVec(s.t0), t1 = rawVec(s.t1);
+  const target = t0.clone().lerp(t1, u);
+  const off = rawVec(s.p0).sub(t0).lerp(rawVec(s.p1).sub(t1), u).multiplyScalar(fit);
+  return { pos: target.clone().add(off), target };
+}
+
+function updateCopy(data){
+  clearTimeout(heroTimer);
+  $heroCopy.classList.add('is-switching');
+  heroTimer = setTimeout(() => {
+    $shotEn.textContent = data.en; $shotNo.textContent = data.no;
+    $shotTitle.textContent = data.title; $shotSub.textContent = data.sub; $shotDesc.textContent = data.desc;
+    $heroCopy.classList.remove('is-switching');
+  }, 210);
+}
+function setShotUI(index){
+  $$('.shot').forEach((b, i) => b.classList.toggle('is-active', i === index));
+  const s = SHOTS[index];
+  updateCopy({ en: s.en, no: String(index + 1).padStart(2, '0') + ' / 05', title: s.title, sub: s.sub, desc: s.desc });
+}
+function updateFreeCopy(){
+  $$('.shot').forEach(b => b.classList.remove('is-active'));
+  updateCopy({
+    en: 'OBSERVATION LIBRE', no: '-- / 05', title: '自由观察', sub: 'ORBIT · ZOOM · DOUBLE-CLICK FOCUS',
+    desc: '拖动环绕腕表，滚轮或双指缩放，双击机芯细节即可贴近端详；点击底部镜头或播放键可恢复运镜。'
+  });
+}
+function updatePlayUI(){
+  $playBtn.classList.toggle('is-paused', !camState.autoPlay);
+  $playBtn.setAttribute('aria-label', camState.autoPlay ? '暂停自动运镜' : '继续自动运镜');
+}
+function showToast(text){
+  $toast.textContent = text;
+  $toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $toast.classList.remove('show'), 1700);
+}
+
+/* ---- 进入自由观察 ---- */
+function enterFree(){
+  if(camState.mode === 'free'){ camState.freeTween = null; return; }
+  camState.mode = 'free';
+  camState.autoPlay = false;
+  camState.freeTween = null;
+  controls.target.copy(camState.curTgt);
+  controls.update();
+  updatePlayUI();
+  updateFreeCopy();
+}
+function onControlsStart(){
+  if(camState.mode === 'free'){ camState.freeTween = null; return; }
+  enterFree();
+}
+
+/* ---- 球形轨道转场，避免穿模 ---- */
+function makeTransition(nextIndex, dur = 2.8, withUI = true){
+  const fit = getFit();
+  const to = shotPose(nextIndex, 0, fit);
+  const fromPos = camera.position.clone(), fromTgt = camState.curTgt.clone();
+  const s0 = new THREE.Spherical().setFromVector3(fromPos.clone().sub(fromTgt));
+  const s1 = new THREE.Spherical().setFromVector3(to.pos.clone().sub(to.target));
+  let dTheta = s1.theta - s0.theta;
+  dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+  camState.trans = {
+    fromTgt, toTgt: to.target, toPos: to.pos,
+    r0: s0.radius, r1: s1.radius, phi0: s0.phi, phi1: s1.phi, th0: s0.theta, dTheta,
+    t: 0, dur, nextIndex, arc: clamp(.35 + Math.abs(dTheta) * .14, .35, 1.15)
+  };
+  camState.mode = 'transition';
+  camState.shot = nextIndex;
+  camState.t = 0;
+  if(withUI) setShotUI(nextIndex);
+}
+
+function goShot(index){
+  if(index < 0 || index >= SHOTS.length) return;
+  makeTransition(index, 2.5, true);
+}
+
+function togglePlay(){
+  if(camState.mode === 'intro'){
+    camState.autoPlay = !camState.autoPlay; updatePlayUI(); return;
+  }
+  if(camState.autoPlay){
+    camState.autoPlay = false; updatePlayUI(); return;
+  }
+  camState.autoPlay = true; updatePlayUI();
+  if(camState.mode === 'free'){
+    makeTransition(camState.shot >= 0 ? camState.shot : 0, 2.4, true);
+  }else if(camState.mode === 'hold' && camState.t >= SHOTS[camState.shot].dur - .001){
+    makeTransition((camState.shot + 1) % SHOTS.length, 2.8, true);
+  }
+}
+
+function resetView(){
+  camState.autoPlay = false; updatePlayUI();
+  makeTransition(0, 2.2, true);
+  showToast('已复位序幕 · 自动运镜暂停');
+}
+
+function zoomBy(factor){
+  enterFree();
+  camState.freeTween = null;
+  const off = new THREE.Vector3().subVectors(camera.position, controls.target);
+  const dist = clamp(off.length() * factor, controls.minDistance, controls.maxDistance);
+  off.setLength(dist);
+  camera.position.copy(controls.target).add(off);
+  controls.update();
+  camState.curTgt.copy(controls.target);
+}
+
+/* ---- 双击聚焦机芯细节 ---- */
+function onDblClick(e){
+  const rect = renderer.domElement.getBoundingClientRect();
+  _ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  _ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  _raycaster.setFromCamera(_ndc, camera);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -.18);
+  const hit = new THREE.Vector3();
+  if(!_raycaster.ray.intersectPlane(plane, hit)) return;
+  if(Math.hypot(hit.x, hit.y) > 4.45) return;
+  enterFree();
+  const fit = getFit();
+  const behind = camera.position.z < 0;
+  const target = hit.clone(); target.z = .18;
+  let distGoal = 8.6 * Math.min(fit, 1.65);
+  let toastText = '聚焦机芯细节';
+  if(!behind && Math.hypot(hit.x, hit.y + 1.72) < 1.18){
+    target.set(0, -1.72, .16);
+    distGoal = 5.8 * Math.min(fit, 1.8);
+    toastText = '聚焦六十秒陀飞轮';
+  }else{
+    target.x *= .88; target.y *= .88;
+    if(behind) toastText = '聚焦背透细节';
+  }
+  const dir = new THREE.Vector3().subVectors(camera.position, camState.curTgt).normalize();
+  const goalPos = target.clone().addScaledVector(dir, distGoal);
+  camState.freeTween = {
+    p0: camera.position.clone(), p1: goalPos,
+    t0: controls.target.clone(), t1: target,
+    t: 0, dur: 1.05
+  };
+  showToast(toastText);
+}
+
+/* ---- 镜头状态机 ---- */
+function updateCamera(dt){
+  const fit = getFit();
+  if(camState.mode === 'intro'){
+    camState.t += dt;
+    const u = easeInOutCubic(clamp(camState.t / camState.dur, 0, 1));
+    const fromTgt = rawVec(INTRO_TGT);
+    const fromPos = rawVec(INTRO_POS).sub(fromTgt).multiplyScalar(fit).add(fromTgt);
+    const to = shotPose(0, 0, fit);
+    const s0 = new THREE.Spherical().setFromVector3(fromPos.sub(fromTgt));
+    const s1 = new THREE.Spherical().setFromVector3(to.pos.clone().sub(to.target));
+    let dTheta = s1.theta - s0.theta;
+    dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+    const target = fromTgt.clone().lerp(to.target, smooth(u));
+    const r = lerp(s0.radius, s1.radius, u);
+    const phi = lerp(s0.phi, s1.phi, u);
+    const th = s0.theta + dTheta * u;
+    const off = new THREE.Vector3().setFromSphericalCoords(r, phi, th);
+    camera.position.copy(target).add(off);
+    camera.lookAt(target);
+    camState.curTgt.copy(target);
+    if(camState.t >= camState.dur){
+      camState.mode = 'hold'; camState.shot = 0; camState.t = 0;
+      controls.target.copy(camState.curTgt);
+    }
+  }else if(camState.mode === 'transition'){
+    const tr = camState.trans;
+    tr.t += dt;
+    const u = easeInOutCubic(clamp(tr.t / tr.dur, 0, 1));
+    const target = tr.fromTgt.clone().lerp(tr.toTgt, u);
+    const r = lerp(tr.r0, tr.r1, u) + Math.sin(Math.PI * u) * tr.arc * fit;
+    const phi = lerp(tr.phi0, tr.phi1, u);
+    const th = tr.th0 + tr.dTheta * u;
+    const off = new THREE.Vector3().setFromSphericalCoords(r, phi, th);
+    camera.position.copy(target).add(off);
+    camera.lookAt(target);
+    camState.curTgt.copy(target);
+    if(u >= 1){
+      camState.mode = 'hold'; camState.t = 0;
+      camState.curTgt.copy(tr.toTgt); controls.target.copy(tr.toTgt);
+    }
+  }else if(camState.mode === 'hold'){
+    const s = SHOTS[camState.shot];
+    if(camState.autoPlay) camState.t += dt;
+    const u = smooth(clamp(camState.t / s.dur, 0, 1));
+    const pose = shotPose(camState.shot, u, fit);
+    camera.position.copy(pose.pos); camera.lookAt(pose.target);
+    camState.curTgt.copy(pose.target);
+    if(camState.autoPlay && camState.t >= s.dur){
+      makeTransition((camState.shot + 1) % SHOTS.length, 2.9, true);
+    }
+  }else if(camState.mode === 'free'){
+    if(camState.freeTween){
+      const ft = camState.freeTween;
+      ft.t += dt;
+      const u = easeInOutCubic(clamp(ft.t / ft.dur, 0, 1));
+      camera.position.lerpVectors(ft.p0, ft.p1, u);
+      controls.target.lerpVectors(ft.t0, ft.t1, u);
+      camera.lookAt(controls.target);
+      camState.curTgt.copy(controls.target);
+      if(u >= 1){ camState.freeTween = null; controls.update(); }
+    }else{
+      controls.update();
+      camState.curTgt.copy(controls.target);
+    }
+  }
+}
+
+/* ---- 实时机芯运动学 ---- */
+function updateMechanism(watchMs, elapsed, realT, beatSec){
+  const d = new Date(watchMs);
+  const sec = d.getSeconds() + d.getMilliseconds() / 1000;
+  const min = d.getMinutes() + sec / 60;
+  const hr = (d.getHours() % 12) + min / 60;
+  rig.hands.minute.rotation.z = -(min / 60) * TAU;
+  rig.hands.hour.rotation.z = -(hr / 12) * TAU;
+  rig.hands.seconds.rotation.z = -(sec / 60) * TAU;
+
+  for(let i = 0; i < rig.gears.length; i++){
+    const g = rig.gears[i];
+    g.spin.rotation.z = g.phase + g.speed * elapsed;
+  }
+
+  if(rig.tourb){
+    const { cage, balance, escape, pallet, palletBase, hairspring } = rig.tourb;
+    cage.rotation.z = -(elapsed / 60) * TAU - .35;
+    const beatRad = beatSec * TAU * 3;
+    balance.rotation.z = 2.25 * Math.sin(beatRad);
+    const stepPos = beatRad / Math.PI;
+    const beatIdx = Math.floor(stepPos);
+    const stepFrac = easeOutCubic(clamp((stepPos - beatIdx) / .24, 0, 1));
+    escape.rotation.z = -(beatIdx + stepFrac) * (TAU / 30);
+    pallet.rotation.z = palletBase + .27 * Math.tanh(4.2 * Math.cos(beatRad));
+    hairspring.scale.setScalar(1 + .011 * Math.sin(beatRad));
+  }
+  if(rig.rotor){
+    rig.rotor.rotation.z = .62 + 1.12 * Math.sin(realT * .52) + .44 * Math.sin(realT * .27 + 1.1);
+  }
+  if(rig.dust){
+    rig.dust.rotation.y = realT * .013;
+    rig.dust.rotation.x = Math.sin(realT * .07) * .035;
+    rig.dust.position.y = Math.sin(realT * .16) * .22;
+  }
+}
+
+function updateClock(watchMs){
+  const d = new Date(watchMs);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  const str = hh + ':' + mm + ':' + ss;
+  if(str !== lastClockStr){
+    lastClockStr = str;
+    $clockTime.textContent = str;
+    const wd = '日一二三四五六'[d.getDay()];
+    $clockDate.textContent = `${d.getMonth() + 1}月${d.getDate()}日 · 周${wd}`;
+  }
+}
+
+/* ---- 3D 机芯标注投影 ---- */
+let hotspotEls = [];
+function setupHotspots(){
+  $hotspotLayer.innerHTML = '';
+  hotspotEls = HOTSPOTS.map((h, i) => {
+    const el = document.createElement('div');
+    el.className = 'hotspot' + (i === 2 || i === 3 || i === 5 ? ' hs-optional' : '');
+    el.dataset.dir = h.pref; el.dataset.pref = h.pref;
+    el.innerHTML = `<span class="hs-dot"></span><span class="hs-line"></span><div class="hs-card"><b>${h.title}</b><span>${h.en}</span></div>`;
+    $hotspotLayer.appendChild(el);
+    return { el, pos: rawVec(h.pos), pref: h.pref };
+  });
+}
+function updateHotspots(){
+  const active = labelsOn && camera.position.z > .6 && camState.mode !== 'intro';
+  $hotspotLayer.classList.toggle('off', !active);
+  if(!active) return;
+  const w = VIEW.w, h = VIEW.h, margin = w < 640 ? 122 : 198;
+  for(const item of hotspotEls){
+    _v1.copy(item.pos).project(camera);
+    const on = _v1.z > -1 && _v1.z < 1;
+    const x = (_v1.x * .5 + .5) * w, y = (-_v1.y * .5 + .5) * h;
+    if(!on || x < -40 || x > w + 40 || y < -20 || y > h + 20){
+      item.el.style.opacity = '0';
+      continue;
+    }
+    item.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    item.el.style.opacity = '1';
+    item.el.dataset.dir = (x > w - margin) ? 'l' : (x < margin ? 'r' : item.pref);
+  }
+}
+
+/* ---- 界面事件 ---- */
+function setSpecOpen(open){
+  $specPanel.classList.toggle('is-open', open);
+  $specPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+  $specBtn.classList.toggle('is-active', open);
+  $specBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function toggleLabels(force){
+  labelsOn = typeof force === 'boolean' ? force : !labelsOn;
+  $labelsBtn.classList.toggle('is-active', labelsOn);
+  $labelsBtn.setAttribute('aria-pressed', labelsOn ? 'true' : 'false');
+  showToast(labelsOn ? '机芯标注 · 开启' : '机芯标注 · 关闭');
+}
+function cycleSpeed(){
+  sim.speedIdx = (sim.speedIdx + 1) % SPEEDS.length;
+  sim.speed = SPEEDS[sim.speedIdx];
+  $speedBtn.textContent = `走时 ${sim.speed}×`;
+  showToast(sim.speed === 1 ? '机芯走时 · 实时 1×' : `机芯走时 · ${sim.speed}× 演示`);
+}
+
+function setupUI(){
+  setupHotspots();
+  $$('.shot').forEach(btn => btn.addEventListener('click', () => goShot(Number(btn.dataset.shot))));
+  $playBtn.addEventListener('click', togglePlay);
+  $labelsBtn.addEventListener('click', () => toggleLabels());
+  $speedBtn.addEventListener('click', cycleSpeed);
+  $('#zoomInBtn').addEventListener('click', () => zoomBy(.82));
+  $('#zoomOutBtn').addEventListener('click', () => zoomBy(1.22));
+  $('#resetBtn').addEventListener('click', resetView);
+  $specBtn.addEventListener('click', () => setSpecOpen(!$specPanel.classList.contains('is-open')));
+  $('#specClose').addEventListener('click', () => setSpecOpen(false));
+  renderer.domElement.addEventListener('dblclick', onDblClick);
+  renderer.domElement.addEventListener('pointerdown', () => setSpecOpen(false));
+  window.addEventListener('keydown', e => {
+    if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+    else if(e.key >= '1' && e.key <= '5'){ goShot(Number(e.key) - 1); }
+    else if(e.key === 'l' || e.key === 'L'){ toggleLabels(); }
+    else if(e.key === 'r' || e.key === 'R'){ resetView(); }
+    else if(e.key === 'Escape'){ setSpecOpen(false); }
+  });
+  updatePlayUI();
+  $speedBtn.textContent = '走时 1×';
+}
+
+/* ---- 灯光 · 控制器 · 后期 ---- */
+function setupRenderPipeline(){
+  // 影棚直射光，补足金属高光
+  const key = new THREE.DirectionalLight(0xffe2bd, 1.85); key.position.set(-8, 9, 13); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7da6ff, 1.45); rim.position.set(10, 3, -7); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xfff4e6, .5); fill.position.set(6, -5, 9); scene.add(fill);
+  scene.add(new THREE.AmbientLight(0x8fa4c8, .22));
+
+  camera = new THREE.PerspectiveCamera(32, VIEW.w / VIEW.h, .1, 240);
+  camera.position.set(1, 4.9, 27);
+  camera.lookAt(0, .3, 0);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = .065;
+  controls.enablePan = false;
+  controls.rotateSpeed = .56;
+  controls.zoomSpeed = .82;
+  controls.minDistance = 4.8;
+  controls.maxDistance = 90;
+  controls.minPolarAngle = .10;
+  controls.maxPolarAngle = Math.PI - .10;
+  controls.target.set(0, .16, 0);
+  controls.addEventListener('start', onControlsStart);
+
+  composer = new EffectComposer(renderer);
+  composer.setPixelRatio(VIEW.dpr);
+  composer.setSize(VIEW.w, VIEW.h);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(VIEW.w, VIEW.h), .135, .42, .90);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
+
+function onResize(){
+  VIEW.w = window.innerWidth; VIEW.h = window.innerHeight;
+  VIEW.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if(!renderer) return;
+  renderer.setPixelRatio(VIEW.dpr);
+  renderer.setSize(VIEW.w, VIEW.h, false);
+  if(composer){
+    composer.setPixelRatio(VIEW.dpr);
+    composer.setSize(VIEW.w, VIEW.h);
+  }
+  if(camera){
+    camera.aspect = VIEW.w / Math.max(1, VIEW.h);
+    camera.updateProjectionMatrix();
+  }
+  if(controls){
+    const fit = getFit();
+    controls.maxDistance = 46 * fit + 14;
+    controls.minDistance = 4.8 * Math.min(fit, 1.35);
+  }
+  perfAcc = 0; perfCount = 0; perfDrops = 0;
+}
+
+/* ---- 主循环 ---- */
+let lastPerf = 0, perfAcc = 0, perfCount = 0, perfDrops = 0;
+function tick(now){
+  requestAnimationFrame(tick);
+  const rawDt = (now - lastPerf) / 1000;
+  let dt = rawDt;
+  lastPerf = now;
+  if(!isFinite(dt) || dt <= 0) dt = 1 / 60;
+  dt = Math.min(dt, .05);
+
+  // 自适应清晰度：持续低于约 25 fps 时逐级降低渲染倍率，保证运镜顺滑
+  if(rawDt > 0 && rawDt < .45 && document.visibilityState === 'visible'){
+    perfAcc += rawDt; perfCount++;
+    if(perfCount >= 72){
+      const avg = perfAcc / perfCount;
+      perfAcc = 0; perfCount = 0;
+      if(avg > 1 / 25 && perfDrops < 2 && VIEW.dpr > 1.05){
+        VIEW.dpr = Math.max(1, VIEW.dpr * .72); perfDrops++;
+        renderer.setPixelRatio(VIEW.dpr);
+        composer.setPixelRatio(VIEW.dpr);
+        composer.setSize(VIEW.w, VIEW.h);
+      }
+    }
+  }else if(rawDt >= .45){
+    perfAcc = 0; perfCount = 0;
+  }
+
+  sim.realT += dt;
+  sim.elapsed += dt * sim.speed;
+  sim.beatSec += dt * Math.min(sim.speed, 1.5);
+  const watchMs = sim.baseMs + sim.elapsed * 1000;
+
+  updateMechanism(watchMs, sim.elapsed, sim.realT, sim.beatSec);
+  updateCamera(dt);
+  updateHotspots();
+  updateClock(watchMs);
+  composer.render();
+}
+
+/* ---- 启动装配 ---- */
+async function init(){
+  try{
+    setLoader(6, '唤醒 3D 制表工坊');
+    await nextFrame();
+    await loadFonts();
+
+    setLoader(15, '布置影棚与 HDR 光线');
+    await nextFrame();
+    initRenderer();
+    window.addEventListener('resize', onResize);
+    scene = new THREE.Scene();
+    setLoader(25, '烘焙环境反射');
+    await nextFrame();
+    scene.environment = createEnvTexture();
+    scene.environmentIntensity = 1.02;
+    addSceneBackdrop();
+
+    setLoader(36, '熔炼 18K 玫瑰金与蓝钢');
+    await nextFrame();
+    buildMaterials();
+
+    setLoader(46, '车制表壳与穹顶蓝宝石');
+    await nextFrame();
+    setupRenderPipeline();
+
+    rig = { gears: [], hands: { hour: null, minute: null, seconds: null }, tourb: null, rotor: null, dust: null };
+    watch = new THREE.Group(); watch.name = 'AURELION-watch'; scene.add(watch);
+
+    setLoader(55, '装配珍珠纹主夹板');
+    await nextFrame();
+    buildBasePlate(watch);
+
+    setLoader(65, '啮合二十一枚齿轮');
+    await nextFrame();
+    buildGearTrain(watch);
+
+    setLoader(73, '盘绕蓝钢主发条');
+    await nextFrame();
+    buildBarrel(watch);
+
+    setLoader(80, '镶嵌时标与午夜蓝刻度圈');
+    await nextFrame();
+    buildDialChrome(watch);
+
+    setLoader(86, '抛光镂空桥板与宝石轴承');
+    await nextFrame();
+    buildBridges(watch);
+
+    setLoader(91, '校准陀飞轮与擒纵机构');
+    await nextFrame();
+    buildTourbillon(watch);
+
+    setLoader(94, '铆接镂空夜光指针');
+    await nextFrame();
+    buildHands(watch);
+
+    setLoader(96, '镌刻蓝宝石背透');
+    await nextFrame();
+    buildCaseback(watch);
+    buildCase(watch);
+
+    setLoader(98, '缝制鳄鱼皮表带');
+    await nextFrame();
+    buildStrap(watch);
+    buildDust(scene);
+
+    setLoader(100, '机芯就绪 · 欢迎品鉴');
+    await nextFrame();
+
+    // 初始时间与镜头
+    sim.baseMs = Date.now();
+    sim.elapsed = 0; sim.beatSec = 0; sim.realT = 0; sim.speed = 1; sim.speedIdx = 0;
+    camState.mode = 'intro'; camState.t = 0; camState.dur = 4.8; camState.shot = 0;
+    camState.autoPlay = true; camState.curTgt.set(0, .3, 0); camState.trans = null; camState.freeTween = null;
+    setupUI();
+    onResize();
+    updateMechanism(sim.baseMs, 0, 0, 0);
+    updateClock(sim.baseMs);
+    updateCamera(0);
+    updateHotspots();
+
+
+    await nextFrame();
+    await pause(260);
+    document.body.classList.add('ready');
+    await nextFrame();
+    lastPerf = performance.now();
+    requestAnimationFrame(tick);
+  }catch(err){
+    console.error('[AURELION] 初始化失败：', err);
+    if(loaderStatus){
+      loaderStatus.classList.add('error');
+      loaderStatus.textContent = '机芯装配遇到问题：' + (err && err.message ? err.message : err);
+    }
+    if(loaderFill){ loaderFill.style.width = '100%'; loaderFill.style.background = '#b86a5a'; }
+  }
+}
+
+init();
+</script>
+</body>
+</html>
