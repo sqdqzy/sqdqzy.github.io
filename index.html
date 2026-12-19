@@ -1598,7 +1598,7 @@
       <section class="panel active" id="panel-overview" role="tabpanel">
         <header class="page-head">
           <h2>你好，我是神奇的乔治亚</h2>
-          <p>这里是我的 HTML 项目索引：16 个程序化生成的 3D 场景、6 个在线工具箱共 13 个小工具，以及一款网页版 Minecraft，全部纯前端实现，点开即用。</p>
+          <p>这里是我的 HTML 项目索引：17 个程序化生成的 3D 场景、6 个在线工具箱共 13 个小工具，以及一款网页版 Minecraft，全部纯前端实现，点开即用。</p>
         </header>
 
         <div class="entry-list">
@@ -1628,7 +1628,7 @@
             </span>
             <span class="entry-text">
               <strong>3D 场景厅</strong>
-              <small>16 个程序化生成的 3D 场景，可自由旋转观看</small>
+              <small>17 个程序化生成的 3D 场景，可自由旋转观看</small>
             </span>
             <span class="entry-arrow">→</span>
           </a>
@@ -1645,7 +1645,7 @@
       <section class="panel" id="panel-works" role="tabpanel">
         <header class="page-head">
           <h2>站内作品</h2>
-          <p>16 个程序化生成的 3D 场景，多数零外部素材、离线可用。默认展示前 6 个，其余可展开查看。</p>
+          <p>17 个程序化生成的 3D 场景，多数零外部素材、离线可用。默认展示前 6 个，其余可展开查看。</p>
         </header>
         <div class="grid" id="worksGrid"></div>
         <div class="expand-wrap">
@@ -1694,7 +1694,7 @@
               </div>
             </div>
             <h3 class="card-title">3D 场景厅</h3>
-            <p class="card-desc">16 个版本的 3D 场景：从主力版到电影胶片版、低多边形黄昏版、镂空陀飞轮概念腕表，到 Minecraft 轨道炮电影级过场，以及各家模型生成的对比版本。</p>
+            <p class="card-desc">17 个版本的 3D 场景：从主力版到电影胶片版、低多边形黄昏版、镂空陀飞轮概念腕表，到 Minecraft 轨道炮与子午线两段电影级过场，以及各家模型生成的对比版本。</p>
             <div class="card-foot">
               <a class="open-link" href="./scenes.html">进入 3D 场景厅 →</a>
             </div>
@@ -1814,8 +1814,9 @@
         return '<span class="lang"><i style="background:' + color + '"></i>' + escapeHTML(label) + '</span>';
       }
 
-      // ===== 站内作品（写死，16 个 3D 场景）=====
+      // ===== 站内作品（写死，17 个 3D 场景）=====
       var WORKS = [
+        { title: 'SS-02 子午线 · MERIDIAN', desc: 'Minecraft 子午线 16.9 秒过场重制：3 个真实特效着色器 pass + 7 级泛光 + 合成，地球、引擎、虫洞与巨型射线逐 tick uniform 驱动，含体素世界与地面切格；默认播放真实着色器逐帧预渲染的 1600×900@60fps 影片，秒开可暂停、逐帧定位，可切回实时 3D。', lang: 'JavaScript', url: './scenes/shooting-star-meridian/', featured: true },
         { title: 'SS-01 轨道炮 · THE SHOOTING STAR DEMO', desc: 'Minecraft 轨道炮 28.2 秒过场重制：565 帧原始相机与逐 tick 真实 uniform 驱动，从樱花林升空穿过银河到天基炮开火命中，可暂停、逐帧与进度条定位。', lang: 'JavaScript', url: './scenes/shooting-star-railgun/', featured: true },
         { title: '林间小屋 · DeepSeek harness V4.1 flash', desc: '程序化生成的森林原木农舍，6 套时段光照、6 段电影运镜与体积光束，零外部素材、离线可用。', lang: 'JavaScript', url: './scenes/deepseek-v4.1-flash/', featured: true },
         { title: '森林木屋 · space-bunny', desc: '电影感森林木屋：体积光、景深与调色后期，完整的电影运镜与氛围音效。', lang: 'JavaScript', url: './scenes/space-bunny/', featured: true },
