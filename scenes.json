@@ -62,12 +62,12 @@
   {
     "name": "shooting-star-meridian",
     "title": "SS-02 子午线 · MERIDIAN",
-    "desc": "Minecraft「The Shooting Star Demo」模组的 16.9 秒子午线过场网页重制：3 个真实特效着色器 pass + 7 级泛光 + 合成，地球、引擎、虫洞与巨型射线全部按原模组逐 tick uniform 驱动，含体素世界与地面切格；默认播放由真实着色器逐帧预渲染的 1600×900@60fps 影片，打开即看，支持空格暂停、进度条拖动、←/→ 逐帧、16 段分镜，并可一键切回实时 3D 渲染。"
+    "desc": "Minecraft「The Shooting Star Demo」模组的 16.9 秒子午线过场网页重制：3 个真实特效着色器 pass + 7 级泛光 + 合成，地球、引擎、虫洞与巨型射线全部按原模组逐 tick uniform 驱动，含体素世界与地面切格；默认播放由真实着色器逐帧预渲染的 1600×900@60fps 影片，打开即看，支持空格暂停、进度条拖动、←/→ 逐帧、16 段分镜，音效取自原模组音效包，触发时刻由过场字节码解出，支持静音（M），并可一键切回实时 3D 渲染。"
   },
   {
     "name": "shooting-star-railgun",
     "title": "SS-01 轨道炮 · THE SHOOTING STAR DEMO",
-    "desc": "Minecraft「The Shooting Star Demo」模组的 28.2 秒轨道炮过场网页重制：565 帧原始相机轨迹、逐 tick 真实着色器 uniform 与后处理参数驱动，从樱花林落点、红色引导线升空穿过大气与银河，到天基炮充能开火、光柱落地命中。支持空格暂停、进度条拖动、←/→ 逐帧定位与 12 段分镜，纯单文件离线可看。"
+    "desc": "Minecraft「The Shooting Star Demo」模组的 28.2 秒轨道炮过场网页重制：565 帧原始相机轨迹、逐 tick 真实着色器 uniform 与后处理参数驱动，从樱花林落点、红色引导线升空穿过大气与银河，到天基炮充能开火、光柱落地命中。支持空格暂停、进度条拖动、←/→ 逐帧定位与 12 段分镜，音效取自原模组音效包，11 段 cue 由技能类字节码解出，支持静音（M）。纯单文件离线可看。"
   },
   {
     "name": "space-bunny",
