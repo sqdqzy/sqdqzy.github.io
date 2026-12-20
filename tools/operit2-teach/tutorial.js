@@ -532,6 +532,268 @@ const Tutor = (() => {
       ],
     },
 
+    /* ================= 设置与数据 ================= */
+    {
+      id: 'ext-manage',
+      group: '设置与数据',
+      name: '扩展管理（插件与脚本包）',
+      desc: '扩展 21 / 市场；开关即时生效；依赖异常怎么读',
+      icon: '🧱',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools', target: '#nav-tools-ext', waitFor: 'nav:tools-ext',
+          title: '进扩展管理',
+          body: '「工具与权限」里的扩展管理，是真机上那个「扩展 21 / 市场」页；插件市场和它是两回事。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-tab-ext', waitFor: 'ext:tab',
+          title: '两个标签',
+          body: '「扩展」列已安装，「市场」列可安装。真机上扩展页统计到 21 个插件与脚本包，数量会随版本变。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-rolecard',
+          title: '依赖异常',
+          body: '角色卡这类插件标「依赖异常」时，开关点了也不会生效——先去模型与 AI 补齐依赖再回来。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-sw-plan', waitFor: 'ext:toggle',
+          title: '开关即时生效',
+          body: '点开关马上加载/卸载，不用重启。高风险插件（超级管理员）默认关着，别顺手打开。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-browser-op',
+          title: '插件与脚本包的区别',
+          body: '插件提供界面与工具能力；脚本包是可直接编排的动作（如 Browser 自动化操作、时间触发），两者都在这里管。',
+        },
+      ],
+    },
+    {
+      id: 'aimode',
+      group: '设置与数据',
+      name: 'AI 能力模式',
+      desc: '禁用 / 只读 / 读写 / 完整权限，以及沙盒',
+      icon: '🛡️',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools', target: '#nav-tools-aimode', waitFor: 'nav:tools-aimode',
+          title: '进 AI 能力模式',
+          body: '「工具与权限」的第一项。它决定 AI 在这台设备上能做什么，比单条授权更粗、也更关键。',
+        },
+        {
+          page: 'settings/tools/ai-mode', target: '#aimode-read', waitFor: 'ai-mode',
+          title: '只读',
+          body: '只读能看文件与界面、不能改。让它先读一遍再决定要不要给你写权限，是最稳的做法。',
+        },
+        {
+          page: 'settings/tools/ai-mode', target: '#aimode-rw',
+          title: '读写',
+          body: '读写会放开写文件、执行命令、点按界面。日常干活用这档，但要盯着它别删东西。',
+        },
+        {
+          page: 'settings/tools/ai-mode', target: '#aimode-full',
+          title: '完整权限',
+          body: '包含改系统设置、装应用这类高风险操作。只在你完全信任任务内容时开，做完立刻降回只读。',
+        },
+        {
+          page: 'settings/tools/ai-mode', target: '#aimode-sandbox',
+          title: '沙盒保持开启',
+          body: '沙盒开着时命令跑在隔离环境；关掉就直接动本机。除非你在做系统级调试，否则别关。',
+        },
+      ],
+    },
+    {
+      id: 'device-space',
+      group: '设置与数据',
+      name: '设备空间',
+      desc: '连接、发现、模型与扩展的跨设备同步',
+      icon: '🖧',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-storage', waitFor: 'nav:settings-storage',
+          title: '进设备空间',
+          body: '设置页最上面一项。设备空间是多设备协同的载体，启用状态会同步到空间内所有设备。',
+        },
+        {
+          page: 'settings/storage', target: '#space-connect',
+          title: '先连接',
+          body: '同一账号下的设备才能互相发现；没连接时下面只有一个「本机」条目。',
+        },
+        {
+          page: 'settings/storage', target: '#space-sync-ext',
+          title: '同步什么',
+          body: '模型与供应商、插件启用状态默认同步；会话历史默认不同步，开了就是所有设备都能看到。',
+        },
+        {
+          page: 'settings/storage', target: '#space-sync-chat',
+          title: '会话同步要想清楚',
+          body: '多设备共用一份会话列表方便，但隐私边界也一起放开了。公共设备上建议关掉。',
+        },
+      ],
+    },
+    {
+      id: 'local-model',
+      group: '设置与数据',
+      name: '本地模型',
+      desc: '本地 LLM、STT / TTS、运行设备与缓存',
+      icon: '💾',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-local', waitFor: 'nav:settings-local',
+          title: '进本地模型',
+          body: '本地模型不联网、不计 Token，代价是内存、电量和下载体积。',
+        },
+        {
+          page: 'settings/local-model', target: '#lm-llm',
+          title: '本地 LLM',
+          body: '量化版才能跑在手机上；中低端机先别下大模型，容易卡在加载阶段。',
+        },
+        {
+          page: 'settings/local-model', target: '#lm-stt',
+          title: 'STT / TTS',
+          body: '语音识别与合成体积小、收益直接：离线听写、离线朗读都不花 Token，建议先装这两个。',
+        },
+        {
+          page: 'settings/local-model', target: '#lm-cache',
+          title: '缓存与空间',
+          body: '模型缓存在本机，删了要重下。空间不足时优先清缓存，别清工作区。',
+        },
+      ],
+    },
+    {
+      id: 'token-report',
+      group: '设置与数据',
+      name: 'Token 用量报告',
+      desc: '今日用量、缓存命中、按模型拆分与费用',
+      icon: '📈',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-token', waitFor: 'nav:settings-token',
+          title: '进用量报告',
+          body: '想知道钱花在哪，就看这里：输入、输出、缓存命中三件事。',
+        },
+        {
+          page: 'settings/token', target: '.token-card',
+          title: '先看缓存命中',
+          body: '命中率越高越省。同样的对话反复续聊，命中率高；每次新建会话，命中率就掉。',
+        },
+        {
+          page: 'settings/token', target: '#tok-zhipu',
+          title: '按模型拆',
+          body: '哪个模型吃掉了大部分 Token 一目了然。翻译、总结这类琐事换小模型，账单立刻下来。',
+        },
+        {
+          page: 'settings/token', target: '#tok-deepseek',
+          title: '费用估算',
+          body: '费用是按当前供应商价目估的，换供应商或调价后数字会变，别当精确账单用。',
+        },
+      ],
+    },
+    {
+      id: 'ws-browser-config',
+      group: '设置与数据',
+      name: '工作区与浏览器设置',
+      desc: '根目录、产出目录、默认终端、浏览器内核与安全',
+      icon: '🗄️',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-workspace', waitFor: 'nav:settings-workspace',
+          title: '进工作区与浏览器',
+          body: '这里定的是「AI 干活时落在哪」：文件、终端、浏览器三件事的默认行为。',
+        },
+        {
+          page: 'settings/workspace', target: '#ws-root',
+          title: '根目录',
+          body: '工作区根目录是 /operitapp，产出与临时文件都在它下面；换目录等于换一套文件环境。',
+        },
+        {
+          page: 'settings/workspace', target: '#ws-terminal',
+          title: '默认终端',
+          body: '默认是 Android PRoot Linux Bash——就是工作区里点终端工件时打开的那个。',
+        },
+        {
+          page: 'settings/workspace', target: '#ws-browser-engine',
+          title: '浏览器内核',
+          body: '内置 WebView 够快；需要登录态或扩展时切外部 Chrome。两者权限边界不同。',
+        },
+        {
+          page: 'settings/workspace', target: '#ws-browser-safe',
+          title: '拦截危险操作',
+          body: '提交表单、下载文件前先确认。关掉它，AI 就可能在网页上替你点了「付款」。',
+        },
+      ],
+    },
+    {
+      id: 'behavior',
+      group: '设置与数据',
+      name: '全局行为设置',
+      desc: '应用语言、聊天布局、发送方式与逐字输出',
+      icon: '🎛️',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-behavior', waitFor: 'nav:settings-behavior',
+          title: '进全局行为设置',
+          body: '这些只影响界面与输入习惯，不改变模型怎么回答。',
+        },
+        {
+          page: 'settings/behavior', target: '#bh-lang',
+          title: '应用语言',
+          body: '默认跟随系统。改成英文后，界面文案变化，但模型回复语言还要在提示词里约束。',
+        },
+        {
+          page: 'settings/behavior', target: '#bh-layout',
+          title: '聊天布局',
+          body: '气泡宽度与排布方式；平板宽屏下换成更宽布局，长代码块才不会挤成一条。',
+        },
+        {
+          page: 'settings/behavior', target: '#bh-send',
+          title: '发送与换行',
+          body: '回车发送、Shift + 回车换行。写长提示词时经常误发，就是没注意这一项。',
+        },
+      ],
+    },
+    {
+      id: 'data-backup',
+      group: '设置与数据',
+      name: '数据与备份',
+      desc: '备份、恢复、导出、清理与危险操作',
+      icon: '💽',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-data', waitFor: 'nav:settings-data',
+          title: '进数据与备份',
+          body: '换设备、刷机之前必来这一页，顺序永远是先备份再动数据。',
+        },
+        {
+          page: 'settings/data', target: '.token-card',
+          title: '先看占用',
+          body: '会话与配置、工作区文件、模型缓存分开算。备份只打包前两项，模型缓存要重下。',
+        },
+        {
+          page: 'settings/data', target: '#data-backup',
+          title: '立即备份',
+          body: '导出到备份目录，可以加密。备份文件建议复制到设备外部，本机备份救不了刷机。',
+        },
+        {
+          page: 'settings/data', target: '#data-restore',
+          title: '恢复',
+          body: '新机装好后在初始引导里选「从备份恢复」，或在设置里手动选文件；恢复会覆盖当前数据。',
+        },
+        {
+          page: 'settings/data', target: '#data-clear-all',
+          title: '危险操作',
+          body: '清空全部数据会退出登录并删除本地数据，且不可撤销。点之前确认备份真的存在。',
+        },
+      ],
+    },
+
     /* ================= 日常操作 ================= */
     {
       id: 'assign',
@@ -816,6 +1078,30 @@ const Tutor = (() => {
     ],
     'settings>settings/about': [
       { target: '#settings-about', waitFor: 'nav:about', title: '进入「关于 Operit」', body: '点「关于 Operit」。' },
+    ],
+    'settings>settings/storage': [
+      { target: '#nav-settings-storage', waitFor: 'nav:settings-storage', title: '进入「设备空间」', body: '点设置页最上面的「设备空间」。' },
+    ],
+    'settings>settings/local-model': [
+      { target: '#nav-settings-local', waitFor: 'nav:settings-local', title: '进入「本地模型」', body: '在 AI 与创作里点「本地模型」。' },
+    ],
+    'settings>settings/token': [
+      { target: '#nav-settings-token', waitFor: 'nav:settings-token', title: '进入「Token 用量报告」', body: '在 AI 与创作里点「Token 用量报告」。' },
+    ],
+    'settings>settings/workspace': [
+      { target: '#nav-settings-workspace', waitFor: 'nav:settings-workspace', title: '进入「工作区与浏览器」', body: '在「工作与自动化」里点它。' },
+    ],
+    'settings>settings/behavior': [
+      { target: '#nav-settings-behavior', waitFor: 'nav:settings-behavior', title: '进入「全局行为设置」', body: '在「显示与交互」里点它。' },
+    ],
+    'settings>settings/data': [
+      { target: '#nav-settings-data', waitFor: 'nav:settings-data', title: '进入「数据与备份」', body: '在「数据与系统」里点它。' },
+    ],
+    'settings/tools>settings/tools/ext': [
+      { target: '#nav-tools-ext', waitFor: 'nav:tools-ext', title: '进入「扩展管理」', body: '在「扩展」里点「扩展管理」。' },
+    ],
+    'settings/tools>settings/tools/ai-mode': [
+      { target: '#nav-tools-aimode', waitFor: 'nav:tools-aimode', title: '进入「AI 能力模式」', body: '在「系统授权」里点第一项。' },
     ],
     'settings/tools>settings/shizuku': [
       { target: '#nav-settings-shizuku', waitFor: 'nav:settings-shizuku', title: '进入「内置 Shizuku」', body: '点「内置 Shizuku」。' },

@@ -121,6 +121,7 @@ const App = (() => {
     },
     market: { installed: [], tab: '推荐' },
     spaces: [],
+    ext: { tab: '扩展', enabled: {}, aiMode: 'read' },
     artifacts: { terminal: [], browser: [], device: [] },
     artActive: null,
     cards: [
@@ -868,32 +869,32 @@ const App = (() => {
         </div>
         <div class="list-scroll">
           <div class="card" style="margin-bottom:4px">
-            ${srow({ icon: I.monitor, title: '设备空间', desc: '连接、同步、协同', arrow: true, msg: '设备空间（演示）' })}
+            ${srow({ id: 'nav-settings-storage', page: 'settings/storage', icon: I.monitor, title: '设备空间', desc: '连接、同步、协同' })}
           </div>
 
           <div class="group-label">AI 与创作</div>
           <div class="card">
             ${srow({ id: 'nav-settings-model', page: 'settings/model', icon: I.bot, title: '模型与 AI', desc: '模型、Key、上下文' })}
             ${srow({ id: 'nav-settings-character', page: 'settings/character', icon: I.bot, title: '角色卡', desc: '人设、开场白、示例对话' })}
-            ${srow({ icon: I.chip, title: '本地模型', desc: 'LLM、下载、STT / TTS', msg: '本地模型（演示）' })}
-            ${srow({ icon: I.pulse, title: 'Token 用量报告', desc: '模型用量、缓存与费用', msg: 'Token 用量报告（演示）' })}
+            ${srow({ id: 'nav-settings-local', page: 'settings/local-model', icon: I.chip, title: '本地模型', desc: 'LLM、下载、STT / TTS' })}
+            ${srow({ id: 'nav-settings-token', page: 'settings/token', icon: I.pulse, title: 'Token 用量报告', desc: '模型用量、缓存与费用' })}
           </div>
 
           <div class="group-label">工作与自动化</div>
           <div class="card">
             ${srow({ id: 'nav-settings-tools', page: 'settings/tools', icon: I.wrench, title: '工具与权限', desc: 'AI 能力、系统授权、扩展' })}
-            ${srow({ icon: I.terminal, title: '工作区与浏览器', desc: '文件、终端、浏览器', msg: '工作区与浏览器（演示）' })}
+            ${srow({ id: 'nav-settings-workspace', page: 'settings/workspace', icon: I.terminal, title: '工作区与浏览器', desc: '文件、终端、浏览器' })}
           </div>
 
           <div class="group-label">显示与交互</div>
           <div class="card">
-            ${srow({ icon: I.sliders, title: '全局行为设置', desc: '应用语言、聊天布局与输入交互', msg: '全局行为设置（演示）' })}
+            ${srow({ id: 'nav-settings-behavior', page: 'settings/behavior', icon: I.sliders, title: '全局行为设置', desc: '应用语言、聊天布局与输入交互' })}
             ${srow({ id: 'nav-settings-appearance', page: 'settings/appearance', icon: I.palette, title: '外观与交互', desc: '主题、气泡与交互' })}
           </div>
 
           <div class="group-label">数据与系统</div>
           <div class="card">
-            ${srow({ icon: I.database, title: '数据与备份', desc: '本地备份、导入与导出', msg: '数据与备份（演示）' })}
+            ${srow({ id: 'nav-settings-data', page: 'settings/data', icon: I.database, title: '数据与备份', desc: '本地备份、导入与导出' })}
             ${srow({ id: 'settings-about', page: 'settings/about', icon: I.info, title: '关于 Operit', desc: '版本、源码、开源许可' })}
           </div>
         </div>
@@ -907,6 +908,7 @@ const App = (() => {
         <div class="list-scroll">
           <div class="group-label">系统授权</div>
           <div class="card">
+            ${srow({ id: 'nav-tools-aimode', page: 'settings/tools/ai-mode', icon: I.shield, title: 'AI 能力模式', desc: '禁用 / 只读 / 读写 / 完整权限；沙盒建议保持开启' })}
             ${srow({ id: 'nav-settings-shizuku', page: 'settings/shizuku', icon: I.shield, title: '内置 Shizuku', desc: '已内置于 Operit，无需单独安装；通过 Root 或无线调试激活' })}
             ${srow({ id: 'nav-tools-uiauto', page: 'settings/tools/ui-auto', icon: I.chip, title: 'UI 自动化（手机控制）', desc: '可选，默认关闭；开启后 AI 才能点屏、滑动、读界面' })}
             ${srow({ icon: I.bell, title: '通知', desc: '显示前台服务、任务进度与工具执行结果', msg: '通知（演示）' })}
@@ -914,10 +916,248 @@ const App = (() => {
           </div>
           <div class="group-label">扩展</div>
           <div class="card">
+            ${srow({ id: 'nav-tools-ext', page: 'settings/tools/ext', icon: I.package, title: '扩展管理', desc: '扩展 21 · 市场；插件与脚本包开关、依赖状态' })}
             ${srow({ id: 'nav-tools-market', page: 'settings/tools/market', icon: I.grid, title: '插件市场', desc: 'MCP、技能包、工具包与自动化脚本' })}
             ${srow({ id: 'nav-tools-browser', page: 'settings/tools/browser', icon: I.globe, title: '浏览器自动化', desc: '默认关闭；让 AI 打开网页、点按钮、抓取内容' })}
             ${srow({ icon: I.terminal, title: '终端与命令', desc: '在对话中执行命令、读写工作区文件', msg: '终端与命令（演示）' })}
           </div>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 扩展管理（扩展 / 市场） ---------- */
+  const EXT_PLUGINS = [
+    { id: 'zombie', name: '僵尸插件', ver: 'v0.0.3', on: false, badge: '仅本机', desc: '演示用的空插件，用来验证插件加载链路。' },
+    { id: 'target', name: '目标模式', ver: 'v0.1.2', on: false, badge: '设备空间', desc: '给任务设定目标与验收条件，按目标逐步推进。' },
+    { id: 'devkit', name: '编程套装', ver: 'v0.4.0', on: true, badge: '设备空间', desc: '代码编辑、构建与运行环境的一站式工具包。' },
+    { id: 'rolecard', name: '角色卡', ver: 'v0.2.1', on: false, badge: '依赖异常', warn: true, desc: '角色卡编辑与运行，依赖模型能力配置。' },
+    { id: 'plan', name: '计划模式', ver: 'v0.1.0', on: true, badge: '设备空间', desc: '先出计划再执行，含子包「计划模式工具」1 个。' },
+    { id: 'admin', name: '超级管理员', ver: 'v0.0.9', on: false, badge: '仅本机', desc: '系统级操作入口，高风险，默认关闭。' },
+  ];
+  const EXT_SCRIPTS = [
+    { id: 'ai-chat', name: 'AI 相互对话', on: false, desc: '让两个模型互相对话，用于压测与自检。' },
+    { id: 'browser-op', name: 'Browser 自动化操作', on: false, desc: '打开网页、点按钮、抓取内容，需浏览器自动化开启。' },
+    { id: 'crossref', name: 'Crossref 学术文献查询', on: false, desc: '按 DOI / 关键词检索文献元数据。' },
+    { id: 'platform-editor', name: 'Operit 平台编辑器', on: true, desc: '页面与工件的可视化编辑。' },
+    { id: 'file-plus', name: '增强文件工具', on: true, desc: '批量重命名、按内容检索、压缩解压。' },
+    { id: 'timer', name: '时间', on: true, desc: '定时与延迟触发，供自动化编排使用。' },
+  ];
+
+  views['settings/tools/ext'] = () => {
+    const tab = state.ext.tab || '扩展';
+    const enabled = state.ext.enabled || {};
+    const isOn = (id, def) => (enabled[id] === undefined ? def : !!enabled[id]);
+    const item = (p, isScript) => `
+      <div class="ext-item ${p.warn ? 'warn' : ''}" id="ext-${p.id}">
+        <div class="ext-ico">${isScript ? I.terminal2 : I.package}</div>
+        <div class="ext-tx">
+          <b>${p.name}</b>
+          <small>${isScript ? '脚本包' : `${p.ver} · ${p.badge}`}${p.warn ? ' · 依赖异常' : ''}</small>
+          <em>${p.desc}</em>
+        </div>
+        <button class="toggle ${isOn(p.id, p.on) ? 'on' : ''}" id="ext-sw-${p.id}" data-action="ext-toggle" data-id="${p.id}"><i></i></button>
+      </div>`;
+    return {
+      html: `
+        <div class="page">
+          ${headBack('工具与权限')}
+          <div class="list-scroll">
+            <div class="ext-tabs">
+              <button class="mchip ${tab === '扩展' ? 'on' : ''}" id="ext-tab-ext" data-action="ext-tab" data-tab="扩展">扩展 21</button>
+              <button class="mchip ${tab === '市场' ? 'on' : ''}" id="ext-tab-market" data-action="ext-tab" data-tab="市场">市场</button>
+              <button class="pp-icon" data-action="toast" data-msg="搜索扩展（演示）">${I.search}</button>
+              <button class="pp-icon" data-action="toast" data-msg="检查更新 / 环境变量 / 重新加载目录">${I.dots}</button>
+            </div>
+            ${tab === '市场' ? `
+              <p class="ext-hint">市场里是未安装的插件与脚本包，安装后会出现在「扩展」列表里。</p>
+              ${EXT_PLUGINS.slice(0, 3).map((p) => `
+                <div class="ext-item">
+                  <div class="ext-ico">${I.grid}</div>
+                  <div class="ext-tx"><b>${p.name}</b><small>来源：社区</small><em>${p.desc}</em></div>
+                  <button class="ext-get" data-action="toast" data-msg="安装 ${p.name}（演示）">安装</button>
+                </div>`).join('')}` : `
+              <div class="group-label">插件</div>
+              ${EXT_PLUGINS.map((p) => item(p, false)).join('')}
+              <div class="group-label">脚本包 7</div>
+              ${EXT_SCRIPTS.map((p) => item(p, true)).join('')}
+              <p class="ext-hint">开关即时生效；标「依赖异常」的插件要先在模型与 AI 里补齐依赖，否则打开也会失败。</p>`}
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- AI 能力模式 ---------- */
+  const AI_MODES = [
+    { id: 'off', name: '禁用', desc: 'AI 不能执行任何能力，只回答问题', risk: '最安全' },
+    { id: 'read', name: '只读', desc: '可以读文件、看界面，不能改任何东西', risk: '低' },
+    { id: 'rw', name: '读写', desc: '可以写文件、执行命令、点按界面', risk: '中' },
+    { id: 'full', name: '完整权限', desc: '包含系统设置修改、应用安装等高风险操作', risk: '高' },
+  ];
+
+  views['settings/tools/ai-mode'] = () => {
+    const cur = state.ext.aiMode || 'read';
+    return {
+      html: `
+        <div class="page">
+          ${headBack('工具与权限')}
+          <div class="list-scroll">
+            <p class="ext-hint">AI 能力模式决定 AI 在你这台设备上能做什么。改动立刻生效，不需要重启。</p>
+            ${AI_MODES.map((m) => `
+              <button class="mode-opt ${cur === m.id ? 'on' : ''}" id="aimode-${m.id}" data-action="ai-mode" data-mode="${m.id}">
+                <span class="mo-radio"><i></i></span>
+                <span class="mo-tx"><b>${m.name}</b><small>${m.desc}</small></span>
+                <span class="mo-risk ${m.id === 'full' ? 'hi' : ''}">${m.risk}</span>
+              </button>`).join('')}
+            <div class="card" style="margin-top:12px">
+              ${srow({ id: 'aimode-sandbox', icon: I.shield, title: '沙盒保持开启', desc: '推荐；关闭后命令直接跑在本机环境', msg: '沙盒说明（演示）' })}
+              ${srow({ id: 'aimode-advanced', icon: I.wrench, title: '高级设置', desc: 'Android 版本选择、兼容模式', msg: '高级设置（演示）' })}
+            </div>
+            <p class="ext-hint">选「完整权限」前想清楚：它能替你点确认、装应用、改系统设置。</p>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 设备空间 ---------- */
+  views['settings/storage'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('设备空间')}
+        <div class="list-scroll">
+          <div class="card">
+            ${srow({ id: 'space-connect', icon: I.plus, title: '连接设备空间', desc: '同一账号下的设备可互相发现', msg: '连接设备空间（演示）' })}
+          </div>
+          <div class="group-label">已发现</div>
+          <div class="card">
+            ${srow({ id: 'space-local', icon: I.monitor, title: 'android-AGR-W09HN', desc: '本机 · Android 10 · 在线', msg: '本机设备（演示）' })}
+          </div>
+          <div class="group-label">同步</div>
+          <div class="card">
+            ${srow({ id: 'space-sync-model', icon: I.bot, title: '模型与供应商', desc: '已启用 · 各设备共用同一套 Key', msg: '同步模型（演示）' })}
+            ${srow({ id: 'space-sync-ext', icon: I.package, title: '插件与脚本包', desc: '已启用 · 启用状态同步到所有设备', msg: '同步扩展（演示）' })}
+            ${srow({ id: 'space-sync-chat', icon: I.terminal, title: '会话历史', desc: '未启用 · 开启后会话在设备间可见', msg: '同步会话（演示）' })}
+          </div>
+          <p class="ext-hint">设备空间的启用状态在这里统一设置，改动会同步到该空间内的所有设备。</p>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 本地模型 ---------- */
+  views['settings/local-model'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('本地模型')}
+        <div class="list-scroll">
+          <div class="card">
+            ${srow({ id: 'lm-llm', icon: I.chip, title: '本地 LLM', desc: '未下载 · 可选 Qwen / Llama 量化版', msg: '本地 LLM（演示）' })}
+            ${srow({ id: 'lm-stt', icon: I.mic, title: '语音识别（STT）', desc: '未下载 · 离线听写', msg: 'STT（演示）' })}
+            ${srow({ id: 'lm-tts', icon: I.bell, title: '语音合成（TTS）', desc: '未下载 · 离线朗读', msg: 'TTS（演示）' })}
+          </div>
+          <div class="group-label">运行</div>
+          <div class="card">
+            ${srow({ id: 'lm-device', icon: I.monitor, title: '运行设备', desc: '本机（Android 10 · 未检测到可用加速）', msg: '运行设备（演示）' })}
+            ${srow({ id: 'lm-cache', icon: I.database, title: '模型缓存', desc: '0 B / 可用 42 GB', msg: '模型缓存（演示）' })}
+          </div>
+          <p class="ext-hint">本地模型不联网、不花 Token，但吃内存与电量；中低端机建议只下 STT/TTS。</p>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- Token 用量报告 ---------- */
+  views['settings/token'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('Token 用量报告')}
+        <div class="list-scroll">
+          <div class="card token-card">
+            <div class="tok-row">
+              <div><b>12.4k</b><small>今日输入</small></div>
+              <div><b>3.1k</b><small>今日输出</small></div>
+              <div><b>68%</b><small>缓存命中</small></div>
+            </div>
+            <div class="tok-bar"><i style="width:24%"></i></div>
+            <p class="tok-foot">本月累计 128k · 约 $0.42（按当前供应商价目估算）</p>
+          </div>
+          <div class="group-label">按模型</div>
+          <div class="card">
+            ${srow({ id: 'tok-zhipu', icon: I.bot, title: 'Glm 4.7 Flash', desc: '输入 9.8k · 输出 2.6k · 占 78%', msg: 'Glm 4.7 Flash 明细（演示）' })}
+            ${srow({ id: 'tok-deepseek', icon: I.bot, title: 'DeepSeek V4 Flash', desc: '输入 2.6k · 输出 0.5k · 占 22%', msg: 'DeepSeek 明细（演示）' })}
+          </div>
+          <p class="ext-hint">缓存命中越高越省钱；上下文快满时换模型或新建会话，比一路续聊更划算。</p>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 工作区与浏览器 ---------- */
+  views['settings/workspace'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('工作区与浏览器')}
+        <div class="list-scroll">
+          <div class="group-label">工作区</div>
+          <div class="card">
+            ${srow({ id: 'ws-root', icon: I.folder, title: '工作区根目录', desc: '/operitapp', msg: '工作区根目录（演示）' })}
+            ${srow({ id: 'ws-output', icon: I.folder, title: '对话产出目录', desc: '/operitapp/outputs', msg: '产出目录（演示）' })}
+            ${srow({ id: 'ws-terminal', icon: I.terminal, title: '默认终端', desc: 'Android PRoot Linux Bash', msg: '默认终端（演示）' })}
+          </div>
+          <div class="group-label">浏览器</div>
+          <div class="card">
+            ${srow({ id: 'ws-browser-engine', icon: I.globe, title: '浏览器内核', desc: '内置 WebView（可切外部 Chrome）', msg: '浏览器内核（演示）' })}
+            ${srow({ id: 'ws-browser-home', icon: I.home, title: '主页', desc: 'about:blank', msg: '主页（演示）' })}
+            ${srow({ id: 'ws-browser-safe', icon: I.shield, title: '拦截危险操作', desc: '已开启 · 提交表单与下载前确认', msg: '安全（演示）' })}
+          </div>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 全局行为设置 ---------- */
+  views['settings/behavior'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('全局行为设置')}
+        <div class="list-scroll">
+          <div class="group-label">应用</div>
+          <div class="card">
+            ${srow({ id: 'bh-lang', icon: I.globe, title: '应用语言', desc: '跟随系统（简体中文）', msg: '应用语言（演示）' })}
+            ${srow({ id: 'bh-layout', icon: I.grid, title: '聊天布局', desc: '标准 · 气泡宽度自适应', msg: '聊天布局（演示）' })}
+          </div>
+          <div class="group-label">输入与交互</div>
+          <div class="card">
+            ${srow({ id: 'bh-send', icon: I.send, title: '发送方式', desc: '回车发送，换行用 Shift + 回车', msg: '发送方式（演示）' })}
+            ${srow({ id: 'bh-haptic', icon: I.pulse, title: '触感反馈', desc: '已开启', msg: '触感反馈（演示）' })}
+            ${srow({ id: 'bh-stream', icon: I.terminal2, title: '逐字输出', desc: '已开启 · 关闭后等整段返回再显示', msg: '逐字输出（演示）' })}
+          </div>
+          <p class="ext-hint">这些设置只影响界面与输入习惯，不改变模型行为。</p>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 数据与备份 ---------- */
+  views['settings/data'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('数据与备份')}
+        <div class="list-scroll">
+          <div class="card token-card">
+            <div class="tok-row">
+              <div><b>86 MB</b><small>会话与配置</small></div>
+              <div><b>12 MB</b><small>工作区文件</small></div>
+              <div><b>1.4 GB</b><small>模型缓存</small></div>
+            </div>
+            <p class="tok-foot">备份包含会话、供应商与设置；工作区文件默认不打包。</p>
+          </div>
+          <div class="group-label">备份</div>
+          <div class="card">
+            ${srow({ id: 'data-backup', icon: I.database, title: '立即备份', desc: '导出到备份目录，可加密', msg: '立即备份（演示）' })}
+            ${srow({ id: 'data-restore', icon: I.refresh, title: '从备份恢复', desc: '选择备份文件，覆盖当前数据', msg: '恢复（演示）' })}
+            ${srow({ id: 'data-export', icon: I.package, title: '导出会话', desc: 'Markdown / JSON', msg: '导出会话（演示）' })}
+          </div>
+          <div class="group-label">清理</div>
+          <div class="card">
+            ${srow({ id: 'data-clear-cache', icon: I.crop, title: '清理缓存', desc: '图片与临时产物，不影响会话', msg: '清理缓存（演示）' })}
+            ${srow({ id: 'data-clear-all', icon: I.close, title: '清空全部数据', desc: '会退出登录并删除本地数据', msg: '清空全部数据（危险操作，演示）' })}
+          </div>
+          <p class="ext-hint">换设备前先做一次备份：新机装好后在初始引导里选「从备份恢复」。</p>
         </div>
       </div>`,
   });
@@ -1529,6 +1769,14 @@ const App = (() => {
     'settings/errors': ['main', 'settings', 'settings/model', 'settings/errors'],
     'settings/model': ['main', 'settings', 'settings/model'],
     'settings/model/assign': ['main', 'settings', 'settings/model', 'settings/model/assign'],
+    'settings/storage': ['main', 'settings', 'settings/storage'],
+    'settings/local-model': ['main', 'settings', 'settings/local-model'],
+    'settings/token': ['main', 'settings', 'settings/token'],
+    'settings/workspace': ['main', 'settings', 'settings/workspace'],
+    'settings/behavior': ['main', 'settings', 'settings/behavior'],
+    'settings/data': ['main', 'settings', 'settings/data'],
+    'settings/tools/ext': ['main', 'settings', 'settings/tools', 'settings/tools/ext'],
+    'settings/tools/ai-mode': ['main', 'settings', 'settings/tools', 'settings/tools/ai-mode'],
     'settings/model/add': ['main', 'settings', 'settings/model', 'settings/model/add'],
     'settings/model/edit': ['main', 'settings', 'settings/model', 'settings/model/edit'],
     'settings/shizuku': ['main', 'settings', 'settings/tools', 'settings/shizuku'],
@@ -2015,6 +2263,27 @@ const App = (() => {
         render(true);
         if (ui.modelSheet) emit('model:sheet');
         break;
+      /* ---- 扩展管理与 AI 能力模式 ---- */
+      case 'ext-tab':
+        state.ext.tab = el.dataset.tab;
+        render(true);
+        emit('ext:tab');
+        break;
+      case 'ext-toggle': {
+        const id = el.dataset.id;
+        const all = EXT_PLUGINS.concat(EXT_SCRIPTS);
+        const def = all.find((x) => x.id === id) || { on: false };
+        const now = state.ext.enabled[id] === undefined ? !!def.on : !state.ext.enabled[id];
+        state.ext.enabled[id] = now;
+        render(true);
+        emit('ext:toggle');
+        break;
+      }
+      case 'ai-mode':
+        state.ext.aiMode = el.dataset.mode;
+        render(true);
+        emit('ai-mode');
+        break;
       case 'model-config':
         ui.modelSheet = false;
         push('settings/model');
@@ -2031,6 +2300,14 @@ const App = (() => {
         if (page === 'settings/about') emit('nav:about');
         if (page === 'settings/model/add') emit('nav:model-add');
         if (page === 'settings/model/assign') emit('nav:model-assign');
+        if (page === 'settings/tools/ext') emit('nav:tools-ext');
+        if (page === 'settings/tools/ai-mode') emit('nav:tools-aimode');
+        if (page === 'settings/storage') emit('nav:settings-storage');
+        if (page === 'settings/local-model') emit('nav:settings-local');
+        if (page === 'settings/token') emit('nav:settings-token');
+        if (page === 'settings/workspace') emit('nav:settings-workspace');
+        if (page === 'settings/behavior') emit('nav:settings-behavior');
+        if (page === 'settings/data') emit('nav:settings-data');
         break;
       }
       case 'back':

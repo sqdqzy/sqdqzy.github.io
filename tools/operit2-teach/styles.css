@@ -1470,3 +1470,53 @@ body { overflow: hidden; }
   --text-mute: #70727a;
   --line: rgba(255, 255, 255, .08);
 }
+
+/* ===== 扩展管理 / AI 能力模式 / 数据卡片 ===== */
+.ext-tabs { display: flex; align-items: center; gap: 8px; padding: 2px 2px 10px; }
+.ext-tabs .pp-icon { margin-left: 0; }
+.ext-tabs .pp-icon:last-child { margin-left: auto; }
+.ext-hint { margin: 12px 4px 0; font-size: 12px; line-height: 1.65; color: var(--app-text-4); }
+.ext-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 6px; border-bottom: 1px solid var(--app-hairline);
+}
+.ext-ico {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--app-tonal); color: var(--app-tonal-fg);
+}
+.ext-ico .ic { width: 18px; height: 18px; }
+.ext-tx { flex: 1; min-width: 0; }
+.ext-tx b { display: block; font-size: 14px; font-weight: 600; }
+.ext-tx small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--app-text-4); }
+.ext-tx em { display: block; margin-top: 5px; font-size: 12px; line-height: 1.6; color: var(--app-text-2); font-style: normal; }
+.ext-item.warn .ext-tx b { color: var(--app-warn, #f0b86e); }
+.ext-get {
+  align-self: center; height: 32px; padding: 0 14px; border-radius: 16px;
+  border: 1px solid var(--app-outline); background: transparent;
+  color: var(--app-text); font-family: inherit; font-size: 13px; cursor: pointer;
+}
+.mode-opt {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 14px 10px; border: none; border-bottom: 1px solid var(--app-hairline);
+  background: transparent; color: var(--app-text); font-family: inherit; text-align: left; cursor: pointer;
+}
+.mode-opt.on { background: var(--app-selected); border-radius: 12px; }
+.mo-radio {
+  width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%;
+  border: 2px solid var(--app-outline); display: grid; place-items: center;
+}
+.mode-opt.on .mo-radio { border-color: var(--app-primary); }
+.mode-opt.on .mo-radio i { width: 9px; height: 9px; border-radius: 50%; background: var(--app-primary); display: block; }
+.mo-tx { flex: 1; min-width: 0; }
+.mo-tx b { display: block; font-size: 14.5px; }
+.mo-tx small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--app-text-2); }
+.mo-risk { font-size: 11.5px; color: var(--app-text-4); white-space: nowrap; }
+.mo-risk.hi { color: #ff9c8f; }
+.token-card { padding: 16px 14px 14px; }
+.tok-row { display: flex; justify-content: space-between; gap: 12px; }
+.tok-row b { display: block; font-size: 22px; font-weight: 700; }
+.tok-row small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--app-text-4); }
+.tok-bar { height: 6px; margin: 14px 0 10px; border-radius: 99px; background: var(--app-field); overflow: hidden; }
+.tok-bar i { display: block; height: 100%; border-radius: 99px; background: var(--app-primary); }
+.tok-foot { margin: 0; font-size: 12px; line-height: 1.6; color: var(--app-text-2); }
