@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operit2 手机版 · 自助式教学</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- 左侧：教学目录 -->
+  <aside class="tutorial-panel">
+    <header class="panel-head">
+      <div class="brand">Operit2 <span>自助教学</span></div>
+      <p class="panel-sub">左侧点选教学，右侧按指引操作</p>
+      <p class="panel-legend">⤓ 直接跳转到该界面　·　➜ 从当前界面一步步引导前往</p>
+    </header>
+
+    <div class="panel-progress">
+      <div class="bar"><i id="progress-bar"></i></div>
+      <span id="progress-text">0 / 0 已完成</span>
+    </div>
+
+    <div id="tutorial-list" class="tutorial-list"></div>
+
+    <footer class="panel-foot">
+      <button class="ghost-btn" id="reset-all">重置全部进度</button>
+    </footer>
+  </aside>
+
+  <!-- 右侧：手机舞台 -->
+  <main class="stage">
+    <div class="stage-inner">
+      <div class="phone-wrap" id="phone-wrap">
+        <div class="phone" id="phone">
+          <div class="phone-screen">
+            <div class="status-bar">
+              <span class="sb-time">10:21</span>
+              <span class="sb-notch"></span>
+              <span class="sb-icons">
+                <svg viewBox="0 0 20 12" class="sb-svg"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                <svg viewBox="0 0 16 12" class="sb-svg"><path d="M8 10.4a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/><path d="M3.1 6.3a7 7 0 0 1 9.8 0l-1.4 1.4a5 5 0 0 0-7 0L3.1 6.3Z"/><path d="M.4 3.6a11 11 0 0 1 15.2 0l-1.4 1.4a9 9 0 0 0-12.4 0L.4 3.6Z"/></svg>
+                <svg viewBox="0 0 26 12" class="sb-svg"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6"/><path d="M23.5 4v4a2 2 0 0 0 0-4Z"/></svg>
+              </span>
+            </div>
+
+            <div class="screen-body" id="screen-body"></div>
+
+            <div class="home-indicator"></div>
+
+            <!-- 引导覆盖层（限制在手机屏幕内） -->
+            <div class="tutorial-overlay" id="tutorial-overlay" hidden>
+              <div class="spot" id="spot"></div>
+              <div class="coach" id="coach" role="dialog" aria-live="polite">
+                <div class="coach-head">
+                  <span class="coach-count" id="coach-count"></span>
+                  <button class="coach-close" id="coach-close" title="结束教学">✕</button>
+                </div>
+                <h3 id="coach-title"></h3>
+                <p id="coach-body"></p>
+                <div class="coach-actions">
+                  <button class="coach-btn" id="coach-prev">上一步</button>
+                  <button class="coach-btn primary" id="coach-next">下一步</button>
+                </div>
+              </div>
+              <div class="coach-wait" id="coach-wait" hidden>正在前往目标界面…</div>
+            </div>
+
+            <div class="toast" id="toast"></div>
+          </div>
+          <div class="phone-btn power"></div>
+          <div class="phone-btn vol-up"></div>
+          <div class="phone-btn vol-down"></div>
+        </div>
+      </div>
+      <p class="stage-hint">这是可操作的模拟界面，所有数据均为演示；左侧教学会框选并引导你操作。</p>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script src="tutorial.js"></script>
+</body>
+</html>

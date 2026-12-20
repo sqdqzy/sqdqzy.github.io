@@ -1,0 +1,1538 @@
+/* ============================================================
+ * Operit2 手机版 · 模拟 App（仅 UI 逻辑）
+ * 版式按真机截图复刻：
+ * 主界面 / 左侧抽屉 / 设置 / 模型与 AI / 创建供应商 / Shizuku / 初始引导
+ * 所有数据为演示，不会调用真实模型或系统能力。
+ * ============================================================ */
+
+const App = (() => {
+  const STORE_KEY = 'operit2-teach-state-v1';
+
+  /* ---------- 图标（24 网格线性图标） ---------- */
+  const svg = (body, w) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+  const I = {
+    menu: svg('<path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17" stroke-width="2.1"/>'),
+    panel: svg('<rect x="3" y="4.5" width="18" height="15" rx="2.6"/><path d="M9.2 4.5v15"/>'),
+    ring: '<svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="2.6"/></svg>',
+    chevD: svg('<path d="M6.5 9.5 12 15l5.5-5.5"/>', 2),
+    chevU: svg('<path d="M6.5 14.5 12 9l5.5 5.5"/>', 2),
+    chevR: svg('<path d="M9 5.5 15.5 12 9 18.5"/>', 2),
+    arrowL: svg('<path d="M19 12H5m0 0 6-6m-6 6 6 6"/>', 2),
+    arrowR: svg('<path d="M5 12h14m0 0-6-6m6 6-6 6"/>', 2),
+    search: svg('<circle cx="11" cy="11" r="7"/><path d="m16.2 16.2 4 4"/>'),
+    plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+    folder: svg('<path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>'),
+    dots: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+    drag: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="7" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="17" r="1.5"/><circle cx="15" cy="17" r="1.5"/></svg>',
+    sliders: svg('<path d="M4 8h4.5M14 8h6M4 16h9M18.5 16H20"/><circle cx="11.2" cy="8" r="2.4"/><circle cx="15.4" cy="16" r="2.4"/>'),
+    mic: svg('<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'),
+    send: svg('<path d="M12 19V5m0 0-5.5 5.5M12 5l5.5 5.5"/>', 2),
+    expand: svg('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>'),
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/>'),
+    gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.87 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.87-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.87 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 21 11h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1Z"/>'),
+    spark: svg('<path d="M12 3.5v17M3.5 12h17M5.9 5.9l12.2 12.2M18.1 5.9 5.9 18.1" stroke-width="2.1"/>'),
+    monitor: svg('<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 20.5h7M12 17v3.5"/>'),
+    bot: svg('<rect x="4" y="7" width="16" height="12" rx="4"/><circle cx="9.5" cy="13" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13" r="1.3" fill="currentColor" stroke="none"/><path d="M12 4v3"/>'),
+    chip: svg('<rect x="6.5" y="6.5" width="11" height="11" rx="2.4"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>'),
+    pulse: svg('<path d="M3 12h3.5l2-5 3 10 2.5-5H21"/>'),
+    wrench: svg('<path d="M14.7 6.3a3.7 3.7 0 0 0 4.9 4.9l-8.6 8.6a2.6 2.6 0 0 1-3.7-3.7Z"/><path d="M6 4.2a5.2 5.2 0 0 0 3.6 8.8"/>'),
+    palette: svg('<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 2-1.8 0-1.6 1.2-2.2 3-2.2 2.5 0 4-1.3 4-3.8C21 7.2 17 3 12 3Z"/><circle cx="8" cy="9.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="10" r="1.1" fill="currentColor" stroke="none"/>'),
+    database: svg('<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>'),
+    info: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/>'),
+    keyboard: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.4"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/>'),
+    package: svg('<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5Z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>'),
+    bell: svg('<path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5s1.5-1.5 1.5-5.5Z"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/>'),
+    shield: svg('<path d="M12 3.2 19 6v6c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6Z"/>'),
+    terminal: svg('<rect x="3" y="4.5" width="18" height="15" rx="2.6"/><path d="m7.5 10 2.5 2.5L7.5 15M13 15h4"/>'),
+    grid: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'),
+    help: svg('<circle cx="12" cy="12" r="8.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="16.6" r="1.1" fill="currentColor" stroke="none"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.4"/>'),
+    close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2),
+    refresh: svg('<path d="M20 11.5A8 8 0 0 0 6.3 6.3L4 8.5M4 5v3.5h3.5"/><path d="M4 12.5a8 8 0 0 0 13.7 5.2L20 15.5M20 19v-3.5h-3.5"/>'),
+    crop: svg('<path d="M6 3v12.5A2.5 2.5 0 0 0 8.5 18H21"/><path d="M3 6h12.5A2.5 2.5 0 0 1 18 8.5V21"/>'),
+    image: svg('<rect x="3" y="5" width="18" height="14" rx="2.4"/><circle cx="8.6" cy="10.4" r="1.5"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>'),
+    camera: svg('<circle cx="12" cy="12.5" r="3.6"/><path d="M4 8.6h3l1.5-2h7L17 8.6h3v10.8H4Z"/>'),
+    layers: svg('<path d="m12 3.5 8 4.2-8 4.2-8-4.2Z"/><path d="m4 12.2 8 4.2 8-4.2"/>'),
+    terminal2: svg('<path d="M4 6.5h16v11H4z" stroke-width="1.6"/><path d="m8 11 2 2-2 2M12.5 15H16"/>'),
+    globe: svg('<circle cx="12" cy="12" r="8.6"/><path d="M3.6 12h16.8M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4Z"/>'),
+  };
+
+  /* ---------- 数据 ---------- */
+  const OB_PROVIDERS = [
+    { id: 'deepseek', name: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1/chat/completions', models: ['DeepSeek V4 Flash', 'DeepSeek V4'] },
+    { id: 'zhipu', name: '智谱 GLM', endpoint: 'https://open.bigmodel.cn/api/paas/v4/', models: ['Glm 4.7', 'Glm 4.7 Flash'] },
+    { id: 'openai', name: 'OpenAI', endpoint: 'https://api.openai.com/v1/chat/completions', models: ['gpt-4.1', 'gpt-4.1-mini'] },
+    { id: 'anthropic', name: 'Anthropic', endpoint: 'https://api.anthropic.com/v1/messages', models: ['claude-sonnet-4-5'] },
+  ];
+
+  const CATALOG = [
+    { id: 'openai', name: 'OpenAI', glyph: '◎', endpoint: 'https://api.openai.com/v1/chat/completions', models: ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini'] },
+    { id: 'xai', name: 'xAI', glyph: 'X', endpoint: 'https://api.x.ai/v1/chat/completions', models: ['grok-4', 'grok-4-mini'] },
+    { id: 'openai-res', name: 'OpenAI Res…', glyph: '◎', endpoint: 'https://api.openai.com/v1/responses', models: ['gpt-5', 'gpt-5-mini'] },
+    { id: 'anthropic', name: 'Anthropic', glyph: 'A', endpoint: 'https://api.anthropic.com/v1/messages', models: ['claude-sonnet-4-5', 'claude-opus-4-1'] },
+    { id: 'google', name: 'Google Ge…', glyph: 'G', endpoint: 'https://generativelanguage.googleapis.com/v1beta', models: ['gemini-2.5-pro', 'gemini-2.5-flash'] },
+    { id: 'qianfan', name: '百度千帆', glyph: '千', endpoint: 'https://qianfan.baidubce.com/v2/chat/completions', models: ['ernie-4.5', 'ernie-speed'] },
+    { id: 'qwen', name: '通义千问', glyph: '通', endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1', models: ['qwen3-max', 'qwen3-coder'] },
+    { id: 'xfyun', name: '讯飞', glyph: '讯', endpoint: 'https://spark-api-open.xf-yun.com/v1', models: ['spark-4.0'] },
+    { id: 'zhipu', name: '智谱 GLM', glyph: '智', endpoint: 'https://open.bigmodel.cn/api/paas/v4/', models: ['Glm 4.7', 'Glm 4.7 Flash'], dot: true },
+    { id: 'kimi', name: 'Kimi', glyph: 'K', endpoint: 'https://api.moonshot.cn/v1/chat/completions', models: ['kimi-k2', 'kimi-k2-turbo'] },
+  ];
+
+  const defaultProviders = () => ([
+    {
+      id: 'zhipu', name: '智谱 GLM', glyph: '智',
+      endpoint: 'https://open.bigmodel.cn/api/paas/v4/',
+      key: '', models: ['Glm 4.7', 'Glm 4.7 Flash'], enabled: true,
+    },
+  ]);
+
+  const defaultSessions = () => ([
+    { id: 's1', title: 'New Chat', time: '刚刚', messages: [] },
+    {
+      id: 's2', title: '整理今天的待办', time: '昨天',
+      messages: [
+        { role: 'user', text: '帮我把今天的待办整理一下' },
+        { role: 'assistant', text: '好的，先按优先级排一下：\n1. 上午把方案初稿发给同事\n2. 下午三点和小林对一下接口\n3. 晚上整理今天的会议记录\n需要我把它们拆成具体步骤吗？' },
+      ],
+    },
+    {
+      id: 's3', title: '周末旅行计划', time: '周三',
+      messages: [
+        { role: 'user', text: '周末想去附近走走，有什么推荐？' },
+        { role: 'assistant', text: '可以按「两小时车程内」来挑：\n· 山里徒步，人少、当天往返\n· 古镇住一晚，第二天慢一点回来\n你想偏自然一点，还是偏城市一点？' },
+      ],
+    },
+  ]);
+
+  const defaults = () => ({
+    onboarded: false,
+    providers: defaultProviders(),
+    defaultProviderId: 'zhipu',
+    defaultModel: 'Glm 4.7 Flash',
+    sessions: defaultSessions(),
+    activeChat: 's1',
+    ob: {
+      mode: null,
+      permissions: {},
+      pendingPerm: null,
+      providerPick: 'deepseek',
+      fetchedModels: [],
+      defaultModelPick: '',
+      key: '',
+      scope: 'fetched',
+      fetching: false,
+      backupDir: '',
+      shizukuRunning: true,
+    },
+    addDraft: {
+      presetId: '', name: '', endpoint: '', glyph: '',
+      key: '', fetched: [], pick: '', fetching: false,
+    },
+  });
+
+  let state = loadState();
+  let stack = [];
+  let leaveHooks = [];
+  let replyTimer = null;
+  let drawerOpen = false;
+  const ui = { ctx: false, plus: false, ctrl: false, modelSheet: false };
+  const listeners = new Map();
+
+  /* ---------- 持久化 ---------- */
+  function loadState() {
+    const base = defaults();
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return base;
+      const saved = JSON.parse(raw);
+      return Object.assign(base, saved, {
+        ob: Object.assign(base.ob, saved.ob || {}),
+        addDraft: base.addDraft,
+      });
+    } catch (e) { return base; }
+  }
+
+  function saveState() {
+    const { onboarded, providers, defaultProviderId, defaultModel, sessions } = state;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        onboarded, providers, defaultProviderId, defaultModel, sessions,
+      }));
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ---------- 事件 ---------- */
+  function on(event, cb) {
+    if (!listeners.has(event)) listeners.set(event, new Set());
+    listeners.get(event).add(cb);
+    return () => listeners.get(event).delete(cb);
+  }
+  function emit(event) {
+    const set = listeners.get(event);
+    if (set) [...set].forEach((cb) => cb());
+  }
+  function once(event, cb) {
+    const off = on(event, () => { off(); cb(); });
+    return off;
+  }
+
+  /* ---------- 工具 ---------- */
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  function providerById(id) { return state.providers.find((p) => p.id === id) || null; }
+  function defaultProvider() { return providerById(state.defaultProviderId) || state.providers[0]; }
+
+  /** Operit 标志：蓝色圆底 + 小动物头像（近似真机 logo） */
+  function logo(size) {
+    return `<span class="logo" style="width:${size}px;height:${size}px">
+      <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <circle cx="24" cy="24" r="24" fill="#2f7ad8"/>
+        <ellipse cx="24" cy="27.5" rx="12" ry="10.5" fill="#f3f6fc"/>
+        <path d="M12.5 18.5c.6-4.4 5.4-7.5 11.5-7.5s10.9 3.1 11.5 7.5" stroke="#f3f6fc" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="19.6" cy="25.4" r="2.1" fill="#1b3a63"/>
+        <circle cx="28.4" cy="25.4" r="2.1" fill="#1b3a63"/>
+        <path d="M24 29.4c1.7 0 2.9.9 2.9 2 0 1.2-1.2 2-2.9 2s-2.9-.8-2.9-2c0-1.1 1.2-2 2.9-2Z" fill="#1b3a63" opacity=".9"/>
+        <path d="M35 31.5c2.6 1.2 4 3.8 3.4 6.4" stroke="#f3f6fc" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </span>`;
+  }
+
+  /* ---------- 初始引导：页码 + 外框 ---------- */
+  const OB_META = {
+    'ob/agreement': { label: '用户协议', n: 2, t: 4 },
+    'ob/backup': { label: '存储位置', n: 3, t: 4 },
+    'ob/mode': { label: '启动方式', n: 4, t: 4 },
+    'ob/permission': { label: '系统授权', n: 6, t: 7 },
+    'ob/model': { label: '模型配置', n: 7, t: 7 },
+  };
+
+  function obChrome(key, bodyHtml, primaryHtml) {
+    const meta = OB_META[key] || { label: '', n: 1, t: 1 };
+    const first = key === 'ob/agreement';
+    return `
+      <div class="page ob-page">
+        <div class="ob-top">
+          ${logo(30)}
+          <span class="ob-brand">Operit</span>
+          <button class="ob-skip" data-action="ob-skip">跳过</button>
+        </div>
+        <div class="ob-body">${bodyHtml}</div>
+        <div class="ob-bottom">
+          <button class="ob-back" data-action="ob-back" ${first ? 'disabled' : ''}>${I.arrowL}</button>
+          <div class="ob-pill">
+            <span class="lbl">
+              <b>${meta.label}</b>
+              <span class="track"><i style="width:${Math.round((meta.n / meta.t) * 100)}%"></i></span>
+            </span>
+            <span class="num">${meta.n}/${meta.t}</span>
+          </div>
+          ${primaryHtml || ''}
+        </div>
+      </div>`;
+  }
+
+  const obHead = (icon, chip, title, desc, extra) => `
+    <div class="ob-chip"><span>${icon}</span>${chip}</div>
+    <h1 class="ob-h1">${title}</h1>
+    <p class="ob-desc">${desc}</p>
+    ${extra || ''}`;
+
+  /* ---------- 视图 ---------- */
+  const views = {};
+
+  /* 0 · 欢迎 */
+  views['ob/intro'] = () => ({
+    html: `
+      <div class="page ob-page">
+        <div class="ob-intro">
+          ${logo(92)}
+          <h2>Operit</h2>
+          <p class="tagline">让日常任务，从这里变得简单</p>
+          <div class="foot">
+            <button class="btn-lav" id="ob-start" data-action="ob-start">开始 <span>→</span></button>
+          </div>
+        </div>
+      </div>`,
+  });
+
+  /* 1 · 用户协议 */
+  views['ob/agreement'] = () => ({
+    html: obChrome('ob/agreement', `
+      ${obHead(I.info, '用户协议', '用户协议与隐私政策',
+        '请阅读本协议。确认同意后，才能继续完成设备设置。',
+        '<div class="ob-version">版本：2026-07-15</div>')}
+      <div class="doc-box">
+        <h4>人话版协议（非法律版本）</h4>
+        <p>和你一样，我们看到一长串用户协议的时候也会感觉头大，所以我们把中文严谨版协议压缩成这份相对来说更便于理解的版本。</p>
+        <p class="strong">若这份“人话版协议”与中文严谨版不一致，以中文严谨版为准。</p>
+        <p>Operit 2 是在您的设备上运行的开源客户端。我们不运营模型推理服务、不托管聊天记录，也不向您提供共享 API Key。您配置云模型、语音、搜索、绘图、MCP 或其他网络功能时，数据会直接发送给相应服务商，并受其条款和隐私政策约束；本地模型在设备内推理。</p>
+        <p>应用可能使用文件、终端、自动化、系统授权、Root、ADB 和扩展等能力。请在授权前确认这些能力的用途与影响，并自行承担相应风险。</p>
+        <p>聊天记录默认保存在本机。卸载应用会一并删除这些数据，除非你提前备份。</p>
+        <p>AI 生成的内容可能不准确。涉及支付、删除数据、系统设置变更等操作前，请自行确认。</p>
+      </div>`,
+      `<button class="btn-lav" id="ob-agree" data-action="ob-agree">同意 ✓</button>`),
+  });
+
+  /* 2 · 存储位置 */
+  views['ob/backup'] = () => {
+    const dir = '/data/user/0/app.operit.fi…';
+    return {
+      html: obChrome('ob/backup', `
+        ${obHead(I.folder, '存储位置', '确认本地存储位置',
+          '运行时数据和工作区数据相互独立，可以直接输入路径或分别选择目录。')}
+        <div class="mfield" style="margin-top:22px">
+          <span class="mlabel">运行时目录</span>
+          <input id="ob-runtime-dir" value="${dir}">
+          <button class="mfield-act" data-action="toast" data-msg="已打开目录选择（演示）">${I.folder}</button>
+        </div>
+        <div class="mfield">
+          <span class="mlabel">工作区目录</span>
+          <input id="ob-workspace-dir" value="${dir}">
+          <button class="mfield-act" data-action="toast" data-msg="已打开目录选择（演示）">${I.folder}</button>
+        </div>
+        <p class="ob-note">这两个目录会分别保存运行时状态和用户工作区，确认后由本机 Host 直接挂载。</p>`,
+        `<button class="btn-lav" id="ob-backup-next" data-action="ob-backup-next">确认 →</button>`),
+    };
+  };
+
+  /* 3 · 启动方式 */
+  views['ob/mode'] = () => {
+    const mode = state.ob.mode;
+    const card = (id, icon, title, desc) => `
+      <button class="mcard ${mode === id ? 'on' : ''}" id="ob-mode-${id}" data-action="ob-mode" data-mode="${id}">
+        <span class="mci">${icon}</span>
+        <span class="mct"><b>${title}</b><small>${desc}</small></span>
+        <span class="mcr"></span>
+      </button>`;
+    return {
+      html: obChrome('ob/mode', `
+        ${obHead(I.sliders, '启动方式', '选择上手方式',
+          '可以配置新环境、导入 Operit1 数据、加入已有设备空间，或从以前的备份恢复聊天记录。')}
+        <div style="height:18px"></div>
+        ${card('quickStart', I.spark, '快速开始', '配置模型供应商，直接完成基础设置')}
+        ${card('operit1Import', I.layers, '从 Operit1 导入', '导入旧版配置和数据')}
+        ${card('deviceSpace', I.monitor, '加入已有设备空间', '扫描附近设备空间，加入后直接同步模型和数据')}
+        ${card('chatRestore', I.refresh, '从以前的备份恢复', '找回重装前或卸载前保存在外部目录的聊天记录')}`,
+        `<button class="btn-lav" id="ob-mode-next" data-action="ob-mode-next" ${mode ? '' : 'disabled'}>继续 →</button>`),
+    };
+  };
+
+  /* 4 · 系统授权 */
+  const PERMISSIONS = [
+    { id: 'notification', icon: 'bell', title: '通知', desc: 'Host 需要通知授权来显示前台服务、任务进度和工具执行结果。', ask: '是否允许“Operit2”发送通知？' },
+    { id: 'location', icon: 'globe', title: '位置信息', desc: '用于附近设备发现、基于位置的搜索与天气等能力。', ask: '是否允许“Operit2”获取此设备的位置信息？' },
+    { id: 'bluetooth', icon: 'ring', title: '蓝牙连接', desc: 'Host 需要蓝牙扫描与连接授权来发现和连接设备。', ask: '是否允许“Operit2”获取附近设备信息？' },
+    { id: 'overlay', icon: 'panel', title: '悬浮入口', desc: 'Host 需要系统悬浮窗授权来在其他应用中显示入口。' },
+    { id: 'battery', icon: 'pulse', title: '持续任务', desc: '用于后台同步、协作和长任务。「已授权」表示已忽略 Android 电池优化。' },
+    { id: 'shizuku', icon: 'shield', title: '内置 Shizuku', desc: '可选。已随 Operit 内置，通过 Root 或无线调试激活即可使用，无需另外安装 Shizuku。' },
+  ];
+
+  views['ob/permission'] = () => {
+    const perms = state.ob.permissions;
+    const pending = state.ob.pendingPerm;
+    const perm = PERMISSIONS.find((p) => p.id === pending);
+    return {
+      html: obChrome('ob/permission', `
+        ${obHead(I.shield, '系统授权', '授权必要权限',
+          '这些权限用于 Host 与系统能力，未授权的功能将不可用；也可以稍后在「设置 → 工具与权限」补上。')}
+        <div style="height:16px"></div>
+        ${PERMISSIONS.map((p) => {
+          const ok = !!perms[p.id];
+          return `
+            <div class="pcard ${ok ? 'granted' : ''}">
+              <span class="pci">${ok ? I.check : ''}</span>
+              <div class="ptx">
+                <b>${p.title}</b>
+                <p>${p.desc}</p>
+              </div>
+              ${ok
+                ? '<span class="pca">已授权</span>'
+                : `<button class="pca" id="ob-perm-${p.id}" data-action="ob-perm" data-perm="${p.id}">去授权</button>`}
+            </div>`;
+        }).join('')}`,
+        `<button class="btn-lav" id="ob-perm-next" data-action="ob-perm-next">继续 →</button>`)
+        + (perm ? `
+        <div class="pd-dim"></div>
+        <div class="pd">
+          <div class="pdi">${I[perm.id === 'notification' ? 'bell' : perm.id === 'bluetooth' ? 'layers' : 'globe']}</div>
+          <b>${perm.ask}</b>
+          <p>${perm.desc}</p>
+          <div class="pd-actions">
+            <button data-action="perm-deny">禁止</button>
+            <button data-action="perm-allow">始终允许</button>
+          </div>
+        </div>` : ''),
+    };
+  };
+
+  /* 5 · 模型配置 */
+  views['ob/model'] = () => {
+    const ob = state.ob;
+    const provider = OB_PROVIDERS.find((p) => p.id === ob.providerPick) || OB_PROVIDERS[0];
+    const models = ob.fetchedModels.length ? ob.fetchedModels : [];
+    return {
+      html: obChrome('ob/model', `
+        ${obHead(I.spark, '模型配置', '完成模型配置', '选择模型供应商，填写 API Key，拉取并设置默认模型。')}
+        <div style="height:20px"></div>
+        <div class="mfield focus">
+          <span class="mlabel">模型供应商</span>
+          <select id="ob-provider" data-action="ob-provider">
+            ${OB_PROVIDERS.map((p) => `<option value="${p.id}" ${p.id === provider.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+          </select>
+          <span class="mchev">${I.chevD}</span>
+        </div>
+        <div class="mfield filled">
+          <span class="mlabel">服务地址</span>
+          <input id="ob-endpoint" value="${esc(provider.endpoint)}">
+          <span class="mchev">${I.chevD}</span>
+        </div>
+        <div class="mfield filled">
+          <span class="mlabel">API Key</span>
+          <input id="ob-key" placeholder="API Key" value="${esc(ob.key)}">
+        </div>
+        <button class="btn-olive" id="ob-model-fetch" data-action="ob-model-fetch" ${ob.fetching ? 'disabled' : ''}>
+          ${I.refresh}<span>${ob.fetching ? '正在拉取模型…' : '拉取可用模型'}</span>
+        </button>
+
+        ${models.length ? `
+          <div class="seg full" style="margin-top:20px">
+            <button class="${ob.scope === 'fetched' ? 'on' : ''}" data-action="ob-scope" data-scope="fetched">仅拉取到的</button>
+            <button class="${ob.scope === 'history' ? 'on' : ''}" data-action="ob-scope" data-scope="history">包含历史</button>
+          </div>
+          <div class="mfield focus" style="margin-top:14px">
+            <span class="mlabel">默认模型</span>
+            <select id="ob-model-pick" data-action="ob-model-pick">
+              <option value="">请选择</option>
+              ${models.map((m) => `<option value="${esc(m)}" ${m === ob.defaultModelPick ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+            </select>
+            <span class="mchev">${I.chevD}</span>
+          </div>` : ''}`,
+        `<button class="btn-lav" id="ob-model-done" data-action="ob-model-done" ${ob.defaultModelPick ? '' : 'disabled'}>继续 →</button>`),
+    };
+  };
+
+  /* ---------- 主界面：聊天页 ---------- */
+  const SPARK = `${I.spark}`;
+
+  function ctxPanelHtml() {
+    return `
+      <div class="pop ctx-pop">
+        <div class="pp-head">
+          <b>上下文占用</b>
+          <div class="seg"><span class="on">分段</span><span>仪表</span></div>
+          <button class="pp-icon" data-action="toast" data-msg="已刷新占用（演示）">${I.refresh}</button>
+          <span class="pp-chip">压缩</span>
+        </div>
+        <div class="ctx-line">
+          <div class="ctx-main"><b>0</b><span>/ 172k（最大 203k）</span></div>
+          <div class="ctx-side">入 0 · 出 0<br><span>缓存命中 —</span></div>
+        </div>
+        <div class="ctx-bar"><i></i></div>
+        <div class="ctx-chips">
+          <span><i class="d"></i>窗口 0</span>
+          <span><i class="d"></i>输入 0</span>
+          <span><i class="d"></i>输出 0</span>
+          <span class="muted">剩余 172k</span>
+        </div>
+        <div class="pp-div"></div>
+        <div class="pp-head">
+          <b>节点与路由</b>
+          <span class="badge-green">● 1/1</span>
+          <span class="pp-muted">名/态</span>
+          <button class="pp-icon" data-action="toast" data-msg="添加节点（演示）">${I.plus}</button>
+        </div>
+        <div class="node-row">
+          <span class="node-dot">${I.ring}</span>
+          <span class="node-name">android-ANN-AN00</span>
+          <span class="chip-run">运行</span>
+        </div>
+      </div>`;
+  }
+
+  function plusMenuHtml() {
+    return `
+      <div class="pop plus-pop">
+        <div class="pop-label">输入</div>
+        <div class="plus-grid">
+          <button class="plus-cell" data-action="toast" data-msg="选择文件（演示）">
+            <span class="pc-ico">${I.terminal2}</span><span>文件</span>
+          </button>
+          <button class="plus-cell" data-action="toast" data-msg="选择照片（演示）">
+            <span class="pc-ico">${I.image}</span><span>照片</span>
+          </button>
+          <button class="plus-cell" data-action="toast" data-msg="调用相机（演示）">
+            <span class="pc-ico">${I.camera}</span><span>拍照</span>
+          </button>
+        </div>
+        <div class="pop-label">上下文与能力</div>
+        <button class="pop-row" data-action="toast" data-msg="技能与工具包（演示）">
+          <span class="pr-ico">${I.spark}</span>
+          <span class="pr-tx"><b>技能与工具包</b><small>Package · Skill · MCP</small></span>
+          <span class="pr-a">${I.chevR}</span>
+        </button>
+        <button class="pop-row" data-action="toast" data-msg="设备实时感知（演示）">
+          <span class="pr-ico">${I.pulse}</span>
+          <span class="pr-tx"><b>设备实时感知</b><small>屏幕内容 · 当前通知 · 当前…</small></span>
+          <span class="pr-badge">3</span>
+        </button>
+      </div>`;
+  }
+
+  function ctrlMenuHtml() {
+    return `
+      <div class="pop ctrl-pop">
+        <div class="seg full">
+          <button class="on" data-action="ctrl-tab" data-tab="ctrl">控制</button>
+          <button data-action="toast" data-msg="插件 0/2（演示）">插件 <span class="seg-num">0/2</span></button>
+        </div>
+        <div class="ctrl-head"><span>工具</span><span class="pp-muted">仅限当前工作区读写</span></div>
+        <div class="seg full tools">
+          <button>禁用</button>
+          <button data-action="toast" data-msg="已切换为只读（演示）">只读</button>
+          <button class="on" data-action="toast" data-msg="已切换为读写（演示）">读写</button>
+          <button data-action="toast" data-msg="已切换为完整（演示）">完整</button>
+        </div>
+        <div class="ctrl-head" style="margin-top:16px"><span>行为</span></div>
+        <div class="pop-row static">
+          <span class="pr-ico">${I.pulse}</span>
+          <span class="pr-tx"><b>流式输出</b><small>逐字实时输出响应</small></span>
+          <span class="toggle"><i></i></span>
+        </div>
+      </div>`;
+  }
+
+  function modelSheetHtml() {
+    const dp = defaultProvider();
+    return `
+      <div class="pop model-pop">
+        <div class="ms-row">
+          <span class="ms-k">${I.spark} 思考程度：</span>
+          <span class="ms-v">enabled</span>
+          <span class="toggle"><i></i></span>
+        </div>
+        <div class="ms-row">
+          <span class="ms-k">模型 <b>${esc(state.defaultModel || '未选择')}</b>
+            <span class="pp-muted">· ${esc(dp ? dp.name : '未配置')}</span></span>
+          <button class="pp-chip" data-action="model-config">配置管理</button>
+        </div>
+        <div class="ms-prov">
+          <span class="ms-prov-ico">${I.spark}</span>
+          <span>${esc(dp ? dp.name : '未配置')}</span>
+          <span class="ms-cnt">${(dp && dp.models.length) || 0} ${I.chevD}</span>
+        </div>
+      </div>`;
+  }
+
+  function drawerHtml() {
+    if (!drawerOpen) return '';
+    return `
+      <div class="drawer-dim" data-action="drawer-close"></div>
+      <aside class="drawer">
+        <div class="dr-head">
+          <b>Operit</b>
+          <span class="dr-chip">工作区</span>
+        </div>
+        <div class="dr-newrow">
+          <button class="dr-new" id="drawer-new-chat" data-action="drawer-new">${I.plus} 新建对话</button>
+          <button class="dr-search" data-action="toast" data-msg="搜索会话（演示）">${I.search}</button>
+        </div>
+        <div class="dr-scroll">
+          <div class="dr-ghead" data-action="toast" data-msg="未关联项目（演示）">
+            <span>未关联项目</span>
+            <span class="gr">${I.dots}${I.chevU}</span>
+          </div>
+          <div class="dr-ghead sub">
+            <span class="gi">${I.folder} 未分组</span>
+            <span class="gr">${I.dots}${I.chevU}</span>
+          </div>
+          ${state.sessions.map((s) => `
+            <div class="dr-item ${s.id === state.activeChat ? 'on' : ''}" data-action="drawer-chat" data-id="${s.id}">
+              <span class="drag">${I.drag}</span>
+              <span class="t">${esc(s.title)}</span>
+              <span class="more">${I.dots}</span>
+            </div>`).join('')}
+          <div class="dr-kit" data-action="toast" data-msg="编程套装（演示）">
+            <span class="gi">${I.terminal} 编程套装</span>
+            <span class="dot"></span>
+          </div>
+        </div>
+        <div class="dr-foot">
+          <button class="dr-pill" data-action="toast" data-msg="包管理（演示）">${I.package} 包管理</button>
+          <button class="dr-pill" id="drawer-settings" data-action="drawer-settings">${I.gear} 设置</button>
+          <button class="dr-pill icon" data-action="toast" data-msg="主题切换（演示）">${I.sun}</button>
+        </div>
+      </aside>`;
+  }
+
+  function chatHtml() {
+    const s = state.sessions.find((x) => x.id === state.activeChat) || state.sessions[0];
+    return `
+      <div class="page main-page">
+        <div class="topbar">
+          <button class="tb-icon" id="nav-menu" data-action="drawer-open" title="会话与设置">${I.menu}</button>
+          <div class="ttl">${esc(s.title)}</div>
+          <button class="ctx-pill" data-action="ctx-toggle">
+            <span class="pill-ring">${I.ring}</span>
+            <span>0%</span><span class="sep">·</span><span>本机</span>
+            ${I.chevD}
+          </button>
+          <button class="tb-icon" data-action="ctx-toggle" title="上下文与节点">${I.panel}</button>
+        </div>
+
+        ${ui.ctx ? ctxPanelHtml() : ''}
+
+        ${s.messages.length ? `
+          <div class="chat-scroll" id="chat-list">
+            ${s.messages.map((m) => `
+              <div class="msg ${m.role === 'user' ? 'user' : 'bot'}">
+                ${m.role === 'user' ? '' : `<div class="mav">${logo(24)}</div>`}
+                <div class="bubble">${esc(m.text)}</div>
+              </div>`).join('')}
+          </div>` : `
+          <div class="chat-empty">
+            <div class="hero">有什么可以帮你？<span class="caret"></span></div>
+            <div class="hero-sub">新对话已就绪，随时开始</div>
+          </div>`}
+
+        <div class="composer">
+          <div class="cmp-input">
+            <textarea id="chat-input" rows="1" placeholder="向 Operit 提问"></textarea>
+            <button class="cmp-icon" data-action="toast" data-msg="展开输入区（演示）">${I.expand}</button>
+          </div>
+          <div class="cmp-row">
+            <button class="model-chip" data-action="model-sheet-toggle">
+              ${I.spark}<span>${esc(state.defaultModel || '选择模型')}</span>${I.chevD}
+            </button>
+            <div class="cmp-actions">
+              <button class="cmp-icon" data-action="ctrl-toggle" title="控制与插件">${I.sliders}</button>
+              <button class="cmp-icon" data-action="plus-toggle" title="附件与能力">${ui.plus ? I.close : I.plus}</button>
+              <button class="mic" id="chat-send" data-action="chat-send" title="发送">${I.mic}</button>
+            </div>
+          </div>
+        </div>
+
+        ${ui.plus ? plusMenuHtml() : ''}
+        ${ui.ctrl ? ctrlMenuHtml() : ''}
+        ${ui.modelSheet ? modelSheetHtml() : ''}
+        ${drawerHtml()}
+      </div>`;
+  }
+
+  views['main'] = () => ({
+    html: chatHtml(),
+    mounted: () => {
+      const list = $('#chat-list');
+      if (list) list.scrollTop = list.scrollHeight;
+      const input = $('#chat-input');
+      if (input) {
+        const grow = () => {
+          input.style.height = 'auto';
+          const h = input.scrollHeight + 2;
+          input.style.height = Math.min(h, 110) + 'px';
+          input.style.overflowY = h > 110 ? 'auto' : 'hidden';
+        };
+        grow();
+        input.addEventListener('input', grow);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+        });
+      }
+    },
+  });
+  views['chat'] = views['main'];
+
+  /* ---------- 设置 ---------- */
+  const headBack = (title) => `
+    <div class="list-head">
+      <button class="tb-icon" data-action="back">${I.arrowL}</button>
+      <h1>${title}</h1>
+    </div>`;
+
+  const srow = (o) => `
+    <button class="srow" ${o.id ? `id="${o.id}"` : ''} ${o.action ? `data-action="${o.action}"` : o.page ? `data-action="nav" data-page="${o.page}"` : `data-action="toast" data-msg="${o.msg || '演示'}"`}>
+      <span class="si">${o.icon}</span>
+      <span class="st"><b>${o.title}</b><small>${o.desc}</small></span>
+      ${o.arrow ? `<span class="sa">${I.chevR}</span>` : ''}
+    </button>`;
+
+  views['settings'] = () => ({
+    html: `
+      <div class="page">
+        <div class="list-head">
+          <button class="tb-icon" data-action="back" title="返回对话">${I.menu}</button>
+          <h1>设置</h1>
+        </div>
+        <div class="list-scroll">
+          <div class="card" style="margin-bottom:4px">
+            ${srow({ icon: I.monitor, title: '设备空间', desc: '连接、同步、协同', arrow: true, msg: '设备空间（演示）' })}
+          </div>
+
+          <div class="group-label">AI 与创作</div>
+          <div class="card">
+            ${srow({ id: 'nav-settings-model', page: 'settings/model', icon: I.bot, title: '模型与 AI', desc: '模型、Key、上下文' })}
+            ${srow({ icon: I.chip, title: '本地模型', desc: 'LLM、下载、STT / TTS', msg: '本地模型（演示）' })}
+            ${srow({ icon: I.pulse, title: 'Token 用量报告', desc: '模型用量、缓存与费用', msg: 'Token 用量报告（演示）' })}
+          </div>
+
+          <div class="group-label">工作与自动化</div>
+          <div class="card">
+            ${srow({ id: 'nav-settings-tools', page: 'settings/tools', icon: I.wrench, title: '工具与权限', desc: 'AI 能力、系统授权、扩展' })}
+            ${srow({ icon: I.terminal, title: '工作区与浏览器', desc: '文件、终端、浏览器', msg: '工作区与浏览器（演示）' })}
+          </div>
+
+          <div class="group-label">显示与交互</div>
+          <div class="card">
+            ${srow({ icon: I.sliders, title: '全局行为设置', desc: '应用语言、聊天布局与输入交互', msg: '全局行为设置（演示）' })}
+            ${srow({ icon: I.palette, title: '外观与交互', desc: '主题、气泡与交互', msg: '外观与交互（演示）' })}
+          </div>
+
+          <div class="group-label">数据与系统</div>
+          <div class="card">
+            ${srow({ icon: I.database, title: '数据与备份', desc: '本地备份、导入与导出', msg: '数据与备份（演示）' })}
+            ${srow({ id: 'settings-about', page: 'settings/about', icon: I.info, title: '关于 Operit', desc: '版本、源码、开源许可' })}
+          </div>
+        </div>
+      </div>`,
+  });
+
+  views['settings/tools'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('工具与权限')}
+        <div class="list-scroll">
+          <div class="group-label">系统授权</div>
+          <div class="card">
+            ${srow({ id: 'nav-settings-shizuku', page: 'settings/shizuku', icon: I.shield, title: '内置 Shizuku', desc: '已内置于 Operit，无需单独安装；通过 Root 或无线调试激活' })}
+            ${srow({ icon: I.chip, title: 'UI 自动化', desc: '可选。Android 11+ 可用已授权的 Shizuku 或 Root UI server', msg: 'UI 自动化（演示）' })}
+            ${srow({ icon: I.bell, title: '通知', desc: '显示前台服务、任务进度与工具执行结果', msg: '通知（演示）' })}
+            ${srow({ icon: I.pulse, title: '持续任务', desc: '后台同步、协作与长任务，需要忽略电池优化', msg: '持续任务（演示）' })}
+          </div>
+          <div class="group-label">AI 能力</div>
+          <div class="card">
+            ${srow({ icon: I.terminal, title: '终端与命令', desc: '在对话中执行命令、读写工作区文件', msg: '终端与命令（演示）' })}
+            ${srow({ icon: I.grid, title: '扩展与插件', desc: 'MCP、技能包与自动化脚本', msg: '扩展与插件（演示）' })}
+          </div>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- Shizuku ---------- */
+  views['settings/shizuku'] = () => {
+    const running = !!state.ob.shizukuRunning;
+    const card = (o) => `
+      <div class="sz-card ${o.plain ? 'plain' : ''}">
+        <span class="sz-ico">${o.icon}</span>
+        <div class="sz-txt">
+          <b>${o.title}</b>
+          ${o.desc ? `<p>${o.desc}</p>` : ''}
+          ${o.body || ''}
+        </div>
+      </div>`;
+    return {
+      html: `
+        <div class="page">
+          <div class="sz-head">
+            <h1>内置 Shizuku</h1>
+            <button class="tb-icon" data-action="toast" data-msg="内置 Shizuku 设置（演示）">${I.gear}</button>
+            <button class="tb-icon" data-action="toast" data-msg="更多（演示）">${I.dots}</button>
+          </div>
+          <div class="sz-scroll">
+            <div class="sz-status">
+              <span class="sz-ico small">${I.check}</span>
+              <div class="sz-txt">
+                <b>${running ? '内置 Shizuku 正在运行' : '内置 Shizuku 未运行'}</b>
+                <p>${running ? '版本 13.5，adb · 已内置于 Operit，无需单独安装 Shizuku' : '已内置于 Operit；点按下方「启动」通过无线调试激活'}</p>
+              </div>
+            </div>
+
+            <div class="sz-card">
+              <span class="sz-ico">${I.gear}</span>
+              <div class="sz-txt">
+                <b>已授权 8 个应用</b>
+                <p>点按以管理授权的应用</p>
+              </div>
+            </div>
+
+            <div class="sz-card">
+              <span class="sz-ico">${I.terminal}</span>
+              <div class="sz-txt">
+                <b>在终端应用中使用 Shizuku</b>
+                <p>在您喜欢的终端应用中通过 Shizuku 运行命令</p>
+              </div>
+            </div>
+
+            ${card({
+              icon: I.shield, plain: true,
+              title: '通过无线调试启动',
+              desc: '在 Android 11 或更高版本上，您可以直接从您的设备启用无线调试并启动 Shizuku，无需连接到计算机。',
+              body: `
+                <p class="sz-link">请先查看分步骤指南。</p>
+                <div class="sz-pills">
+                  <button class="sz-pill" data-action="toast" data-msg="分步骤指南（演示）">${I.globe} 分步骤指南</button>
+                  <button class="sz-pill" data-action="toast" data-msg="已打开无线调试配对（演示）">${I.ring} 配对</button>
+                  <button class="sz-pill" id="shizuku-start" data-action="shizuku-start">${I.send} ${running ? '已启动' : '启动'}</button>
+                </div>`,
+            })}
+
+            ${card({
+              icon: I.bot, plain: true,
+              title: '通过连接电脑启动（使用 adb）',
+              desc: '对于没有 root 的设备需要借助 adb 来启动 Shizuku（需要连接电脑）。这个过程每次设备重新启动后需要重新进行。',
+              body: `<div class="sz-pills">
+                  <button class="sz-pill" data-action="toast" data-msg="查看指令（演示）">${I.terminal} 查看指令</button>
+                </div>`,
+            })}
+
+            ${card({
+              icon: I.grid, plain: true,
+              title: '启动（针对已 root 设备）',
+              desc: '另外，Shizuku 可以在开机时自动启动。如果没有，请检查您的系统或是第三方工具是否限制了 Shizuku。',
+              body: `
+                <p class="sz-link">您可以参考 Don't kill my app!</p>
+                <p class="sz-note">如果您正在使用 Magisk，可以尝试 Sui。对于 root 用户，它将最终取代 Shizuku。注意，已有的应用需要一点点修改来使用 Sui。</p>
+                <div class="sz-pills">
+                  <button class="sz-pill" data-action="shizuku-start">${I.send} ${running ? '已启动' : '启动'}</button>
+                </div>`,
+            })}
+
+            <div class="sz-card">
+              <span class="sz-ico">${I.help}</span>
+              <div class="sz-txt">
+                <b>了解 Shizuku</b>
+                <p>了解如何使用 Shizuku 开发</p>
+              </div>
+            </div>
+          </div>
+        </div>`,
+    };
+  };
+
+  views['settings/about'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('关于 Operit')}
+        <div class="list-scroll">
+          <div class="about-head">
+            ${logo(52)}
+            <div>
+              <b>Operit</b>
+              <small>版本 2.0.0 · 教学演示版</small>
+            </div>
+          </div>
+
+          <div class="group-label">教学</div>
+          <div class="card">
+            ${srow({ id: 'replay-onboarding', action: 'replay-onboarding', icon: I.refresh, title: '关于初始引导的教学', desc: '重新回到初始引导界面，从头再走一遍' })}
+          </div>
+
+          <div class="group-label">项目</div>
+          <div class="card">
+            ${srow({ icon: I.bot, title: '开发者 AAswordman', desc: 'Operit2 作者', msg: '开发者 AAswordman' })}
+            ${srow({ icon: I.globe, title: '官方网站', desc: 'web.operit.app', msg: '官方网站：web.operit.app' })}
+            ${srow({ icon: I.terminal, title: '项目源码', desc: 'github.com/AAswordman/Operit2', msg: '项目源码：github.com/AAswordman/Operit2' })}
+            ${srow({ icon: I.shield, title: '开源许可证', desc: 'AGPL-3.0', msg: '开源许可证：AGPL-3.0' })}
+          </div>
+
+          <p class="about-foot">© 2025 - 2026 Operit. 保留所有权利。</p>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 模型与 AI ---------- */
+  views['settings/model'] = () => {
+    const dp = defaultProvider();
+    return {
+      html: `
+        <div class="page">
+          ${headBack('模型与 AI')}
+          <div class="list-scroll">
+            <button class="assign-card" data-action="nav" data-page="settings/model/assign">
+              <span class="si">${I.grid}</span>
+              <span class="st"><b>功能模型分配</b><small>0/10 跟随主模型</small></span>
+              <span class="sa">${I.chevR}</span>
+            </button>
+
+            <div class="group-label">模型供应商</div>
+            ${state.providers.map((p) => `
+              <div class="prov-card">
+                <span class="prov-ico big">${esc(p.glyph || p.name.slice(0, 1))}</span>
+                <div class="prov-tx">
+                  <b>${esc(p.name)}</b>
+                  <small>${esc(p.endpoint)}</small>
+                  <small>${p.models.length} 个模型 · ${esc(p.models[0] || '')}</small>
+                </div>
+                ${p.id === state.defaultProviderId
+                  ? '<span class="badge-def">默认</span>'
+                  : `<button class="btn-text" data-action="model-default" data-id="${p.id}">设为默认</button>`}
+              </div>`).join('')}
+
+            <button class="add-prov" id="model-add" data-action="nav" data-page="settings/model/add">
+              ${I.plus} 添加供应商
+            </button>
+
+            <p class="hint-line">
+              当前聊天模型：${esc(dp ? dp.name : '未配置')} · ${esc(state.defaultModel || '未选择')}。
+              初始引导只会配置一个默认模型，需要更多模型时在这里继续添加供应商。
+            </p>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 创建供应商（选择） ---------- */
+  views['settings/model/add'] = () => ({
+    html: `
+      <div class="page sheet-page">
+        <div class="behind-head">
+          <button class="tb-icon" data-action="back">${I.arrowL}</button>
+          <h1>模型与 AI</h1>
+        </div>
+        <div class="sheet-dim" data-action="back"></div>
+        <div class="sheet">
+          <h2>创建供应商</h2>
+          <div class="search-box">
+            ${I.search}
+            <input id="prov-search" placeholder="搜索供应商">
+          </div>
+          <div class="sheet-body">
+            <div class="sheet-label">订阅</div>
+            <button class="prov-row" data-action="add-preset" data-id="openai">
+              <span class="prov-ico">◎</span><span class="prov-name">OpenAI Co…</span>
+            </button>
+
+            <div class="sheet-label">来自插件</div>
+            <p class="sheet-hint">安装并启用提供 AI 供应商的插件后，供应商会显示在这里。</p>
+
+            <div class="sheet-label">供应商</div>
+            <div class="prov-grid">
+              ${CATALOG.map((p) => `
+                <button class="prov-cell" data-action="add-preset" data-id="${p.id}">
+                  <span class="prov-ico">${esc(p.glyph)}</span>
+                  <span class="prov-name">${esc(p.name)}</span>
+                  ${p.dot ? '<i class="dot-green"></i>' : ''}
+                </button>`).join('')}
+            </div>
+          </div>
+          <div class="sheet-foot">
+            <button class="sheet-cancel" data-action="back">取消</button>
+          </div>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 创建供应商（表单） ---------- */
+  views['settings/model/edit'] = () => {
+    // 直接跳到表单时给一个默认模板，避免空白
+    const d = state.addDraft.name ? state.addDraft : {
+      presetId: 'openai', name: 'OpenAI', glyph: '◎',
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      key: '', fetched: [], pick: '', fetching: false,
+    };
+    return {
+      html: `
+        <div class="page sheet-page">
+          <div class="behind-head">
+            <button class="tb-icon" data-action="back">${I.arrowL}</button>
+            <h1>模型与 AI</h1>
+          </div>
+          <div class="sheet-dim" data-action="back"></div>
+          <div class="sheet tall">
+            <div class="sheet-title">
+              <button class="tb-icon" data-action="back">${I.arrowL}</button>
+              <h2>创建供应商</h2>
+            </div>
+            <div class="sheet-body">
+              <div class="form-box">
+                <label>档案名称</label>
+                <input id="add-name" value="${esc(d.name)}">
+              </div>
+              <div class="form-box">
+                <label>供应商类型</label>
+                <div class="form-select">
+                  <span class="prov-ico tiny">${esc(d.glyph || '◎')}</span>
+                  <span>${esc(d.name)}</span>
+                  <span class="mchev">${I.chevU}${I.chevD}</span>
+                </div>
+              </div>
+              <div class="form-box">
+                <label>API 地址</label>
+                <input id="add-endpoint" value="${esc(d.endpoint)}">
+              </div>
+
+              <div class="sec-row"><span>账号</span><button data-action="toast" data-msg="添加账号（演示）">${I.plus}</button></div>
+              <div class="form-box">
+                <label>API Key</label>
+                <input id="add-key" placeholder="粘贴你的 API Key" value="${esc(d.key)}">
+              </div>
+
+              <div class="sec-row"><span>高级设置</span><button data-action="toast" data-msg="高级设置已展开">${I.chevU}</button></div>
+              <div class="form-box">
+                <label>自定义 Headers</label>
+                <div class="hdr-box">{}</div>
+              </div>
+              <div class="form-2">
+                <div class="form-box">
+                  <label>每分钟请求数</label>
+                  <input id="add-rpm" value="0">
+                </div>
+                <div class="form-box">
+                  <label>最大并发请求</label>
+                  <input id="add-conc" value="1">
+                </div>
+              </div>
+
+              <button class="btn-olive" id="model-fetch" data-action="model-fetch" ${d.fetching ? 'disabled' : ''}>
+                ${I.refresh}<span>${d.fetching ? '正在拉取模型…' : '拉取可用模型'}</span>
+              </button>
+
+              ${d.fetched.length ? `
+                <div class="form-box" style="margin-top:16px">
+                  <label>默认模型</label>
+                  <select id="model-pick" data-action="model-pick">
+                    <option value="">请选择模型</option>
+                    ${d.fetched.map((m) => `<option value="${esc(m)}" ${m === d.pick ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+                  </select>
+                  <span class="mchev">${I.chevD}</span>
+                </div>` : ''}
+            </div>
+            <div class="sheet-foot">
+              <button class="sheet-cancel" data-action="back">取消</button>
+              <button class="btn-lav" id="model-save" data-action="model-save">保存</button>
+            </div>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 功能模型分配 ---------- */
+  const ASSIGN_ROWS = [
+    ['聊天', 'Zhipu GLM · Glm 4.7 Flash', false],
+    ['对话标题', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['总结', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['记忆', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['群聊发言规划', 'Zhipu GLM · Deepseek V4 Flash', false],
+  ];
+  const ASSIGN_MORE = [
+    ['UI 控制', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['翻译', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['文本检索', 'Zhipu GLM · Deepseek V4 Flash', false],
+    ['图片识别', 'Zhipu GLM · De…', true],
+    ['音频识别', 'Zhipu GLM · De…', true],
+    ['视频识别', 'Zhipu GLM · De…', true],
+  ];
+
+  views['settings/model/assign'] = () => {
+    const row = ([name, sub, warn]) => `
+      <button class="as-row" data-action="toast" data-msg="${esc(name)}的模型分配（演示）">
+        <span class="as-tx">
+          <b>${name}</b>
+          <small>${I.spark} ${sub}${warn ? ' <em>⚠ 当前模型配置未开…</em>' : ''}</small>
+        </span>
+        <span class="sa">${I.chevR}</span>
+      </button>`;
+    return {
+      html: `
+        <div class="page">
+          ${headBack('模型与 AI')}
+          <div class="list-scroll">
+            <div class="assign-panel">
+              <div class="ap-head">
+                <span class="si">${I.grid}</span>
+                <b>功能模型分配</b>
+                <span class="sa">${I.chevU}</span>
+              </div>
+              <div class="ap-sub">
+                <span class="ap-chip">0/10 跟随主模型</span>
+                <span class="ap-all">${I.ring} 全部跟随</span>
+              </div>
+              ${ASSIGN_ROWS.map(row).join('')}
+              <div class="ap-more">
+                <span>${I.chevU} 更多高级与多模态配置（6）</span>
+                <span class="ap-badge">6 个独立配置</span>
+              </div>
+              ${ASSIGN_MORE.map(row).join('')}
+            </div>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 导航 ---------- */
+  const ROUTES = {
+    'main': ['main'],
+    'chat': ['main'],
+    'settings': ['main', 'settings'],
+    'settings/tools': ['main', 'settings', 'settings/tools'],
+    'settings/model': ['main', 'settings', 'settings/model'],
+    'settings/model/assign': ['main', 'settings', 'settings/model', 'settings/model/assign'],
+    'settings/model/add': ['main', 'settings', 'settings/model', 'settings/model/add'],
+    'settings/model/edit': ['main', 'settings', 'settings/model', 'settings/model/edit'],
+    'settings/shizuku': ['main', 'settings', 'settings/tools', 'settings/shizuku'],
+    'settings/about': ['main', 'settings', 'settings/about'],
+    'ob/intro': ['ob/intro'],
+    'ob/agreement': ['ob/intro', 'ob/agreement'],
+    'ob/backup': ['ob/intro', 'ob/agreement', 'ob/backup'],
+    'ob/mode': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode'],
+    'ob/permission': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission'],
+    'ob/model': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission', 'ob/model'],
+  };
+
+  function pageKey() { return stack.length ? stack[stack.length - 1].page : 'main'; }
+
+  let lastKey = null;
+
+  function render(forward, opts) {
+    opts = opts || {};
+    const key = pageKey();
+    const view = views[key] || views['main'];
+    const body = $('#screen-body');
+
+    // 记录滚动位置、输入内容与焦点，重绘后恢复，避免每次操作都像"刷新"
+    const scrollSel = '.ob-body,.list-scroll,.chat-scroll,.sz-scroll,.sheet-body,.dr-scroll,.scroll';
+    const scrolls = [...body.querySelectorAll(scrollSel)].map((el) => el.scrollTop);
+    const values = {};
+    body.querySelectorAll('input,textarea,select').forEach((el) => {
+      if (el.id) values[el.id] = el.value;
+    });
+    const ae = document.activeElement;
+    const focusId = ae && ae.id && body.contains(ae) ? ae.id : null;
+    const caret = focusId && typeof ae.selectionStart === 'number'
+      ? [ae.selectionStart, ae.selectionEnd]
+      : null;
+
+    leaveHooks.forEach((fn) => { try { fn(); } catch (e) {} });
+    leaveHooks = [];
+    const result = view();
+    body.innerHTML = result.html;
+    if (result.mounted) result.mounted();
+
+    // 同一页面内的局部更新不播放入场动画
+    if (key === lastKey) {
+      const page = body.querySelector('.page');
+      if (page) page.classList.add('no-anim');
+    }
+    lastKey = key;
+
+    [...body.querySelectorAll(scrollSel)].forEach((el, i) => {
+      if (scrolls[i] != null) el.scrollTop = scrolls[i];
+    });
+
+    Object.keys(values).forEach((id) => {
+      if (opts.resetInputs && opts.resetInputs.indexOf(id) >= 0) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.value !== values[id]) el.value = values[id];
+    });
+
+    if (focusId) {
+      const el = document.getElementById(focusId);
+      if (el && el.focus) {
+        try {
+          el.focus({ preventScroll: true });
+          if (caret) el.setSelectionRange(caret[0], caret[1]);
+        } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    emit('render');
+    emit('render:' + key);
+  }
+
+  function push(page, param) { stack.push({ page, param }); render(true); }
+  function back() { if (stack.length > 1) { stack.pop(); render(false); } }
+  function reset(page, param) { stack = [{ page, param }]; render(false); }
+
+  function navigateDirect(page) {
+    const target = (ROUTES[page] || [page]).slice();
+    let shared = 0;
+    while (shared < stack.length && shared < target.length && stack[shared].page === target[shared]) shared += 1;
+    stack = [].concat(stack.slice(0, shared)).concat(target.slice(shared).map((p) => ({ page: p })));
+    drawerOpen = false;
+    render(true);
+  }
+
+  /* ---------- 业务动作 ---------- */
+  function completeOnboarding() {
+    state.onboarded = true;
+    saveState();
+    drawerOpen = false;
+    reset('main');
+    toast('设置完成，已进入主界面');
+  }
+
+  function startOnboardingReplay() {
+    state.onboarded = false;
+    state.ob = defaults().ob;
+    saveState();
+    drawerOpen = false;
+    reset('ob/intro');
+  }
+
+  function sendChat() {
+    const input = $('#chat-input');
+    const text = (input ? input.value : '').trim();
+    if (!text) { toast('先输入一点内容'); return; }
+    const s = state.sessions.find((x) => x.id === state.activeChat);
+    if (!s) return;
+    s.messages.push({ role: 'user', text });
+    input.value = '';
+    saveState();
+    render(true);
+    emit('chat:send');
+    clearTimeout(replyTimer);
+    replyTimer = setTimeout(() => {
+      s.messages.push({ role: 'assistant', text: '（演示回复）这是界面模拟，不会真的调用模型。' });
+      saveState();
+      if (pageKey() === 'main') render(true);
+    }, 700);
+  }
+
+  function handleAction(el, action) {
+    switch (action) {
+      /* ---- 初始引导 ---- */
+      case 'ob-start':
+        push('ob/agreement');
+        emit('ob:start');
+        break;
+      case 'ob-agree':
+        push('ob/backup');
+        emit('ob:agree');
+        break;
+      case 'ob-back':
+        if (stack.length > 1 && /^ob\//.test(pageKey())) { back(); emit('ob:back'); }
+        break;
+      case 'ob-skip':
+        completeOnboarding();
+        emit('ob:skip');
+        break;
+      case 'ob-backup-next':
+        push('ob/mode');
+        emit('ob:backup-next');
+        break;
+      case 'ob-mode':
+        state.ob.mode = el.dataset.mode;
+        render(true);
+        emit('ob:mode');
+        break;
+      case 'ob-mode-next':
+        push('ob/permission');
+        emit('ob:mode-next');
+        break;
+      case 'ob-perm': {
+        const id = el.dataset.perm;
+        if (id === 'shizuku') {
+          state.ob.permissions.shizuku = true;
+          state.ob.shizukuRunning = true;
+          render(true);
+          toast('已通过无线调试激活内置服务');
+          emit('ob:perm:shizuku');
+          break;
+        }
+        const def = PERMISSIONS.find((p) => p.id === id);
+        if (def && def.ask) { state.ob.pendingPerm = id; render(true); break; }
+        state.ob.permissions[id] = true;
+        render(true);
+        emit('ob:perm:' + id);
+        break;
+      }
+      case 'perm-allow': {
+        const id = state.ob.pendingPerm;
+        state.ob.pendingPerm = null;
+        if (id) state.ob.permissions[id] = true;
+        render(true);
+        if (id) emit('ob:perm:' + id);
+        break;
+      }
+      case 'perm-deny':
+        state.ob.pendingPerm = null;
+        render(true);
+        break;
+      case 'ob-perm-next':
+        push('ob/model');
+        emit('ob:perm-next');
+        break;
+      case 'ob-provider':
+        state.ob.providerPick = el.value;
+        state.ob.fetchedModels = [];
+        state.ob.defaultModelPick = '';
+        // 服务地址属于模板内容，切换供应商时要让新值生效，而不是恢复旧输入
+        render(true, { resetInputs: ['ob-endpoint'] });
+        emit('ob:provider');
+        break;
+      case 'ob-scope':
+        state.ob.scope = el.dataset.scope;
+        render(true);
+        break;
+      case 'ob-model-fetch': {
+        state.ob.key = (() => { const i = $('#ob-key'); return i ? i.value : state.ob.key; })();
+        state.ob.fetching = true;
+        render(true);
+        emit('ob:model-fetch');
+        setTimeout(() => {
+          const p = OB_PROVIDERS.find((x) => x.id === state.ob.providerPick) || OB_PROVIDERS[0];
+          state.ob.fetching = false;
+          state.ob.fetchedModels = p.models.slice();
+          render(true);
+          emit('ob:models-fetched');
+        }, 900);
+        break;
+      }
+      case 'ob-model-pick':
+        state.ob.defaultModelPick = el.value;
+        render(true);
+        emit('ob:model-pick');
+        break;
+      case 'ob-model-done': {
+        const id = state.ob.providerPick || 'deepseek';
+        const preset = OB_PROVIDERS.find((p) => p.id === id) || OB_PROVIDERS[0];
+        const endpointEl = $('#ob-endpoint');
+        const endpoint = (endpointEl ? endpointEl.value : '') || preset.endpoint;
+        const existing = state.providers.find((p) => p.id === id);
+        const provider = {
+          id, name: preset.name, glyph: preset.name.slice(0, 1), endpoint,
+          key: state.ob.key || '', models: preset.models.slice(), enabled: true,
+        };
+        if (existing) Object.assign(existing, provider);
+        else state.providers.unshift(provider);
+        state.defaultProviderId = id;
+        state.defaultModel = state.ob.defaultModelPick || preset.models[0];
+        completeOnboarding();
+        emit('ob:model-done');
+        break;
+      }
+
+      /* ---- 抽屉与对话 ---- */
+      case 'drawer-open':
+        drawerOpen = true;
+        ui.ctx = false; ui.plus = false; ui.ctrl = false; ui.modelSheet = false;
+        render(true);
+        emit('drawer:open');
+        break;
+      case 'drawer-close':
+        drawerOpen = false;
+        render(true);
+        emit('drawer:close');
+        break;
+      case 'drawer-new': {
+        const id = 's' + Date.now();
+        state.sessions.unshift({ id, title: 'New Chat', time: '刚刚', messages: [] });
+        state.activeChat = id;
+        drawerOpen = false;
+        saveState();
+        render(true);
+        emit('chat:new');
+        break;
+      }
+      case 'drawer-chat':
+        state.activeChat = el.dataset.id;
+        drawerOpen = false;
+        render(true);
+        emit('chat:open');
+        break;
+      case 'drawer-settings':
+        drawerOpen = false;
+        push('settings');
+        emit('nav:settings');
+        break;
+      case 'chat-send':
+        sendChat();
+        break;
+
+      /* ---- 主界面浮层 ---- */
+      case 'ctx-toggle':
+        ui.ctx = !ui.ctx;
+        ui.plus = false; ui.ctrl = false; ui.modelSheet = false;
+        render(true);
+        break;
+      case 'plus-toggle':
+        ui.plus = !ui.plus;
+        ui.ctx = false; ui.ctrl = false; ui.modelSheet = false;
+        render(true);
+        break;
+      case 'ctrl-toggle':
+        ui.ctrl = !ui.ctrl;
+        ui.ctx = false; ui.plus = false; ui.modelSheet = false;
+        render(true);
+        break;
+      case 'model-sheet-toggle':
+        ui.modelSheet = !ui.modelSheet;
+        ui.ctx = false; ui.plus = false; ui.ctrl = false;
+        render(true);
+        break;
+      case 'model-config':
+        ui.modelSheet = false;
+        push('settings/model');
+        emit('nav:settings-model');
+        break;
+
+      /* ---- 导航 ---- */
+      case 'nav': {
+        const page = el.dataset.page;
+        push(page);
+        if (page === 'settings/model') emit('nav:settings-model');
+        if (page === 'settings/tools') emit('nav:settings-tools');
+        if (page === 'settings/shizuku') emit('nav:settings-shizuku');
+        if (page === 'settings/about') emit('nav:about');
+        if (page === 'settings/model/add') emit('nav:model-add');
+        break;
+      }
+      case 'back':
+        back();
+        emit('nav:back');
+        break;
+
+      /* ---- 供应商 ---- */
+      case 'model-default':
+        state.defaultProviderId = el.dataset.id;
+        state.defaultModel = ((providerById(el.dataset.id) || {}).models || [])[0] || state.defaultModel;
+        saveState();
+        render(true);
+        toast('已设为默认供应商');
+        emit('model:default');
+        break;
+      case 'add-preset': {
+        const p = CATALOG.find((x) => x.id === el.dataset.id) || CATALOG[0];
+        state.addDraft.presetId = p.id;
+        state.addDraft.name = p.name;
+        state.addDraft.glyph = p.glyph;
+        state.addDraft.endpoint = p.endpoint;
+        state.addDraft.fetched = [];
+        state.addDraft.pick = '';
+        state.addDraft.key = '';
+        push('settings/model/edit');
+        emit('add:preset');
+        break;
+      }
+      case 'model-fetch': {
+        state.addDraft.name = (() => { const i = $('#add-name'); return i ? i.value : state.addDraft.name; })();
+        state.addDraft.endpoint = (() => { const i = $('#add-endpoint'); return i ? i.value : state.addDraft.endpoint; })();
+        state.addDraft.key = (() => { const i = $('#add-key'); return i ? i.value : ''; })();
+        state.addDraft.fetching = true;
+        render(true);
+        emit('model:fetch');
+        setTimeout(() => {
+          const preset = CATALOG.find((p) => p.id === state.addDraft.presetId);
+          state.addDraft.fetching = false;
+          state.addDraft.fetched = (preset && preset.models.length) ? preset.models.slice() : ['custom-model-a', 'custom-model-b'];
+          render(true);
+          emit('model:fetched');
+        }, 900);
+        break;
+      }
+      case 'model-pick':
+        state.addDraft.pick = el.value;
+        render(true);
+        emit('model:pick');
+        break;
+      case 'model-save': {
+        const base = state.addDraft;
+        const nameEl = $('#add-name');
+        const endEl = $('#add-endpoint');
+        const d = Object.assign({}, base, {
+          name: (nameEl ? nameEl.value : '') || base.name || '自定义供应商',
+          endpoint: (endEl ? endEl.value : '') || base.endpoint || '',
+        });
+        d.glyph = d.glyph || d.name.slice(0, 1);
+        const id = (d.presetId || 'custom') + '-' + Date.now().toString(36);
+        state.providers.push({
+          id, name: d.name || '自定义供应商', glyph: d.glyph || '·', endpoint: d.endpoint, key: d.key,
+          models: d.fetched.length ? d.fetched.slice() : [d.pick || 'demo-model'], enabled: true,
+        });
+        state.defaultProviderId = id;
+        state.defaultModel = d.pick || d.fetched[0] || 'demo-model';
+        saveState();
+        state.addDraft = defaults().addDraft;
+        navigateDirect('settings/model');
+        toast('已添加供应商，并设为默认');
+        emit('model:saved');
+        break;
+      }
+
+      /* ---- Shizuku ---- */
+      case 'shizuku-start':
+        state.ob.shizukuRunning = true;
+        render(true);
+        toast('已通过无线调试激活内置服务');
+        emit('shizuku:start');
+        break;
+
+      /* ---- 教学入口 ---- */
+      case 'replay-onboarding':
+        startOnboardingReplay();
+        emit('replay:onboarding');
+        break;
+
+      case 'toast':
+        toast(el.dataset.msg || '演示');
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init() {
+    // select 的 change 需要单独监听
+    document.addEventListener('change', (e) => {
+      const el = e.target.closest('select[data-action]');
+      if (!el) return;
+      if (el.dataset.action === 'ob-provider' || el.dataset.action === 'ob-model-pick' || el.dataset.action === 'model-pick') {
+        handleAction(el, el.dataset.action);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      // 原生下拉在点击时只负责展开，不能被当成动作触发重绘，否则菜单会立刻关闭
+      if (el.tagName === 'SELECT' || el.tagName === 'OPTION') return;
+      handleAction(el, el.dataset.action);
+    });
+
+    stack = [{ page: state.onboarded ? 'main' : 'ob/intro' }];
+    render(false);
+
+    const wrap = $('#phone-wrap');
+    const fit = () => {
+      const stage = document.querySelector('.stage');
+      const availW = stage.clientWidth - 80;
+      const availH = stage.clientHeight - 84;
+      const s = Math.min(1, availW / 402, availH / 856);
+      wrap.style.transformOrigin = 'top left';
+      wrap.style.transform = `scale(${s})`;
+      wrap.style.width = (402 * s) + 'px';
+      wrap.style.height = (856 * s) + 'px';
+      const phone = $('#phone');
+      phone.style.position = 'absolute';
+      phone.style.top = '0';
+      phone.style.left = '0';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+  }
+
+  return {
+    init, on, once, emit, toast, navigateDirect, reset, back, push,
+    pageKey, render, saveState, startOnboardingReplay, completeOnboarding,
+    routeOf: (page) => ROUTES[page] || [page],
+    get state() { return state; },
+    get stack() { return stack; },
+    providerById, defaultProvider,
+  };
+})();
+
+document.addEventListener('DOMContentLoaded', () => App.init());

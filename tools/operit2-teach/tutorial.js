@@ -1,0 +1,731 @@
+/* ============================================================
+ * 教学引擎
+ * - 左侧目录点选教学 / 单步跳转
+ * - 高亮框选目标控件（限制在手机屏幕内）
+ * - 目标不在当前界面时，先自动导航到目标界面
+ * - 需要用户操作的步骤会等待对应事件，用户点对了才前进
+ * ============================================================ */
+
+const Tutor = (() => {
+  const DONE_KEY = 'operit2-tutorial-done-v1';
+
+  /* ---------- 教学定义 ---------- */
+  const TUTORIALS = [
+    {
+      id: 'onboarding',
+      group: '初始引导',
+      name: '初始引导全流程',
+      desc: '欢迎 → 协议 → 存储位置 → 上手方式 → 授权 → 模型 → 主界面',
+      icon: '🚀',
+      progress: true,
+      steps: [
+        {
+          page: 'ob/intro', target: '#ob-start', waitFor: 'ob:start',
+          title: '欢迎页',
+          body: '这是初始引导的欢迎页：中间是 Operit 标志，底部是「开始」。点它进入设备设置。',
+        },
+        {
+          page: 'ob/agreement', target: '#ob-agree', waitFor: 'ob:agree',
+          title: '用户协议',
+          body: '阅读「人话版协议」，确认理解后点右下角「同意 ✓」。右上角「跳过」会直接结束引导。',
+        },
+        {
+          page: 'ob/backup', target: '#ob-backup-next', waitFor: 'ob:backup-next',
+          title: '确认存储位置',
+          body: '运行时目录保存运行时状态，工作区目录保存你的文件，两者相互独立。默认路径一般不用改，点底部「确认 →」。',
+        },
+        {
+          page: 'ob/mode', target: '#ob-mode-quickStart', waitFor: 'ob:mode',
+          title: '选择上手方式',
+          body: '选「快速开始」：配置模型供应商，直接完成基础设置。其它三项分别是导入 Operit1、加入设备空间、从备份恢复聊天。',
+        },
+        {
+          page: 'ob/mode', target: '#ob-mode-next', waitFor: 'ob:mode-next',
+          title: '继续',
+          body: '选中后右下角的「继续 →」会变为可用，点它进入系统授权。',
+        },
+        {
+          page: 'ob/permission', target: '#ob-perm-shizuku', waitFor: 'ob:perm:shizuku',
+          title: '系统授权（内置 Shizuku 可选）',
+          body: '卡片列表里每一项都可以单独授权。内置 Shizuku 是随 Operit 自带的服务，无需另外安装，不授权也能继续。',
+        },
+        {
+          page: 'ob/permission', target: '#ob-perm-next', waitFor: 'ob:perm-next',
+          title: '按需授权后继续',
+          body: '点「去授权」会弹出系统权限弹窗，选「始终允许」后卡片会变成蓝色已授权。一项都不授也能点「继续 →」。',
+        },
+        {
+          page: 'ob/model', target: '#ob-provider',
+          title: '模型供应商',
+          body: '初始引导只会配置一个默认模型。先在下拉框里确认供应商，DeepSeek 是内置模板。',
+        },
+        {
+          page: 'ob/model', target: '#ob-endpoint',
+          title: '服务地址',
+          body: '这里显示该供应商的接口地址，通常不需要改；换自建服务或代理时再编辑。',
+        },
+        {
+          page: 'ob/model', target: '#ob-key',
+          title: '填入 API Key',
+          body: '粘贴你的 API Key。教学环境不会真的联网，随便填一段也能继续演示。',
+        },
+        {
+          page: 'ob/model', target: '#ob-model-fetch', waitFor: 'ob:model-fetch',
+          title: '拉取可用模型',
+          body: '点「拉取可用模型」，会从供应商拿到模型列表（演示为示例数据）。拉取后可以选择「仅拉取到的 / 包含历史」。',
+        },
+        {
+          page: 'ob/model', target: '#ob-model-pick', waitFor: 'ob:model-pick',
+          title: '选择默认模型',
+          body: '在「默认模型」下拉框里选一个，它会成为默认聊天模型。',
+        },
+        {
+          page: 'ob/model', target: '#ob-model-done', waitFor: 'ob:model-done',
+          title: '完成配置',
+          body: '点右下角「继续 →」结束初始化。之后不会再自动回到初始引导。',
+        },
+        {
+          page: 'main', target: '#nav-menu',
+          title: '进入主界面',
+          body: '初始化完成，进入聊天主界面。会话列表与设置都在左上角的抽屉里；想再走一遍引导，只能用左侧「关于初始引导的教学」。',
+        },
+      ],
+    },
+
+    {
+      id: 'models',
+      group: '模型配置',
+      name: '配置更多模型',
+      desc: '从当前界面出发，走到「设置 → 模型与 AI」添加供应商',
+      icon: '◈',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#nav-menu', waitFor: 'drawer:open', skipIfOn: true,
+          title: '打开抽屉',
+          body: '不管你当前在哪一页，教学都会先带你回到主界面，再从左上的抽屉开始。',
+        },
+        {
+          page: 'main', target: '#drawer-settings', waitFor: 'nav:settings', skipIfOn: true,
+          title: '进入设置',
+          body: '设置入口在抽屉底部。',
+        },
+        {
+          page: 'settings', target: '#nav-settings-model', waitFor: 'nav:settings-model',
+          title: '进入「模型与 AI」',
+          body: '模型、Key、上下文都在这个分类下。',
+        },
+        {
+          page: 'settings/model', target: '#model-add', waitFor: 'nav:model-add',
+          title: '添加供应商',
+          body: '初始引导只配了一个默认模型；要更多模型，就在这里继续添加供应商。',
+        },
+        {
+          page: 'settings/model/add', target: '[data-action="add-preset"][data-id="openai"]', waitFor: 'add:preset',
+          title: '选择供应商模板',
+          body: '在「供应商」里选一个模板（例如 OpenAI），名称与接口地址会自动填好，也可以手动改。',
+        },
+        {
+          page: 'settings/model/edit', target: '#model-fetch', waitFor: 'model:fetch',
+          title: '填写 Key 并拉取模型',
+          body: '先在 API Key 里填入密钥，再点「拉取可用模型」。',
+        },
+        {
+          page: 'settings/model/edit', target: '#model-pick', waitFor: 'model:pick',
+          title: '选择模型',
+          body: '拉取完成后在「默认模型」下拉框里挑一个，它会作为这个供应商的默认模型。',
+        },
+        {
+          page: 'settings/model/edit', target: '#model-save', waitFor: 'model:saved',
+          title: '保存并设为默认',
+          body: '保存后回到供应商列表，新加的供应商会替代原来的默认项。',
+        },
+      ],
+    },
+
+    {
+      id: 'main-ui',
+      group: '主界面与会话',
+      name: '认识主界面与对话',
+      desc: '会话列表、新建对话、输入与发送、返回',
+      icon: '💬',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#nav-menu', waitFor: 'drawer:open',
+          title: '打开抽屉',
+          body: '主界面就是聊天页。左上角这个按钮会拉出抽屉，会话列表和设置都在里面。',
+        },
+        {
+          page: 'main', target: '#drawer-new-chat', waitFor: 'chat:new',
+          title: '新建对话',
+          body: '抽屉顶部是「新建对话」，点它开一个新会话。',
+        },
+        {
+          page: 'main', target: '#chat-input', prefill: { selector: '#chat-input', value: '帮我总结一下今天的安排' },
+          title: '输入框',
+          body: '底部是输入区。已经帮你填了一句示例，可直接点发送。',
+        },
+        {
+          page: 'main', target: '#chat-send', waitFor: 'chat:send',
+          title: '发送消息',
+          body: '点右侧的圆形发送按钮；演示环境只会回一条占位消息。',
+        },
+        {
+          page: 'main', target: '#nav-menu', waitFor: 'drawer:open',
+          title: '随时切换会话',
+          body: '再打开抽屉，可以在会话之间切换，也可以回到设置。',
+        },
+        {
+          page: 'main', target: '#drawer-settings', waitFor: 'nav:settings',
+          title: '设置入口',
+          body: '设置放在抽屉底部，避免和聊天操作混在一起。',
+        },
+      ],
+    },
+
+    {
+      id: 'replay-onboarding',
+      group: '初始引导',
+      name: '关于初始引导的教学',
+      desc: '重置进度，回到初始引导界面从头开始',
+      icon: '🎬',
+      progress: false,
+      replay: true,
+      steps: [
+        {
+          page: 'ob/intro', target: '#ob-start', waitFor: 'ob:start',
+          title: '重新走一遍初始引导',
+          body: '点击这一项会清空「已完成引导」的状态，并直接回到欢迎页。完成后引导会再次变成不可返回。',
+        },
+      ],
+    },
+  ];
+
+  /* ---------- 状态 ---------- */
+  let cur = null;          // { def, i }
+  let offWait = null;      // 取消当前步骤的事件监听
+  let offRender = null;    // 取消重新定位监听
+  let stepToken = 0;
+  const openSet = new Set();   // 左侧展开的教学
+
+  /* ---------- 可引导的导航图 ---------- */
+  // 只有存在真实可点击入口的跳转才算"可引导"
+  const FORWARD_ANCHORS = {
+    'main>settings': [
+      { target: '#nav-menu', waitFor: 'drawer:open', title: '打开抽屉', body: '会话列表与设置都在抽屉里，先打开它。' },
+      { target: '#drawer-settings', waitFor: 'nav:settings', title: '进入设置', body: '点抽屉底部的「设置」。' },
+    ],
+    'settings>settings/model': [
+      { target: '#nav-settings-model', waitFor: 'nav:settings-model', title: '进入「模型与 AI」', body: '点「模型与 AI」。' },
+    ],
+    'settings>settings/tools': [
+      { target: '#nav-settings-tools', waitFor: 'nav:settings-tools', title: '进入「工具与权限」', body: '点「工具与权限」。' },
+    ],
+    'settings>settings/about': [
+      { target: '#settings-about', waitFor: 'nav:about', title: '进入「关于 Operit」', body: '点「关于 Operit」。' },
+    ],
+    'settings/tools>settings/shizuku': [
+      { target: '#nav-settings-shizuku', waitFor: 'nav:settings-shizuku', title: '进入「内置 Shizuku」', body: '点「内置 Shizuku」。' },
+    ],
+    'settings/model>settings/model/add': [
+      { target: '#model-add', waitFor: 'nav:model-add', title: '添加供应商', body: '点「添加供应商」。' },
+    ],
+  };
+
+  /**
+   * 计算从当前界面走到目标界面的可操作路径。
+   * 返回 null 表示当前无法通过界面操作走过去（此时不提供"引导前往"）。
+   */
+  function buildPath(fromPage, toPage) {
+    if (!fromPage || !toPage) return null;
+    const from = App.routeOf(fromPage);
+    const to = App.routeOf(toPage);
+    if (to[0] !== 'main') return null;          // 初始引导页不支持引导前往
+    if (from[0] !== 'main') return null;        // 人在初始引导里时也不提供「引导前往」
+    if (fromPage === toPage) return [];
+
+    let shared = 0;
+    while (shared < from.length && shared < to.length && from[shared] === to[shared]) shared += 1;
+
+    const steps = [];
+    // 没有返回控件的页面（Shizuku 全屏页）用系统返回代替点按钮
+    const NO_BACK_BTN = ['settings/shizuku', 'settings/model/add', 'settings/model/edit'];
+    for (let i = from.length - 1; i >= shared; i--) {
+      if (NO_BACK_BTN.indexOf(from[i]) >= 0) {
+        steps.push({
+          page: from[i],
+          auto: true,
+          title: '返回上一级',
+          body: '这一页没有返回按钮，教学会用系统返回手势回到上一级。',
+        });
+      } else {
+        steps.push({
+          page: from[i],
+          target: '.list-head [data-action="back"]',
+          waitFor: 'nav:back',
+          title: '返回上一级',
+          body: '当前不在目标界面，先点左上角的返回箭头。',
+        });
+      }
+    }
+
+    let cursor = shared > 0 ? to[shared - 1] : 'main';
+    for (let j = shared; j < to.length; j++) {
+      const anchors = FORWARD_ANCHORS[cursor + '>' + to[j]];
+      if (!anchors) return null;
+      anchors.forEach((a) => steps.push(Object.assign({ page: cursor }, a)));
+      cursor = to[j];
+    }
+    return steps;
+  }
+
+  const $ = (sel) => document.querySelector(sel);
+  // 覆盖层挂在 .phone-screen 内，坐标系即屏幕区域
+  const PHONE_W = 390;
+  const PHONE_H = 844;
+
+  /* ---------- 已完成记录 ---------- */
+  function loadDone() {
+    try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function markDone(id) {
+    const done = loadDone();
+    done[id] = true;
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {}
+  }
+
+  /* ---------- 左侧目录 ---------- */
+  function renderPanel() {
+    const done = loadDone();
+    const groups = [];
+    TUTORIALS.forEach((t) => {
+      if (!groups.includes(t.group)) groups.push(t.group);
+    });
+
+    let html = '';
+    groups.forEach((g) => {
+      html += `<div class="tut-group"><div class="tut-group-title">${g}</div>`;
+      TUTORIALS.filter((t) => t.group === g).forEach((t) => {
+        const isActive = cur && cur.def.id === t.id;
+        const isDone = !!done[t.id];
+        const isOpen = isActive || openSet.has(t.id);
+        html += `
+          <div class="tut ${isActive ? 'active' : ''} ${isOpen ? 'open' : ''} ${isDone ? 'done' : ''}" data-tut="${t.id}">
+            <div class="tut-head">
+              <span class="tut-icon">${t.icon}</span>
+              <span class="tut-titles">
+                <span class="tut-name">${t.name}</span>
+                <span class="tut-desc">${t.desc}</span>
+              </span>
+              <span class="tut-state">${isActive ? `${cur.i + 1}/${t.steps.length}` : (isDone ? '✓' : `${t.steps.length} 步`)}</span>
+            </div>
+            <div class="tut-steps">
+              ${t.steps.map((s, i) => {
+                const canGuide = t.id !== 'onboarding' && !t.replay
+                  && buildPath(App.pageKey(), s.page) !== null;
+                return `
+                <div class="tut-step ${isActive && cur.i === i ? 'current' : ''}" data-tut="${t.id}" data-step="${i}">
+                  <span class="idx">${i + 1}</span>
+                  <span class="step-t">${s.title}</span>
+                  <span class="step-acts">
+                    <button class="mini" data-jump="${t.id}" data-jump-step="${i}" title="直接跳转到该界面开始">⤓</button>
+                    ${canGuide ? `<button class="mini" data-guide="${t.id}" data-guide-step="${i}" title="从当前界面一步步引导前往">➜</button>` : ''}
+                  </span>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      });
+      html += '</div>';
+    });
+
+    const list = $('#tutorial-list');
+    if (list) list.innerHTML = html;
+
+    const doneCount = TUTORIALS.filter((t) => t.progress && done[t.id]).length;
+    const total = TUTORIALS.filter((t) => t.progress).length;
+    const text = $('#progress-text');
+    const bar = $('#progress-bar');
+    if (text) text.textContent = `${doneCount} / ${total} 已完成`;
+    if (bar) bar.style.width = total ? `${(doneCount / total) * 100}%` : '0%';
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  function overlay() { return $('#tutorial-overlay'); }
+
+  function hideOverlay() {
+    const ov = overlay();
+    if (ov) ov.hidden = true;
+    const spot = $('#spot');
+    if (spot) spot.style.display = 'none';
+    const wait = $('#coach-wait');
+    if (wait) wait.hidden = true;
+  }
+
+  function showOverlay() {
+    const ov = overlay();
+    if (ov) ov.hidden = false;
+  }
+
+  function phoneScale() {
+    const screen = $('.phone-screen');
+    if (!screen) return 1;
+    const r = screen.getBoundingClientRect();
+    return r.width / PHONE_W || 1;
+  }
+
+  /** 计算元素在手机屏幕内的坐标 */
+  function localRect(el) {
+    const screen = $('.phone-screen');
+    const pr = screen.getBoundingClientRect();
+    const s = phoneScale();
+    const r = el.getBoundingClientRect();
+    return {
+      left: (r.left - pr.left) / s,
+      top: (r.top - pr.top) / s,
+      width: r.width / s,
+      height: r.height / s,
+    };
+  }
+
+  function paintSpot(el) {
+    const spot = $('#spot');
+    if (!spot) return;
+    if (!el) { spot.style.display = 'none'; return; }
+    spot.style.display = 'block';
+    const rect = localRect(el);
+    const pad = 6;
+    spot.style.left = (rect.left - pad) + 'px';
+    spot.style.top = (rect.top - pad) + 'px';
+    spot.style.width = Math.max(rect.width + pad * 2, 26) + 'px';
+    spot.style.height = Math.max(rect.height + pad * 2, 26) + 'px';
+  }
+
+  function paintCoach(el) {
+    const coach = $('#coach');
+    if (!coach) return;
+    const W = 288;
+    if (!el) {
+      coach.style.left = ((PHONE_W - W) / 2) + 'px';
+      coach.style.top = '300px';
+      return;
+    }
+    const rect = localRect(el);
+    const above = rect.top;
+    const below = PHONE_H - (rect.top + rect.height);
+    const coachH = coach.offsetHeight || 170;
+    let top;
+    if (above > coachH + 18) top = rect.top - coachH - 14;
+    else if (below > coachH + 18) top = rect.top + rect.height + 14;
+    else top = Math.max(12, Math.min(PHONE_H - coachH - 12, rect.top - coachH - 10));
+    let left = rect.left + rect.width / 2 - W / 2;
+    left = Math.max(10, Math.min(PHONE_W - W - 10, left));
+    coach.style.left = left + 'px';
+    coach.style.top = top + 'px';
+  }
+
+  /* ---------- 页面与元素等待 ---------- */
+  function waitFor(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  async function ensurePage(page, token) {
+    if (App.pageKey() === page) return;
+    const waitEl = $('#coach-wait');
+    if (waitEl) waitEl.hidden = false;
+    await waitFor(240);                 // 先让「正在前往」出现，避免闪一下就消失
+    if (token !== stepToken) return;
+    App.navigateDirect(page);
+    await waitFor(180);
+  }
+
+  async function waitForElement(selector, token) {
+    for (let i = 0; i < 30; i++) {
+      if (token !== stepToken) return null;
+      const el = document.querySelector(selector);
+      if (el && el.getBoundingClientRect().width > 0) return el;
+      await waitFor(60);
+    }
+    return document.querySelector(selector);
+  }
+
+  /* ---------- 初始引导的状态补齐 ---------- */
+  function primeOnboardingForStep(index) {
+    const st = App.state;
+    // 从中间步骤开始重玩时，把前面的选择补好，避免按钮不可用
+    if (index >= 3) st.ob.mode = st.ob.mode || 'quickStart';
+    if (index >= 5) {
+      st.ob.permissions = { notification: true, location: true, bluetooth: true, overlay: true, battery: true, shizuku: true };
+    }
+    if (index >= 7) {
+      st.ob.providerPick = st.ob.providerPick || 'deepseek';
+    }
+    if (index >= 10) {
+      st.ob.key = st.ob.key || 'sk-demo';
+    }
+    if (index >= 11) {
+      st.ob.fetchedModels = st.ob.fetchedModels.length
+        ? st.ob.fetchedModels
+        : ['DeepSeek V4 Flash', 'DeepSeek V4'];
+    }
+    if (index >= 12) {
+      st.ob.defaultModelPick = st.ob.defaultModelPick || 'DeepSeek V4 Flash';
+    }
+  }
+
+  /* ---------- 步骤展示 ---------- */
+  async function showStep() {
+    if (!cur) return;
+
+    // 用户已经在更深的页面时，跳过「回到目标页面」这类前置步骤
+    const maybeSkip = cur.def.steps[cur.i];
+    if (maybeSkip.skipIfOn && cur.i < cur.def.steps.length - 1) {
+      const here = App.routeOf(App.pageKey());
+      if (here.includes(maybeSkip.page) && App.pageKey() !== maybeSkip.page) {
+        cur.i += 1;
+        return showStep();
+      }
+    }
+
+    const token = ++stepToken;
+    const def = cur.def;
+    const step = def.steps[cur.i];
+
+    renderPanel();
+    showOverlay();
+
+    if (offWait) { offWait(); offWait = null; }
+
+    await ensurePage(step.page, token);
+    if (token !== stepToken) return;
+
+    // 自动步骤：没有可点的返回控件时，由引擎发起返回
+    if (step.auto) {
+      const w = $('#coach-wait');
+      if (w) w.hidden = false;
+      await waitFor(340);
+      if (token !== stepToken) return;
+      App.back();
+      await waitFor(200);
+      if (token !== stepToken) return;
+      next();
+      return;
+    }
+
+    if (step.prefill) {
+      const input = document.querySelector(step.prefill.selector);
+      if (input && !input.value) {
+        input.value = step.prefill.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    let el = await waitForElement(step.target, token);
+    if (token !== stepToken) return;
+
+    if (el) {
+      try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (e) { el.scrollIntoView(); }
+      await waitFor(60);
+      if (token !== stepToken) return;
+      el = document.querySelector(step.target) || el;
+    }
+
+    const waitEl = $('#coach-wait');
+    if (waitEl) waitEl.hidden = true;
+
+    const count = $('#coach-count');
+    const title = $('#coach-title');
+    const body = $('#coach-body');
+    const nextBtn = $('#coach-next');
+    const prevBtn = $('#coach-prev');
+    if (count) count.textContent = `${cur.i + 1} / ${def.steps.length}`;
+    if (title) title.textContent = step.title;
+    if (body) body.textContent = step.body;
+    if (nextBtn) nextBtn.textContent = cur.i === def.steps.length - 1 ? '完成' : '下一步';
+    if (prevBtn) prevBtn.disabled = cur.i === 0;
+
+    paintSpot(el);
+    paintCoach(el);
+
+    // 页面重绘后重新定位，避免高亮框丢失
+    if (offRender) offRender();
+    offRender = App.on('render', () => {
+      if (!cur) return;
+      const st = def.steps[cur.i];
+      const target = document.querySelector(st.target);
+      paintSpot(target);
+      paintCoach(target);
+    });
+
+    // 等待用户完成本步操作
+    if (step.waitFor) {
+      const idx = cur.i;
+      offWait = App.once(step.waitFor, () => {
+        if (cur && cur.i === idx) next();
+      });
+    }
+  }
+
+  function next() {
+    if (!cur) return;
+    if (cur.i >= cur.def.steps.length - 1) { finish(); return; }
+    cur.i += 1;
+    showStep();
+  }
+
+  function prev() {
+    if (!cur || cur.i === 0) return;
+    cur.i -= 1;
+    showStep();
+  }
+
+  function finish() {
+    if (!cur) return;
+    // "引导前往"只是带路，走完后再交回真正的教学
+    if (cur.def.id === '__guide') {
+      const handoff = cur.handoff;
+      stop(true);
+      if (handoff) start(handoff.id, handoff.index);
+      return;
+    }
+    markDone(cur.def.id);
+    const name = cur.def.name;
+    stop(true);
+    App.toast(`「${name}」已完成`);
+  }
+
+  function stop(silent) {
+    if (offWait) { offWait(); offWait = null; }
+    if (offRender) { offRender(); offRender = null; }
+    stepToken++;
+    cur = null;
+    hideOverlay();
+    renderPanel();
+    if (!silent) App.toast('已结束本次教学');
+  }
+
+  /* 引导前往：先沿界面路径把用户带到目标页，再开始目标教学 */
+  function guideTo(tutorialId, index) {
+    const def = TUTORIALS.find((t) => t.id === tutorialId);
+    if (!def) return;
+    const step = def.steps[index];
+    if (def.id === 'onboarding' || def.replay) {
+      App.toast('初始引导请用「⤓ 跳转」开始');
+      return;
+    }
+    const path = buildPath(App.pageKey(), step.page);
+    if (path === null) {
+      App.toast('当前界面无法引导到该界面，请用「⤓ 跳转」');
+      return;
+    }
+    if (path.length === 0) { start(tutorialId, index); return; }
+
+    cur = {
+      def: { id: '__guide', name: '引导前往', steps: path, progress: false },
+      i: 0,
+      handoff: { id: tutorialId, index },
+    };
+    renderPanel();
+    showStep();
+  }
+
+  /* ---------- 启动 ---------- */
+  function start(tutorialId, index) {
+    const def = TUTORIALS.find((t) => t.id === tutorialId);
+    if (!def) return;
+
+    let startIndex = index || 0;
+
+    // 起始引导：只有在教学入口里才能重玩
+    if (def.id === 'onboarding' || def.replay) {
+      if (def.replay) {
+        App.startOnboardingReplay();
+        startIndex = 0;
+      } else if (App.state.onboarded) {
+        App.startOnboardingReplay();
+        startIndex = 0;
+      }
+      primeOnboardingForStep(startIndex);
+    }
+
+    // 「关于初始引导的教学」等价于从头播放初始引导
+    cur = { def: def.replay ? TUTORIALS[0] : def, i: startIndex };
+
+    renderPanel();
+    showStep();
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function initPanel() {
+    const list = $('#tutorial-list');
+    if (!list) return;
+
+    list.addEventListener('click', (e) => {
+      // 「⤓ 跳转」/「➜ 引导前往」
+      const jump = e.target.closest('[data-jump]');
+      if (jump) {
+        e.preventDefault();
+        start(jump.dataset.jump, Number(jump.dataset.jumpStep) || 0);
+        return;
+      }
+      const guide = e.target.closest('[data-guide]');
+      if (guide) {
+        e.preventDefault();
+        guideTo(guide.dataset.guide, Number(guide.dataset.guideStep) || 0);
+        return;
+      }
+      // 点击步骤行 = 直接跳转
+      const stepEl = e.target.closest('.tut-step');
+      if (stepEl) {
+        start(stepEl.dataset.tut, Number(stepEl.dataset.step) || 0);
+        return;
+      }
+      // 点击标题 = 展开/收起
+      const head = e.target.closest('.tut-head');
+      if (head) {
+        const id = head.closest('.tut').dataset.tut;
+        if (openSet.has(id)) openSet.delete(id); else openSet.add(id);
+        renderPanel();
+      }
+    });
+
+    const close = $('#coach-close');
+    if (close) close.addEventListener('click', () => stop());
+
+    const nextBtn = $('#coach-next');
+    if (nextBtn) nextBtn.addEventListener('click', () => next());
+
+    const prevBtn = $('#coach-prev');
+    if (prevBtn) prevBtn.addEventListener('click', () => prev());
+
+    const resetAll = $('#reset-all');
+    if (resetAll) {
+      resetAll.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(DONE_KEY);
+          localStorage.removeItem('operit2-teach-state-v1');
+        } catch (e) {}
+        location.reload();
+      });
+    }
+  }
+
+  function init() {
+    initPanel();
+    renderPanel();
+
+    // 从「设置 → 关于 Operit」里点击「关于初始引导的教学」
+    App.on('replay:onboarding', () => start('onboarding', 0));
+
+    // 用户直接点了引导页右上角的「跳过」时，教学没有意义了，直接收起
+    App.on('ob:skip', () => { if (cur) stop(true); });
+
+    // 界面切换后刷新"能否引导前往"的可达性
+    App.on('render', () => { renderPanel(); });
+  }
+
+  return { init, start, stop, next, prev };
+})();
+
+document.addEventListener('DOMContentLoaded', () => Tutor.init());
