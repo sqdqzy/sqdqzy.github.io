@@ -531,6 +531,223 @@ const Tutor = (() => {
         },
       ],
     },
+
+    /* ================= 日常操作 ================= */
+    {
+      id: 'assign',
+      group: '日常操作',
+      name: '功能模型分配',
+      desc: '0/10 跟随主模型；给翻译、视觉、嵌入单独指定模型',
+      icon: '🧩',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/model', target: '#model-assign', waitFor: 'nav:model-assign',
+          title: '进分配页',
+          body: '在「模型与 AI」里点「功能模型分配」：它决定每个功能各自用哪个模型，而不是全局只有一个。',
+        },
+        {
+          page: 'settings/model/assign', target: '.ap-chip',
+          title: '0/10 跟随主模型',
+          body: '这个数字是「已单独指定」的项数。0 表示全部跟随主模型——改主模型时这些功能一起换。',
+        },
+        {
+          page: 'settings/model/assign', target: '.as-row',
+          title: '按功能单独指定',
+          body: '每行是一个能力入口：对话、标题生成、图片理解、嵌入等。点行可选具体模型；没配好会标注「当前模型配置未开」。',
+        },
+        {
+          page: 'settings/model/assign', target: '.ap-more',
+          title: '更多多模态配置',
+          body: '折叠区里还有 6 个独立配置。视觉、语音这类通常要单独挑多模态模型，别默认跟随。',
+        },
+      ],
+    },
+    {
+      id: 'ctx',
+      group: '日常操作',
+      name: '上下文占用面板',
+      desc: '顶栏「0% · 本机」：用量、分段、节点与路由',
+      icon: '📊',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#ctx-pill', waitFor: 'ctx:open',
+          title: '顶栏的百分比',
+          body: '这个「0% · 本机」是上下文占用，不是网络或电量。点开看明细。',
+        },
+        {
+          page: 'main', target: '.ctx-pop .ctx-line',
+          title: '已用多少',
+          body: '上行是已用 token 与上限（这里 0 / 172k，最大 203k），右侧是输入、输出和缓存命中。',
+        },
+        {
+          page: 'main', target: '.ctx-chips',
+          title: '分段构成',
+          body: '窗口、输入、输出各占多少，剩余 172k 是还能塞的量。快满时旧内容会被压缩。',
+        },
+        {
+          page: 'main', target: '.node-row',
+          title: '节点与路由',
+          body: '下面这台 android-ANN-AN00 是执行节点，状态「运行」说明工具跑在这台设备上；多设备时会列出全部节点。',
+        },
+      ],
+    },
+    {
+      id: 'model-select',
+      group: '日常操作',
+      name: '会话里换模型',
+      desc: '输入区左下模型按钮：思考程度、供应商、配置管理',
+      icon: '🔄',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#model-chip', waitFor: 'model:sheet',
+          title: '输入区左下',
+          body: '这里显示当前模型。会话中途换模型时，已聊的上下文会一起带过去。',
+        },
+        {
+          page: 'main', target: '.model-pop .ms-row',
+          title: '思考程度与配置管理',
+          body: '第一行是思考程度（enabled），第二行显示模型与供应商；右边「配置管理」直接跳到模型页。',
+        },
+        {
+          page: 'main', target: '.ms-prov',
+          title: '选供应商下的模型',
+          body: '点这行展开供应商，再选模型。列表为空或名字不对，通常是该供应商的模型列表没拉取成功。',
+        },
+      ],
+    },
+    {
+      id: 'plus',
+      group: '日常操作',
+      name: '附件与能力菜单',
+      desc: '输入区 +：文件、照片、拍照、技能与工具包',
+      icon: '➕',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#cmp-plus', waitFor: 'plus:open',
+          title: '输入区的 +',
+          body: '附件和额外能力都在这个 + 里，不是发送按钮（发送是右边的话筒）。',
+        },
+        {
+          page: 'main', target: '.plus-pop .plus-grid',
+          title: '三个输入源',
+          body: '文件给路径，适合代码和长文档；照片给图；拍照直接调相机。三种都会进当前会话上下文。',
+        },
+        {
+          page: 'main', target: '.plus-pop .pop-row',
+          title: '技能与工具包',
+          body: '下面是 Package · Skill · MCP：装了插件和脚本包，对应能力才会出现在这里。',
+        },
+      ],
+    },
+    {
+      id: 'drawer-extra',
+      group: '日常操作',
+      name: '抽屉里的其他入口',
+      desc: '搜索、未关联项目/未分组、编程套装、包管理',
+      icon: '🗂️',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#nav-menu', waitFor: 'drawer:open',
+          title: '打开抽屉',
+          body: '会话与设置都在抽屉里。除了「新建对话」和「设置」，中间还有几个入口。',
+        },
+        {
+          page: 'main', target: '#dr-search',
+          title: '搜索会话',
+          body: '会话多了靠搜索找，标题里的关键词就能命中。',
+        },
+        {
+          page: 'main', target: '.dr-ghead',
+          title: '未关联项目 / 未分组',
+          body: '这里按项目和分组归拢会话：还没归档的会话会落在这里。',
+        },
+        {
+          page: 'main', target: '#dr-kit',
+          title: '编程套装',
+          body: '一键装开发相关的插件与工具包。做插件、APK、Web 开发前先装它。',
+        },
+        {
+          page: 'main', target: '#dr-pack',
+          title: '包管理',
+          body: '管已安装的插件、脚本包与技能：升级、卸载、看依赖都在这。',
+        },
+      ],
+    },
+    {
+      id: 'space',
+      group: '日常操作',
+      name: '工作区与工件实操',
+      desc: '对话产出目录、创建工作区、挂工件、关工件',
+      icon: '🧰',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#nav-workbench', waitFor: 'wb:open',
+          title: '打开工作区',
+          body: '右上角切出右侧工作区侧栏，它和聊天是并行的两栏。',
+        },
+        {
+          page: 'workbench', target: '.wb-row small',
+          title: '对话产出目录',
+          body: '每次对话生成的文档、脚本、图片都落在这个目录，路径可以写进指令里直接引用。',
+        },
+        {
+          page: 'workbench', target: '#wb-create', waitFor: 'wb:create',
+          title: '创建工作区',
+          body: '建工作区会同时准备共享与非共享目录。跑开发项目用非共享，避免会话之间互相污染。',
+        },
+        {
+          page: 'workbench', target: '#wb-add-browser', waitFor: 'wb:browser',
+          title: '挂工件',
+          body: '＋ 能开终端、浏览器、设备界面三类工件；它们与对话并行，不占聊天窗口。',
+        },
+        {
+          page: 'workbench', target: '#wb-tab-active', waitFor: 'wb:artifact-close',
+          title: '关掉工件',
+          body: '标签上的 ✕ 才是关闭（进程和页面一起结束）；只点「主页」是切回聊天，工件还在。',
+        },
+      ],
+    },
+    {
+      id: 'about',
+      group: '日常操作',
+      name: '关于 Operit',
+      desc: '版本、作者、官网、源码、许可证、重看引导',
+      icon: 'ℹ️',
+      progress: true,
+      steps: [
+        {
+          page: 'main', target: '#nav-menu', waitFor: 'drawer:open',
+          title: '打开抽屉',
+          body: '设置入口在抽屉底部。',
+        },
+        {
+          page: 'main', target: '#drawer-settings', waitFor: 'nav:settings',
+          title: '进设置',
+          body: '点底部的「设置」。',
+        },
+        {
+          page: 'settings', target: '#settings-about', waitFor: 'nav:about',
+          title: '关于 Operit',
+          body: '设置列表最下面一项：版本号、作者、官网、源码、许可证都在这里。',
+        },
+        {
+          page: 'settings/about', target: '.about-head',
+          title: '版本信息',
+          body: '版本 2.0.0。插件报「依赖异常」时，先来这里核对版本与官网是否一致。',
+        },
+        {
+          page: 'settings/about', target: '#replay-onboarding',
+          title: '重看初始引导',
+          body: '想重走一遍引导流程就点这里，不需要清数据。',
+        },
+      ],
+    },
   ];
 
   /* ---------- 状态 ---------- */
@@ -564,6 +781,9 @@ const Tutor = (() => {
     ],
     'settings/model>settings/model/add': [
       { target: '#model-add', waitFor: 'nav:model-add', title: '添加供应商', body: '点「添加供应商」。' },
+    ],
+    'settings/model>settings/model/assign': [
+      { target: '#model-assign', waitFor: 'nav:model-assign', title: '进入「功能模型分配」', body: '点「功能模型分配」。' },
     ],
     'settings>settings/appearance': [
       { target: '#nav-settings-appearance', waitFor: 'nav:settings-appearance', title: '进入「外观与交互」', body: '点「外观与交互」，主题都在这里。' },

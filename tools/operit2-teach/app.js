@@ -616,7 +616,7 @@ const App = (() => {
         </div>
         <div class="dr-newrow">
           <button class="dr-new" id="drawer-new-chat" data-action="drawer-new">${I.plus} 新建对话</button>
-          <button class="dr-search" data-action="toast" data-msg="搜索会话（演示）">${I.search}</button>
+          <button class="dr-search" id="dr-search" data-action="toast" data-msg="搜索会话（演示）">${I.search}</button>
         </div>
         <div class="dr-scroll">
           <div class="dr-ghead" data-action="toast" data-msg="未关联项目（演示）">
@@ -633,13 +633,13 @@ const App = (() => {
               <span class="t">${esc(s.title)}</span>
               <span class="more">${I.dots}</span>
             </div>`).join('')}
-          <div class="dr-kit" data-action="toast" data-msg="编程套装（演示）">
+          <div class="dr-kit" id="dr-kit" data-action="toast" data-msg="编程套装（演示）">
             <span class="gi">${I.terminal} 编程套装</span>
             <span class="dot"></span>
           </div>
         </div>
         <div class="dr-foot">
-          <button class="dr-pill" data-action="toast" data-msg="包管理（演示）">${I.package} 包管理</button>
+          <button class="dr-pill" id="dr-pack" data-action="toast" data-msg="包管理（演示）">${I.package} 包管理</button>
           <button class="dr-pill" id="drawer-settings" data-action="drawer-settings">${I.gear} 设置</button>
           <button class="dr-pill icon" id="drawer-theme" data-action="theme-toggle" title="主题：${THEME_LABEL[state.theme || 'system']}">${resolvedTheme() === 'light' ? I.moon : I.sun}</button>
         </div>
@@ -653,7 +653,7 @@ const App = (() => {
         <div class="topbar">
           <button class="tb-icon" id="nav-menu" data-action="drawer-open" title="会话与设置">${I.menu}</button>
           <div class="ttl">${esc(s.title)}</div>
-          <button class="ctx-pill" data-action="ctx-toggle">
+          <button class="ctx-pill" id="ctx-pill" data-action="ctx-toggle">
             <span class="pill-ring">${I.ring}</span>
             <span>0%</span><span class="sep">·</span><span>本机</span>
             ${I.chevD}
@@ -682,12 +682,12 @@ const App = (() => {
             <button class="cmp-icon" data-action="toast" data-msg="展开输入区（演示）">${I.expand}</button>
           </div>
           <div class="cmp-row">
-            <button class="model-chip" data-action="model-sheet-toggle">
+            <button class="model-chip" id="model-chip" data-action="model-sheet-toggle">
               ${I.spark}<span>${esc(state.defaultModel || '选择模型')}</span>${I.chevD}
             </button>
             <div class="cmp-actions">
               <button class="cmp-icon" data-action="ctrl-toggle" title="控制与插件">${I.sliders}</button>
-              <button class="cmp-icon" data-action="plus-toggle" title="附件与能力">${ui.plus ? I.close : I.plus}</button>
+              <button class="cmp-icon" id="cmp-plus" data-action="plus-toggle" title="附件与能力">${ui.plus ? I.close : I.plus}</button>
               <button class="mic" id="chat-send" data-action="chat-send" title="发送">${I.mic}</button>
             </div>
           </div>
@@ -1298,7 +1298,7 @@ const App = (() => {
         <div class="page">
           ${headBack('模型与 AI')}
           <div class="list-scroll">
-            <button class="assign-card" data-action="nav" data-page="settings/model/assign">
+            <button class="assign-card" id="model-assign" data-action="nav" data-page="settings/model/assign">
               <span class="si">${I.grid}</span>
               <span class="st"><b>功能模型分配</b><small>0/10 跟随主模型</small></span>
               <span class="sa">${I.chevR}</span>
@@ -1996,11 +1996,13 @@ const App = (() => {
         ui.ctx = !ui.ctx;
         ui.plus = false; ui.ctrl = false; ui.modelSheet = false;
         render(true);
+        if (ui.ctx) emit('ctx:open');
         break;
       case 'plus-toggle':
         ui.plus = !ui.plus;
         ui.ctx = false; ui.ctrl = false; ui.modelSheet = false;
         render(true);
+        if (ui.plus) emit('plus:open');
         break;
       case 'ctrl-toggle':
         ui.ctrl = !ui.ctrl;
@@ -2011,6 +2013,7 @@ const App = (() => {
         ui.modelSheet = !ui.modelSheet;
         ui.ctx = false; ui.plus = false; ui.ctrl = false;
         render(true);
+        if (ui.modelSheet) emit('model:sheet');
         break;
       case 'model-config':
         ui.modelSheet = false;
@@ -2027,6 +2030,7 @@ const App = (() => {
         if (page === 'settings/shizuku') emit('nav:settings-shizuku');
         if (page === 'settings/about') emit('nav:about');
         if (page === 'settings/model/add') emit('nav:model-add');
+        if (page === 'settings/model/assign') emit('nav:model-assign');
         break;
       }
       case 'back':
