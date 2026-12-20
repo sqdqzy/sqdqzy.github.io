@@ -92,6 +92,11 @@
     const list = document.getElementById('tutorial-list');
     if (openBtn) openBtn.addEventListener('click', () => body.classList.add('panel-open'));
     if (closeBtn) closeBtn.addEventListener('click', () => body.classList.remove('panel-open'));
+    // 手机上第一次进来先亮出目录，让人知道有教学可点
+    if (window.innerWidth <= 760 && !localStorage.getItem('operit2-panel-seen')) {
+      body.classList.add('panel-open');
+      try { localStorage.setItem('operit2-panel-seen', '1'); } catch (e) {}
+    }
     if (list) {
       list.addEventListener('click', (e) => {
         // 真正开始教学（跳转 / 引导 / 点某一步）时才收起目录
