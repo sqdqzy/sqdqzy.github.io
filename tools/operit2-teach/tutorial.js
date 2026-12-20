@@ -524,6 +524,11 @@ const Tutor = (() => {
           title: '先试运行',
           body: '点「试运行：读取当前界面」，能读到控件树说明通道通了；读不到就回去检查 Shizuku 或无障碍。',
         },
+        {
+          page: 'workbench', target: '#wb-add-device', waitFor: 'wb:device',
+          title: '设备界面要 Android 11+',
+          body: '工作区里点「设备界面工件」的＋：Android 10 及以下直接报 OWNER_SYSTEM_OPERATION_ERROR（Remote device capture requires Android 11 or later），只能读控件树、不能看镜像。',
+        },
       ],
     },
   ];

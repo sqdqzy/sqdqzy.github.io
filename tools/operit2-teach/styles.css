@@ -571,6 +571,82 @@ body { overflow: hidden; }
 .wb-plus { display: inline-flex; gap: 12px; color: var(--app-text-2); }
 .wb-plus .ic { width: 15px; height: 15px; }
 .wb-empty { margin: 2px 6px 0 32px; font-size: 12.5px; color: var(--app-text-4); }
+
+.wb-head .wb-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; margin-left: 10px; padding: 0 10px;
+  border-radius: 10px; border: none; max-width: 218px;
+  background: var(--app-selected); color: var(--app-text);
+  font-family: inherit; font-size: 12.5px; cursor: pointer;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.wb-head .wb-tab .ic { width: 14px; height: 14px; flex: 0 0 14px; }
+.wb-x2 { display: inline-flex; opacity: .6; }
+.wb-x2 .ic { width: 12px; height: 12px; }
+.wb-item { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 32px; }
+.wb-item b { display: block; font-size: 13.5px; font-weight: 600; }
+.wb-item small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--app-text-4); }
+.wb-x {
+  margin-left: auto; width: 28px; height: 28px; border: none; border-radius: 14px;
+  background: transparent; color: var(--app-text-3); cursor: pointer; display: grid; place-items: center;
+}
+.wb-x .ic { width: 14px; height: 14px; }
+.wb-add {
+  width: 26px; height: 26px; padding: 0; border: none; border-radius: 13px;
+  background: transparent; color: var(--app-text-2); cursor: pointer; display: grid; place-items: center;
+}
+.wb-add .ic { width: 15px; height: 15px; }
+.wb-add:hover { background: var(--app-hover); }
+
+/* 终端工件 */
+.term { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #000; }
+.term-body {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px;
+  font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.75; color: #d8dae0;
+}
+.term-body p { margin: 0 0 6px; word-break: break-all; }
+.term-caret {
+  display: inline-block; width: 7px; height: 14px; background: #d8dae0;
+  vertical-align: -2px; animation: blink 1.1s steps(1) infinite;
+}
+.term-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 6px; background: #14151a; }
+.term-key {
+  height: 30px; border: none; border-radius: 5px; background: #1e2028; color: #c9cdd6;
+  font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; cursor: pointer;
+}
+.term-key.dim { color: #8b8f99; }
+
+/* 浏览器工件 */
+.br { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.br-bar { display: flex; align-items: center; gap: 4px; padding: 8px 6px; border-bottom: 1px solid var(--app-hairline); }
+.br-ico {
+  width: 30px; height: 30px; border: none; background: transparent; color: var(--app-text-2);
+  border-radius: 15px; cursor: pointer; display: grid; place-items: center;
+}
+.br-ico .ic { width: 16px; height: 16px; }
+.br-url {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 32px;
+  padding: 0 12px; border-radius: 16px; background: var(--app-field);
+  color: var(--app-text-2); font-size: 13px;
+}
+.br-url .ic { width: 14px; height: 14px; }
+.br-page { flex: 1; display: grid; place-items: center; color: var(--app-text-4); font-size: 13px; }
+
+/* 设备界面工件 */
+.dev { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dev-err { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 22px; }
+.dev-err b { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.dev-err p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--app-text-2); word-break: break-word; }
+.dev-loc { font-family: ui-monospace, Consolas, monospace; font-size: 11px !important; color: var(--app-text-4) !important; }
+.dev-retry { margin: 18px 0 0; align-self: center; border: none; background: transparent; color: var(--app-primary); font-family: inherit; font-size: 14.5px; cursor: pointer; }
+.dev-bar { display: flex; align-items: center; gap: 4px; padding: 10px 8px; border-top: 1px solid var(--app-hairline); }
+.dev-act {
+  flex: 1; height: 34px; border: none; background: transparent; color: var(--app-text-3);
+  font-family: inherit; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+}
+.dev-act .ic { width: 16px; height: 16px; }
+.dev-act.off { color: var(--app-text-4); }
 .topbar {
   height: 58px; flex: 0 0 58px;
   display: flex; align-items: center; gap: 2px; padding: 0 8px 0 6px;

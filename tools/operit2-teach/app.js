@@ -121,6 +121,8 @@ const App = (() => {
     },
     market: { installed: [], tab: '推荐' },
     spaces: [],
+    artifacts: { terminal: [], browser: [], device: [] },
+    artActive: null,
     cards: [
       {
         id: 'c1', glyph: '🦊', name: '小林',
@@ -721,52 +723,127 @@ const App = (() => {
   });
   views['chat'] = views['main'];
 
-  /* ---------- 右侧边栏：工作区 ---------- */
-  views['workbench'] = () => ({
-    html: `
-      <div class="page wb-page">
-        <div class="wb-head">
-          <button class="wb-home" id="wb-home" data-action="wb-home">${I.home} 主页</button>
-          <button class="tb-icon on" id="wb-toggle" data-action="wb-toggle" title="收起工作区">${I.panel}</button>
+  /* ---------- 右侧边栏：工作区（工件标签页） ---------- */
+  const ART_LABEL = { terminal: '手动终端', browser: 'about:blank', device: '主屏幕' };
+
+  function activeArtifact() {
+    const a = state.artActive;
+    if (!a) return null;
+    const item = (state.artifacts[a.type] || []).find((x) => x.id === a.id);
+    return item ? Object.assign({ type: a.type }, item) : null;
+  }
+
+  const artTerminalHtml = () => `
+    <div class="term">
+      <div class="term-body">
+        <p>cd '/data/user/0/app.operit/files/runtime/identities/identity-1797791220073-0560760e/data/chat_outputs/2026-12-21_03-00-22-242'</p>
+        <p>localhost:/data/user/0/app.operit/files/runtime/identities/identity-1797791220073-0560760e/data/chat_outputs/2026-12-21_03-00-22-242# <i class="term-caret"></i></p>
+      </div>
+      <div class="term-keys">
+        ${['ESC', '/', '—', 'HOME', '↑', 'END', 'PGUP', '⇧', 'CTRL', 'ALT', '←', '↓', '→', 'PGDN']
+          .map((k, i) => `<button class="term-key ${i > 6 ? 'dim' : ''}" data-action="wb-key">${k}</button>`).join('')}
+      </div>
+    </div>`;
+
+  const artBrowserHtml = () => `
+    <div class="br">
+      <div class="br-bar">
+        <button class="br-ico" data-action="toast" data-msg="后退（演示）">${I.arrowL}</button>
+        <button class="br-ico" data-action="toast" data-msg="前进（演示）">${I.arrowR}</button>
+        <button class="br-ico" data-action="toast" data-msg="刷新（演示）">${I.refresh}</button>
+        <div class="br-url">${I.globe}<span>about:blank</span></div>
+        <button class="br-ico" data-action="toast" data-msg="收藏（演示）">${I.star || I.plus}</button>
+        <button class="br-ico" data-action="toast" data-msg="新建标签页（演示）">${I.plus}</button>
+        <button class="br-ico" data-action="toast" data-msg="更多（演示）">${I.dots}</button>
+      </div>
+      <div class="br-page">about:blank</div>
+    </div>`;
+
+  const artDeviceHtml = () => `
+    <div class="dev">
+      <div class="dev-err">
+        <b>INTERNAL_ERROR:</b>
+        <p>PlatformException(OWNER_SYSTEM_OPERATION_ERROR, ui_automation failed: java.lang.IllegalStateException: Remote device capture requires Android 11 or later; null, null)</p>
+        <p class="dev-loc">Rust error location: /operit/core/crates/runtime/application/src/services/RuntimeDeviceSurfaceService.rs:459:5</p>
+        <button class="dev-retry" id="wb-retry" data-action="wb-retry">重试</button>
+      </div>
+      <div class="dev-bar">
+        <button class="dev-act" data-action="toast" data-msg="接管设备（演示）">${I.ring} 接管</button>
+        <button class="dev-act off" data-action="toast" data-msg="先接管再输入">${I.keyboard} 输入</button>
+        <button class="dev-act off" data-action="toast" data-msg="先接管再发快捷键">${I.terminal2} 快捷键</button>
+        <button class="br-ico" data-action="toast" data-msg="更多（演示）">${I.dots}</button>
+      </div>
+    </div>`;
+
+  views['workbench'] = () => {
+    const art = activeArtifact();
+    const term = state.artifacts.terminal;
+    const brw = state.artifacts.browser;
+    const dev = state.artifacts.device;
+    const listRow = (type, a) => `
+      <div class="wb-item" id="wb-${type}-${a.id}">
+        <div>
+          <b>${esc(a.title)}</b>
+          <small>${esc(a.sub)}</small>
         </div>
-        <div class="list-scroll">
-          <h2 class="wb-h">工作区（可选）</h2>
-          <p class="wb-desc">可直接生成文档、图片和小脚本。创建工作区后会同时准备共享工作区和非共享工作区；开发项目请使用非共享工作区。</p>
-          <div class="wb-acts">
-            <button class="btn-lav sm" id="wb-create" data-action="wb-create">${I.plus} 创建工作区</button>
-            <button class="wb-pick" id="wb-pick" data-action="wb-pick">${I.folder} 选择现有工作区</button>
+        <button class="wb-x" data-action="wb-close-one" data-type="${type}" data-id="${a.id}" title="关闭">${I.close}</button>
+      </div>`;
+    return {
+      html: `
+        <div class="page wb-page">
+          <div class="wb-head">
+            <button class="wb-home" id="wb-home" data-action="wb-home">${I.home} 主页</button>
+            ${art ? `<button class="wb-tab" id="wb-tab-active" data-action="wb-close">${art.type === 'browser' ? I.globe : art.type === 'device' ? I.monitor : I.terminal2} ${esc(art.title)} <span class="wb-x2">${I.close}</span></button>` : ''}
+            <button class="tb-icon ${art ? 'on' : ''}" id="wb-toggle" data-action="wb-toggle" title="工作区">${I.panel}</button>
           </div>
+          ${art ? (art.type === 'terminal' ? artTerminalHtml()
+            : art.type === 'browser' ? artBrowserHtml() : artDeviceHtml()) : `
+          <div class="list-scroll">
+            <h2 class="wb-h">工作区（可选）</h2>
+            <p class="wb-desc">可直接生成文档、图片和小脚本。创建工作区后会同时准备共享工作区和非共享工作区；开发项目请使用非共享工作区。</p>
+            <div class="wb-acts">
+              <button class="btn-lav sm" id="wb-create" data-action="wb-create">${I.plus} 创建工作区</button>
+              <button class="wb-pick" id="wb-pick" data-action="wb-pick">${I.folder} 选择现有工作区</button>
+            </div>
 
-          ${(state.spaces || []).map((s) => `
-            <div class="wb-row" id="wb-space-${s.id}">
-              ${I.folder}<span>${esc(s.name)}</span>
-            </div>`).join('')}
+            ${(state.spaces || []).map((s) => `
+              <div class="wb-row" id="wb-space-${s.id}">${I.folder}<span>${esc(s.name)}</span></div>`).join('')}
 
-          <div class="wb-row">
-            ${I.folder}<span>对话产出</span>
-            <small>/operitapp/outputs/2026-12-21_03-00-22-242</small>
-          </div>
+            <div class="wb-row">
+              ${I.folder}<span>对话产出</span>
+              <small>/operitapp/outputs/2026-12-21_03-00-22-242</small>
+            </div>
 
-          <div class="wb-sec">
-            <span>${I.terminal} 终端工件</span>
-            <span class="wb-plus">${I.plus}${I.chevD}</span>
-          </div>
-          <p class="wb-empty">暂无运行中的终端会话</p>
+            <div class="wb-sec">
+              <span>${I.terminal} 终端工件</span>
+              <span class="wb-plus">
+                <button class="wb-add" id="wb-add-terminal" data-action="wb-add" data-type="terminal" title="新建终端">${I.plus}</button>
+                ${I.chevD}
+              </span>
+            </div>
+            ${term.length ? term.map((a) => listRow('terminal', a)).join('') : '<p class="wb-empty">暂无运行中的终端会话</p>'}
 
-          <div class="wb-sec">
-            <span>${I.globe} 浏览器工件</span>
-            <span class="wb-plus">${I.plus}${I.chevD}</span>
-          </div>
-          <p class="wb-empty">暂无打开的浏览器页面</p>
+            <div class="wb-sec">
+              <span>${I.globe} 浏览器工件</span>
+              <span class="wb-plus">
+                <button class="wb-add" id="wb-add-browser" data-action="wb-add" data-type="browser" title="打开浏览器页面">${I.plus}</button>
+                ${I.chevD}
+              </span>
+            </div>
+            ${brw.length ? brw.map((a) => listRow('browser', a)).join('') : '<p class="wb-empty">暂无打开的浏览器页面</p>'}
 
-          <div class="wb-sec">
-            <span>${I.panel} 设备界面工件</span>
-            <span class="wb-plus">${I.plus}${I.chevD}</span>
-          </div>
-          <p class="wb-empty">暂无打开的界面</p>
-        </div>
-      </div>`,
-  });
+            <div class="wb-sec">
+              <span>${I.panel} 设备界面工件</span>
+              <span class="wb-plus">
+                <button class="wb-add" id="wb-add-device" data-action="wb-add" data-type="device" title="打开设备界面">${I.plus}</button>
+                ${I.chevD}
+              </span>
+            </div>
+            ${dev.length ? dev.map((a) => listRow('device', a)).join('') : '<p class="wb-empty">暂无打开的界面</p>'}
+          </div>`}
+        </div>`,
+    };
+  };
 
   /* ---------- 设置 ---------- */
   const headBack = (title) => `
@@ -1720,6 +1797,42 @@ const App = (() => {
       case 'wb-pick':
         emit('wb:pick');
         toast('选择现有工作区（演示）：会挂载本地目录');
+        break;
+      case 'wb-add': {
+        const type = el.dataset.type;
+        const list = state.artifacts[type];
+        const n = list.length + 1;
+        const meta = {
+          terminal: { title: `手动终端 ${n} · Android PRoot Linux Bash 终端`, sub: '本设备 · android' },
+          browser: { title: 'about:blank', sub: 'android-AGR-W09HN · android · 本设备' },
+          device: { title: '主屏幕', sub: 'android · 本设备' },
+        }[type];
+        const a = Object.assign({ id: type + Date.now() }, meta);
+        list.push(a);
+        state.artActive = { type, id: a.id };
+        render(true);
+        emit('wb:' + type);
+        break;
+      }
+      case 'wb-close':
+        state.artActive = null;
+        render(true);
+        emit('wb:artifact-close');
+        break;
+      case 'wb-close-one': {
+        const type = el.dataset.type;
+        state.artifacts[type] = state.artifacts[type].filter((x) => x.id !== el.dataset.id);
+        if (state.artActive && state.artActive.id === el.dataset.id) state.artActive = null;
+        render(true);
+        emit('wb:artifact-close');
+        break;
+      }
+      case 'wb-retry':
+        emit('wb:retry');
+        toast('仍失败：设备界面镜像需要 Android 11 及以上');
+        break;
+      case 'wb-key':
+        toast('终端按键（演示）');
         break;
 
       /* ---- 主题 ---- */
