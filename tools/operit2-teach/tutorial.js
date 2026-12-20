@@ -205,6 +205,317 @@ const Tutor = (() => {
         },
       ],
     },
+
+    /* ==================== 入门 ==================== */
+    {
+      id: 'prompt',
+      group: '入门',
+      name: '提示词编写（插件 / APK / Web）',
+      desc: '纯文本：五个基本块 + 三类开发模板 + 迭代纠错',
+      icon: '✎',
+      progress: true,
+      steps: [
+        {
+          page: 'main',
+          title: '提示词就五块',
+          body: '做什么、在哪做、不能做什么、输出成什么、怎么验收。缺哪块，AI 就会自己猜——补全这五块，比堆礼貌用语有用得多。',
+        },
+        {
+          page: 'main',
+          title: '① 目标要可验收',
+          body: '把「优化一下项目」换成「把 src/utils/date.ts 的 formatDate 加 timeZone 参数，并补 3 个单测」。文件、行为、结果都写清。',
+        },
+        {
+          page: 'main',
+          title: '② 上下文用 @ 挂文件',
+          body: '要改的文件、参考实现、报错日志用 @ 挂进上下文，比贴在正文里更省 token；目录写相对路径，别写「那个文件」。',
+        },
+        {
+          page: 'main',
+          title: '③ 约束写清边界',
+          body: '常用三句：只改 X 不动 Y、不要新增依赖、先不要提交 git。Operit 真能读写文件、执行命令，边界不写它就会照做。',
+        },
+        {
+          page: 'main',
+          title: '④ 输出格式写死',
+          body: '要补丁就说「给 diff」；要方案就说「先三条要点再展开」；要代码就说「给完整文件而不是片段」。格式固定，回答才稳定。',
+        },
+        {
+          page: 'main',
+          title: '模板：插件开发',
+          body: '「用 Operit 插件 SDK 做一个 <功能> 插件：入口放 <位置>，参数 <列表>，失败返回可读错误，参考 <示例插件目录>。先给文件清单，再逐个写文件，最后给安装与自测步骤。」',
+        },
+        {
+          page: 'main',
+          title: '模板：APK 开发',
+          body: '「用 Kotlin + Compose 做 <功能> 的 APK，minSdk 26，只要一个 Activity。给出全部源码与 build.gradle，最后跑 gradle assembleDebug 并告诉我 APK 路径。」',
+        },
+        {
+          page: 'main',
+          title: '模板：Web 开发',
+          body: '「做一个 <功能> 的单页 Web，纯 HTML/CSS/JS 不用框架；交互点写清：<列表>。给出 index.html 全文，本地起服务自测过再回复。」',
+        },
+        {
+          page: 'main',
+          title: '迭代：一次只改一件事',
+          body: '回答不对别只说「不对」：指出文件与行号、期望结果、实际结果，再补一句「只改这一处」。一次改一件，出问题能回退。',
+        },
+      ],
+    },
+
+    {
+      id: 'theme',
+      group: '入门',
+      name: '自定义主题',
+      desc: '跟随系统 / 浅色 / 深色，编辑与新建主题',
+      icon: '🎨',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/appearance', target: '#theme-card-system', waitFor: 'theme:set',
+          title: '跟随系统',
+          body: '默认跟随系统：系统变深色它就变深色。点这张卡切回跟随模式，白天夜里自动换。',
+        },
+        {
+          page: 'settings/appearance', target: '#theme-card-light', waitFor: 'theme:set',
+          title: '浅色',
+          body: '白底深字，强光下更清楚。只影响 App 内部，左边的教学面板和手机外壳保持深色。',
+        },
+        {
+          page: 'settings/appearance', target: '#theme-card-dark', waitFor: 'theme:set',
+          title: '深色',
+          body: '近黑底，夜里看不刺眼。三张卡任选一张，选择会被记住，下次打开还是它。',
+        },
+        {
+          page: 'settings/appearance', target: '#appearance-edit', waitFor: 'theme:edit',
+          title: '编辑当前主题',
+          body: '「编辑」里逐项改背景、卡片、主色、气泡与文字。同一主题的明暗是两套配色，要分别调。',
+        },
+        {
+          page: 'settings/appearance', target: '#theme-new', waitFor: 'theme:new',
+          title: '新建主题',
+          body: '改坏了不怕：「新建主题」会从当前配色复制一份，原主题不动，随时能切回来。',
+        },
+      ],
+    },
+
+    {
+      id: 'errors',
+      group: '入门',
+      name: '模型错误码解读',
+      desc: '401 / 403 / 404 / 429 / 5xx / 超时 / 上下文超限',
+      icon: '⚠',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/errors', target: '#err-401',
+          title: '401 / 403：身份问题',
+          body: '401 是 Key 缺失或失效，重填时别带 Bearer 前缀、别带空格；403 是 Key 没这个模型的权限或账户欠费，去供应商后台看一眼。',
+        },
+        {
+          page: 'settings/errors', target: '#err-404',
+          title: '404：地址或模型名',
+          body: '最常见是服务地址少了 /v1，或者模型名写成了别家的名字。以供应商文档里的准确名字为准。',
+        },
+        {
+          page: 'settings/errors', target: '#err-429',
+          title: '429：限流与额度',
+          body: '短时间请求太多会限流：等一分钟或降并发；额度用尽也会返回 429，先去后台确认余额。',
+        },
+        {
+          page: 'settings/errors', target: '#err-5xx',
+          title: '5xx 与超时：链路问题',
+          body: '5xx 是供应商自己故障，稍后重试或切备用供应商；超时多半是网络或代理，换可直连的接口地址更快。',
+        },
+        {
+          page: 'settings/errors', target: '#err-context',
+          title: '上下文超限',
+          body: '长文档、长对话会超过模型上限：拆成多轮、清空旧消息，或调低上下文预算再试。',
+        },
+      ],
+    },
+
+    /* ==================== 进阶 ==================== */
+    {
+      id: 'market',
+      group: '进阶',
+      name: '插件市场',
+      desc: '搜索、官方 / 社区、安装与来源管理',
+      icon: '🧩',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools/market', target: '#market-search',
+          title: '先搜再装',
+          body: '按关键词搜（MCP、技能包、APK），再看作者与体积。别直接装第一屏的东西。',
+        },
+        {
+          page: 'settings/tools/market', target: '#market-tab-社区', waitFor: 'market:tab',
+          title: '官方 / 社区分开看',
+          body: '官方源经过审核；社区源能力更强但风险高。装之前读描述，看它申请了什么能力。',
+        },
+        {
+          page: 'settings/tools/market', target: '#market-install-skill-web', waitFor: 'market:install',
+          title: '安装一个插件',
+          body: '点「安装」，按钮会变成「已安装」。插件装完不会自动跑，要你在对话里让它用才会执行。',
+        },
+        {
+          page: 'settings/tools/market', target: '#market-sources',
+          title: '来源管理',
+          body: '官方源之外还能加社区源、本地 zip 或 GitHub 仓库。来源不明的插件能读写文件，别装。',
+        },
+        {
+          page: 'settings/tools/market', target: '#market-tab-已安装', waitFor: 'market:tab',
+          title: '查看已安装',
+          body: '「已安装」里能找到刚装的插件，之后在扩展列表启用、禁用或卸载。',
+        },
+      ],
+    },
+
+    {
+      id: 'shizuku',
+      group: '进阶',
+      name: '内置 Shizuku 教学',
+      desc: '无线调试激活、配对、启动与给应用授权',
+      icon: '🛡',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools', target: '#nav-settings-shizuku', waitFor: 'nav:settings-shizuku',
+          title: '入口',
+          body: '工具与权限 → 内置 Shizuku。它随应用内置，不用去应用商店另外安装 Shizuku。',
+        },
+        {
+          page: 'settings/shizuku', target: '#sz-guide', waitFor: 'shizuku:guide',
+          title: '先看分步骤指南',
+          body: '开发者选项 → 无线调试。Android 11 以上可以直接在手机上启动，不需要连电脑。',
+        },
+        {
+          page: 'settings/shizuku', target: '#sz-pair', waitFor: 'shizuku:pair',
+          title: '配对',
+          body: '配对码每次都不同，配对成功 Shizuku 才有权限启动服务；重启手机后要重新激活，有 Root 才能开机自启。',
+        },
+        {
+          page: 'settings/shizuku', target: '#shizuku-start', waitFor: 'shizuku:start',
+          title: '启动',
+          body: '点「启动」，状态变成正在运行就成功了。UI 自动化、冻结应用、改系统设置都走这条通道。',
+        },
+        {
+          page: 'settings/shizuku', target: '.sz-card',
+          title: '给应用授权',
+          body: '只有被授权的应用能借用 Shizuku 的权限。装了新工具回这里授权，不用时随时停掉。',
+        },
+      ],
+    },
+
+    {
+      id: 'browser',
+      group: '进阶',
+      name: '浏览器自动化',
+      desc: '默认关闭 → 开启、运行方式、任务写法与权限',
+      icon: '🌐',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools/browser', target: '#browser-toggle', waitFor: 'browser:toggle',
+          title: '默认是关的',
+          body: '浏览器自动化默认关闭：AI 看不到也点不动网页。先点这个开关打开。',
+        },
+        {
+          page: 'settings/tools/browser', target: '#browser-mode-1', waitFor: 'browser:mode',
+          title: '选运行方式',
+          body: '内置浏览器不需要系统权限，适合抓公开页面；外部 Chrome 能复用登录态，但要悬浮窗或切前台权限。',
+        },
+        {
+          page: 'settings/tools/browser', target: '#browser-steps',
+          title: '任务怎么写',
+          body: '写成步骤：打开地址 → 等元素 → 点击或填表 → 截图 / 抓文本。目标要可执行，写「点登录按钮」而不是「帮我看看」。',
+        },
+        {
+          page: 'settings/tools/browser', target: '#browser-perm',
+          title: '权限与风险',
+          body: '网页操作会真的提交表单。先用只读任务验证（查资料、截图），确认没跑偏再放开填写与提交。',
+        },
+      ],
+    },
+
+    /* ==================== 高级 ==================== */
+    {
+      id: 'rolecard',
+      group: '高级',
+      name: '角色卡制作',
+      desc: '头像、人设、开场白、保存与导入导出',
+      icon: '🎭',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/character', target: '#card-new', waitFor: 'card:new',
+          title: '新建角色卡',
+          body: '一张角色卡 = 头像 + 名字 + 人设 + 开场白。点「新建角色卡」从空白开始。',
+        },
+        {
+          page: 'settings/character', target: '#card-edit-name',
+          title: '名字与头像',
+          body: '名字会显示在会话里；头像填一个 emoji 就够，导出时会一起带上。',
+        },
+        {
+          page: 'settings/character', target: '#card-edit-persona',
+          title: '人设（最重要）',
+          body: '三段就够：它是谁、怎么说话、绝不做什么。写「回答不超过三句，先给结论」，比写「你是一个助手」有用得多。',
+        },
+        {
+          page: 'settings/character', target: '#card-edit-greeting',
+          title: '开场白',
+          body: '开场白是新会话的第一句。给它一个具体场景，比如「今天想先处理哪件事？」，比「你好」更容易接下去。',
+        },
+        {
+          page: 'settings/character', target: '#card-save', waitFor: 'card:save',
+          title: '保存',
+          body: '保存后写进本地，换会话也不会丢；人设改坏了再改回来存一次就行。',
+        },
+        {
+          page: 'settings/character', target: '#card-export', waitFor: 'card:export',
+          title: '导出与导入',
+          body: '导出 JSON（或带元数据的 PNG）就能分享；导入反过来，别人给的角色卡也能直接收进来。',
+        },
+      ],
+    },
+
+    {
+      id: 'uiauto',
+      group: '高级',
+      name: '手机控制（UI 自动化包）',
+      desc: '默认关闭；配套包、Shizuku / 无障碍通道与风险',
+      icon: '📱',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/tools/ui-auto', target: '#uiauto-toggle', waitFor: 'uiauto:toggle',
+          title: '默认关闭',
+          body: '手机控制默认关闭，AI 连当前界面都读不到。先打开总开关，任务做完记得关回去。',
+        },
+        {
+          page: 'settings/tools/ui-auto', target: '#uiauto-install', waitFor: 'uiauto:install',
+          title: '安装配套包',
+          body: '点击、滑动、截图要靠一个配套 APK 执行，安装时会跳系统安装器；不装只能读控件树。',
+        },
+        {
+          page: 'settings/tools/ui-auto', target: '#uiauto-channel-0', waitFor: 'uiauto:channel',
+          title: '选控制通道',
+          body: 'Android 11 以上优先 Shizuku，不需要无障碍；没有 Shizuku 才用无障碍，但要自己去系统设置里启用服务。',
+        },
+        {
+          page: 'settings/tools/ui-auto', target: '.uiauto-risk',
+          title: '风险提示',
+          body: '它能代你点确认、付款、删数据。只在明确任务里开，结束就关；陌生界面先让它只读不点。',
+        },
+        {
+          page: 'settings/tools/ui-auto', target: '#uiauto-test', waitFor: 'uiauto:test',
+          title: '先试运行',
+          body: '点「试运行：读取当前界面」，能读到控件树说明通道通了；读不到就回去检查 Shizuku 或无障碍。',
+        },
+      ],
+    },
   ];
 
   /* ---------- 状态 ---------- */
@@ -235,6 +546,24 @@ const Tutor = (() => {
     ],
     'settings/model>settings/model/add': [
       { target: '#model-add', waitFor: 'nav:model-add', title: '添加供应商', body: '点「添加供应商」。' },
+    ],
+    'settings>settings/appearance': [
+      { target: '#nav-settings-appearance', waitFor: 'nav:settings-appearance', title: '进入「外观与交互」', body: '点「外观与交互」，主题都在这里。' },
+    ],
+    'settings>settings/character': [
+      { target: '#nav-settings-character', waitFor: 'nav:settings-character', title: '进入「角色卡」', body: '点「角色卡」。' },
+    ],
+    'settings/model>settings/errors': [
+      { target: '#nav-model-errors', waitFor: 'nav:model-errors', title: '打开「错误码速查」', body: '点「错误码速查」。' },
+    ],
+    'settings/tools>settings/tools/market': [
+      { target: '#nav-tools-market', waitFor: 'nav:tools-market', title: '进入「插件市场」', body: '在「扩展」里点「插件市场」。' },
+    ],
+    'settings/tools>settings/tools/browser': [
+      { target: '#nav-tools-browser', waitFor: 'nav:tools-browser', title: '进入「浏览器自动化」', body: '在「扩展」里点「浏览器自动化」。' },
+    ],
+    'settings/tools>settings/tools/ui-auto': [
+      { target: '#nav-tools-uiauto', waitFor: 'nav:tools-uiauto', title: '进入「UI 自动化」', body: '在「系统授权」里点「UI 自动化（手机控制）」。' },
     ],
   };
 
@@ -463,18 +792,18 @@ const Tutor = (() => {
     if (index >= 5) {
       st.ob.permissions = { notification: true, location: true, bluetooth: true, overlay: true, battery: true, shizuku: true };
     }
-    if (index >= 7) {
+    if (index >= 8) {
       st.ob.providerPick = st.ob.providerPick || 'deepseek';
     }
-    if (index >= 10) {
+    if (index >= 11) {
       st.ob.key = st.ob.key || 'sk-demo';
     }
-    if (index >= 11) {
+    if (index >= 12) {
       st.ob.fetchedModels = st.ob.fetchedModels.length
         ? st.ob.fetchedModels
         : ['DeepSeek V4 Flash', 'DeepSeek V4'];
     }
-    if (index >= 12) {
+    if (index >= 13) {
       st.ob.defaultModelPick = st.ob.defaultModelPick || 'DeepSeek V4 Flash';
     }
   }
@@ -526,7 +855,7 @@ const Tutor = (() => {
       }
     }
 
-    let el = await waitForElement(step.target, token);
+    let el = step.target ? await waitForElement(step.target, token) : null;
     if (token !== stepToken) return;
 
     if (el) {
@@ -558,7 +887,7 @@ const Tutor = (() => {
     offRender = App.on('render', () => {
       if (!cur) return;
       const st = def.steps[cur.i];
-      const target = document.querySelector(st.target);
+      const target = st.target ? document.querySelector(st.target) : null;
       paintSpot(target);
       paintCoach(target);
     });

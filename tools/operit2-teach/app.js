@@ -110,6 +110,22 @@ const App = (() => {
   const defaults = () => ({
     onboarded: false,
     theme: 'system',
+    tools: {
+      browser: false,
+      browserMode: '内置浏览器',
+      uiAuto: false,
+      uiAutoInstalled: false,
+      uiAutoChannel: 'Shizuku',
+    },
+    market: { installed: [], tab: '推荐' },
+    cards: [
+      {
+        id: 'c1', glyph: '🦊', name: '小林',
+        persona: '你是小林，说话简短、先给结论再给步骤。遇到不确定的事先反问一句，不要编造。',
+        greeting: '今天想先处理哪件事？',
+      },
+    ],
+    charId: 'c1',
     providers: defaultProviders(),
     defaultProviderId: 'zhipu',
     defaultModel: 'Glm 4.7 Flash',
@@ -151,16 +167,18 @@ const App = (() => {
       const saved = JSON.parse(raw);
       return Object.assign(base, saved, {
         ob: Object.assign(base.ob, saved.ob || {}),
+        tools: Object.assign(base.tools, saved.tools || {}),
+        market: Object.assign(base.market, saved.market || {}),
         addDraft: base.addDraft,
       });
     } catch (e) { return base; }
   }
 
   function saveState() {
-    const { onboarded, theme, providers, defaultProviderId, defaultModel, sessions } = state;
+    const { onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards } = state;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        onboarded, theme, providers, defaultProviderId, defaultModel, sessions,
+        onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards,
       }));
     } catch (e) { /* 忽略 */ }
   }
@@ -729,6 +747,7 @@ const App = (() => {
           <div class="group-label">AI 与创作</div>
           <div class="card">
             ${srow({ id: 'nav-settings-model', page: 'settings/model', icon: I.bot, title: '模型与 AI', desc: '模型、Key、上下文' })}
+            ${srow({ id: 'nav-settings-character', page: 'settings/character', icon: I.bot, title: '角色卡', desc: '人设、开场白、示例对话' })}
             ${srow({ icon: I.chip, title: '本地模型', desc: 'LLM、下载、STT / TTS', msg: '本地模型（演示）' })}
             ${srow({ icon: I.pulse, title: 'Token 用量报告', desc: '模型用量、缓存与费用', msg: 'Token 用量报告（演示）' })}
           </div>
@@ -742,7 +761,7 @@ const App = (() => {
           <div class="group-label">显示与交互</div>
           <div class="card">
             ${srow({ icon: I.sliders, title: '全局行为设置', desc: '应用语言、聊天布局与输入交互', msg: '全局行为设置（演示）' })}
-            ${srow({ icon: I.palette, title: '外观与交互', desc: '主题、气泡与交互', msg: '外观与交互（演示）' })}
+            ${srow({ id: 'nav-settings-appearance', page: 'settings/appearance', icon: I.palette, title: '外观与交互', desc: '主题、气泡与交互' })}
           </div>
 
           <div class="group-label">数据与系统</div>
@@ -762,15 +781,262 @@ const App = (() => {
           <div class="group-label">系统授权</div>
           <div class="card">
             ${srow({ id: 'nav-settings-shizuku', page: 'settings/shizuku', icon: I.shield, title: '内置 Shizuku', desc: '已内置于 Operit，无需单独安装；通过 Root 或无线调试激活' })}
-            ${srow({ icon: I.chip, title: 'UI 自动化', desc: '可选。Android 11+ 可用已授权的 Shizuku 或 Root UI server', msg: 'UI 自动化（演示）' })}
+            ${srow({ id: 'nav-tools-uiauto', page: 'settings/tools/ui-auto', icon: I.chip, title: 'UI 自动化（手机控制）', desc: '可选，默认关闭；开启后 AI 才能点屏、滑动、读界面' })}
             ${srow({ icon: I.bell, title: '通知', desc: '显示前台服务、任务进度与工具执行结果', msg: '通知（演示）' })}
             ${srow({ icon: I.pulse, title: '持续任务', desc: '后台同步、协作与长任务，需要忽略电池优化', msg: '持续任务（演示）' })}
           </div>
-          <div class="group-label">AI 能力</div>
+          <div class="group-label">扩展</div>
           <div class="card">
+            ${srow({ id: 'nav-tools-market', page: 'settings/tools/market', icon: I.grid, title: '插件市场', desc: 'MCP、技能包、工具包与自动化脚本' })}
+            ${srow({ id: 'nav-tools-browser', page: 'settings/tools/browser', icon: I.globe, title: '浏览器自动化', desc: '默认关闭；让 AI 打开网页、点按钮、抓取内容' })}
             ${srow({ icon: I.terminal, title: '终端与命令', desc: '在对话中执行命令、读写工作区文件', msg: '终端与命令（演示）' })}
-            ${srow({ icon: I.grid, title: '扩展与插件', desc: 'MCP、技能包与自动化脚本', msg: '扩展与插件（演示）' })}
           </div>
+        </div>
+      </div>`,
+  });
+
+  /* ---------- 插件市场 ---------- */
+  const MARKET_PLUGINS = [
+    { id: 'mcp-files', name: '文件系统 MCP', author: '官方', tab: '官方', desc: '把工作区目录挂成 MCP 工具，AI 可直接读写文件、列目录。', size: '820 KB' },
+    { id: 'browser-ext', name: '浏览器自动化扩展', author: '官方', tab: '官方', desc: '补充步骤录制、选择器推荐与网页截图能力。', size: '1.3 MB' },
+    { id: 'skill-apk', name: 'APK 构建技能包', author: '社区 · devlin', tab: '社区', desc: '内置 Gradle 模板与打包脚本，一句话产出可安装 APK。', size: '4.2 MB' },
+    { id: 'skill-web', name: 'Web 前端技能包', author: '社区 · frontend', tab: '社区', desc: 'HTML / CSS / JS 脚手架，自带本地预览与截图验收。', size: '2.1 MB' },
+    { id: 'skill-card', name: '角色卡模板包', author: '社区 · roleplay', tab: '社区', desc: '常用人设结构、开场白与示例对话模板。', size: '260 KB' },
+  ];
+
+  views['settings/tools/market'] = () => {
+    const tab = state.market.tab || '推荐';
+    const installed = state.market.installed;
+    const list = MARKET_PLUGINS.filter((p) => (tab === '推荐'
+      ? true
+      : tab === '已安装' ? installed.indexOf(p.id) >= 0 : p.tab === tab));
+    const tabBtn = (id) => `<button class="mchip ${tab === id ? 'on' : ''}" id="market-tab-${id}" data-action="market-tab" data-tab="${id}">${id}</button>`;
+    return {
+      html: `
+        <div class="page">
+          ${headBack('插件市场')}
+          <div class="list-scroll">
+            <div class="search-box" style="margin:2px 2px 10px">
+              ${I.search}
+              <input id="market-search" placeholder="搜索插件、技能包、MCP">
+            </div>
+            <div class="mchips">${['推荐', '官方', '社区', '已安装'].map(tabBtn).join('')}</div>
+            ${list.map((p) => {
+              const on = installed.indexOf(p.id) >= 0;
+              return `
+              <div class="prov-card" id="market-item-${p.id}">
+                <span class="prov-ico big">${esc(p.name.slice(0, 1))}</span>
+                <div class="prov-tx">
+                  <b>${esc(p.name)}</b>
+                  <small>${esc(p.author)} · ${p.size}</small>
+                  <small class="mkt-desc">${esc(p.desc)}</small>
+                </div>
+                ${on
+                  ? '<span class="badge-def">已安装</span>'
+                  : `<button class="btn-text" id="market-install-${p.id}" data-action="market-install" data-id="${p.id}">安装</button>`}
+              </div>`;
+            }).join('')}
+            <button class="srow" id="market-sources" data-action="toast" data-msg="来源管理（演示）：官方源 / 社区源 / 本地 zip / GitHub 仓库">
+              <span class="si">${I.layers}</span>
+              <span class="st"><b>来源管理</b><small>官方源、社区源、本地 zip 或 GitHub 仓库</small></span>
+              <span class="sa">${I.chevR}</span>
+            </button>
+            <p class="hint-line">插件能调用文件、终端与网络能力，安装前先看它申请什么权限；不认识的来源不要装。</p>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 浏览器自动化 ---------- */
+  views['settings/tools/browser'] = () => {
+    const t = state.tools;
+    const modes = ['内置浏览器', '外部 Chrome', '系统 WebView'];
+    return {
+      html: `
+        <div class="page">
+          ${headBack('浏览器自动化')}
+          <div class="list-scroll">
+            <div class="card">
+              <button class="srow" id="browser-toggle" data-action="browser-toggle">
+                <span class="si">${I.globe}</span>
+                <span class="st"><b>启用浏览器自动化</b><small>${t.browser ? '已开启，AI 可以打开网页并操作页面' : '默认关闭，AI 无法操作浏览器'}</small></span>
+                <span class="toggle ${t.browser ? 'on' : 'off'}"><i></i></span>
+              </button>
+            </div>
+            <div class="group-label">运行方式</div>
+            <div class="seg full" id="browser-mode">
+              ${modes.map((m, i) => `<button class="${t.browserMode === m ? 'on' : ''}" id="browser-mode-${i}" data-action="browser-mode" data-mode="${m}">${m}</button>`).join('')}
+            </div>
+            <div class="group-label">一次自动化任务的步骤</div>
+            <div class="notice" id="browser-steps">
+              <span>${I.spark}</span>
+              <span>打开地址 → 等元素出现 → 点击或填表 → 截图 / 抓文本 → 结果回到对话。目标要写得可执行：「点登录按钮」「等 #result 出现」，别写「帮我看看」。</span>
+            </div>
+            <div class="notice" id="browser-perm">
+              <span>${I.shield}</span>
+              <span>外部 Chrome 模式需要悬浮窗或切前台权限；内置浏览器不需要系统权限，但只能访问公开页面。</span>
+            </div>
+            <p class="hint-line">默认关闭是有意的：网页操作会真的点按钮、提交表单。先用只读任务（查资料、截图）验证，再放开写操作。</p>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- UI 自动化（手机控制） ---------- */
+  views['settings/tools/ui-auto'] = () => {
+    const t = state.tools;
+    const chans = ['Shizuku', '无障碍', 'Root'];
+    return {
+      html: `
+        <div class="page">
+          ${headBack('UI 自动化')}
+          <div class="list-scroll">
+            <div class="card">
+              <button class="srow" id="uiauto-toggle" data-action="uiauto-toggle">
+                <span class="si">${I.chip}</span>
+                <span class="st"><b>允许 AI 控制这台手机</b><small>${t.uiAuto ? '已开启：可点击、滑动、读取界面' : '默认关闭：手机控制能力全部禁用'}</small></span>
+                <span class="toggle ${t.uiAuto ? 'on' : 'off'}"><i></i></span>
+              </button>
+              <button class="srow" id="uiauto-install" data-action="uiauto-install">
+                <span class="si">${I.package}</span>
+                <span class="st"><b>UI 自动化配套包</b><small>${t.uiAutoInstalled ? '已安装 · 1.8 MB' : '未安装 · 点按安装（会跳系统安装器）'}</small></span>
+                <span class="sa">${t.uiAutoInstalled ? I.check : I.chevR}</span>
+              </button>
+            </div>
+            <div class="group-label">控制通道</div>
+            <div class="seg full" id="uiauto-channel">
+              ${chans.map((c, i) => `<button class="${t.uiAutoChannel === c ? 'on' : ''}" id="uiauto-channel-${i}" data-action="uiauto-channel" data-mode="${c}">${c}</button>`).join('')}
+            </div>
+            <p class="ob-note" style="margin:8px 4px 0">Android 11 及以上推荐 Shizuku，不需要无障碍；没有 Shizuku 时用无障碍，但要自己到系统设置里启用服务。</p>
+            <div class="group-label">开启后可用的能力</div>
+            <div class="card">
+              ${['读取当前界面的控件树', '点击、长按、滑动与输入文字', '截屏与页面文字识别', '按包名启动或停止应用'].map((x) => `
+                <div class="srow static"><span class="si">${I.check}</span><span class="st"><b>${x}</b></span></div>`).join('')}
+            </div>
+            <div class="notice uiauto-risk">
+              <span>${I.shield}</span>
+              <span>风险：UI 自动化能代你点确认、付款、删数据。只在明确任务里开启，用完就关；不确定的界面先让 AI 只读不点。</span>
+            </div>
+            <button class="add-prov" id="uiauto-test" data-action="uiauto-test">${I.pulse} 试运行：读取当前界面</button>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 外观与交互（自定义主题） ---------- */
+  views['settings/appearance'] = () => {
+    const pick = resolvedTheme();
+    const cardBtn = (id, label) => `
+      <button class="theme-card ${pick === id ? 'on' : ''}" id="theme-card-${id}" data-action="theme-pick" data-pick="${id}">
+        <span class="theme-thumb ${id}"></span>${label}
+      </button>`;
+    return {
+      html: `
+        <div class="page">
+          ${headBack('外观与交互')}
+          <div class="list-scroll">
+            <div class="th-preview">
+              <span class="th-tag">使用中</span>
+              <div class="th-bot"><i></i><i></i></div>
+              <div class="th-user"><i></i></div>
+              <button class="th-live" data-action="toast" data-msg="实时预览（演示）">${I.spark} 实时预览</button>
+            </div>
+            <div class="th-name"><b>Default theme</b><span>极简光标</span></div>
+            <p class="hint-line" style="margin:2px 4px 14px">点主题卡切换；上方明暗只改当前主题，编辑后自动保存。</p>
+            <div class="theme-grid">
+              ${cardBtn('system', '跟随系统')}${cardBtn('light', '浅色')}${cardBtn('dark', '深色')}
+            </div>
+            <div class="theme-act">
+              <button class="theme-edit" id="appearance-edit" data-action="theme-edit">${I.sliders} 编辑</button>
+              <button class="theme-more" data-action="toast" data-msg="更多主题操作（演示）">${I.dots}</button>
+            </div>
+            <div class="group-label" style="display:flex;align-items:center;gap:8px">我的主题<span class="th-count">1</span></div>
+            <button class="theme-new" id="theme-new" data-action="theme-new">
+              <span class="th-plus">${I.plus}</span>
+              <b>新建主题</b>
+              <small>从当前配色复制一份，再逐项改颜色</small>
+            </button>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 角色卡 ---------- */
+  views['settings/character'] = () => {
+    const id = state.charId;
+    const editing = state.cards.find((c) => c.id === id) || state.cards[0] || { glyph: '🙂', name: '', persona: '', greeting: '' };
+    return {
+      html: `
+        <div class="page">
+          ${headBack('角色卡')}
+          <div class="list-scroll">
+            <div class="group-label">我的角色卡</div>
+            ${state.cards.map((c) => `
+              <div class="prov-card" id="card-item-${c.id}" data-action="card-open" data-id="${c.id}">
+                <span class="prov-ico big">${esc(c.glyph || '🙂')}</span>
+                <div class="prov-tx">
+                  <b>${esc(c.name || '未命名')}</b>
+                  <small>${esc((c.persona || '').slice(0, 22))}…</small>
+                </div>
+                ${c.id === id ? '<span class="badge-def">编辑中</span>' : `<span class="sa">${I.chevR}</span>`}
+              </div>`).join('')}
+            <button class="add-prov" id="card-new" data-action="card-new">${I.plus} 新建角色卡</button>
+
+            <div class="group-label">编辑：${esc(editing.name || '新建角色卡')}</div>
+            <div class="form-box">
+              <label>名称</label>
+              <input id="card-edit-name" value="${esc(editing.name)}" placeholder="例如 小林">
+            </div>
+            <div class="form-box">
+              <label>头像（填一个 emoji）</label>
+              <input id="card-edit-glyph" value="${esc(editing.glyph || '')}" placeholder="🦊">
+            </div>
+            <div class="form-box">
+              <label>人设 / 系统提示</label>
+              <textarea id="card-edit-persona" rows="4" placeholder="它是谁、语气如何、边界与禁忌">${esc(editing.persona)}</textarea>
+            </div>
+            <div class="form-box">
+              <label>开场白</label>
+              <textarea id="card-edit-greeting" rows="2" placeholder="新会话里的第一句话">${esc(editing.greeting)}</textarea>
+            </div>
+            <div class="sheet-foot" style="justify-content:flex-start">
+              <button class="btn-lav sm" id="card-save" data-action="card-save">保存</button>
+              <button class="btn-text" id="card-export" data-action="card-export">导出 JSON</button>
+              <button class="btn-text" id="card-import" data-action="card-import">导入</button>
+            </div>
+            <p class="hint-line">角色卡只影响说话风格与开场白，不会绕过模型本身的安全限制；人设写得越具体，跑偏越少。</p>
+          </div>
+        </div>`,
+    };
+  };
+
+  /* ---------- 模型错误码速查 ---------- */
+  const MODEL_ERRORS = [
+    { id: '401', name: '401 Unauthorized', why: 'API Key 缺失、失效或填错（多了空格/引号）', fix: '回到供应商重填 Key，别带 Bearer 前缀' },
+    { id: '403', name: '403 Forbidden', why: 'Key 没有这个模型的权限，或账户欠费/被限', fix: '在供应商后台查权限与余额，换模型或充值' },
+    { id: '404', name: '404 Not Found', why: '服务地址或模型名写错，常见是漏了 /v1 或拼错模型', fix: '核对地址后缀与模型列表里的准确名字' },
+    { id: '429', name: '429 Too Many Requests', why: '触发限流、并发过高或额度用尽', fix: '降并发、等额度重置，或临时换供应商' },
+    { id: '5xx', name: '5xx 服务端错误', why: '供应商自身故障或网关超时', fix: '稍后重试；连续失败就切备用供应商' },
+    { id: 'timeout', name: '连接超时', why: '网络不通、代理错误、域名被拦', fix: '换网络/代理，或改用可直连的接口地址' },
+    { id: 'context', name: 'context_length_exceeded', why: '上下文超过模型上限（长文档、长对话最常见）', fix: '清空旧消息、拆任务、调低上下文预算' },
+    { id: 'json', name: '返回不是 JSON', why: '地址指到了网页或错误页，而不是 API', fix: '确认地址以 /chat/completions 之类结尾' },
+  ];
+
+  views['settings/errors'] = () => ({
+    html: `
+      <div class="page">
+        ${headBack('错误码速查')}
+        <div class="list-scroll">
+          <p class="hint-line" style="margin:2px 4px 14px">模型报错先看状态码：401/403 是身份与权限，404 是地址或模型名，429 是限流，5xx 与超时是链路问题。</p>
+          ${MODEL_ERRORS.map((e) => `
+            <div class="err-card" id="err-${e.id}">
+              <div class="err-head">
+                <span class="err-code">${esc(e.name.split(' ')[0])}</span>
+                <b>${esc(e.name)}</b>
+              </div>
+              <p><span class="err-k">原因</span>${esc(e.why)}</p>
+              <p><span class="err-k">处理</span>${esc(e.fix)}</p>
+            </div>`).join('')}
         </div>
       </div>`,
   });
@@ -827,8 +1093,8 @@ const App = (() => {
               body: `
                 <p class="sz-link">请先查看分步骤指南。</p>
                 <div class="sz-pills">
-                  <button class="sz-pill" data-action="toast" data-msg="分步骤指南（演示）">${I.globe} 分步骤指南</button>
-                  <button class="sz-pill" data-action="toast" data-msg="已打开无线调试配对（演示）">${I.ring} 配对</button>
+                  <button class="sz-pill" id="sz-guide" data-action="shizuku-guide">${I.globe} 分步骤指南</button>
+                  <button class="sz-pill" id="sz-pair" data-action="shizuku-pair">${I.ring} 配对</button>
                   <button class="sz-pill" id="shizuku-start" data-action="shizuku-start">${I.send} ${running ? '已启动' : '启动'}</button>
                 </div>`,
             })}
@@ -910,6 +1176,11 @@ const App = (() => {
               <span class="st"><b>功能模型分配</b><small>0/10 跟随主模型</small></span>
               <span class="sa">${I.chevR}</span>
             </button>
+
+            <div class="group-label">排错</div>
+            <div class="card">
+              ${srow({ id: 'nav-model-errors', page: 'settings/errors', icon: I.help, title: '错误码速查', desc: '401 / 403 / 404 / 429 / 超时 分别怎么办' })}
+            </div>
 
             <div class="group-label">模型供应商</div>
             ${state.providers.map((p) => `
@@ -1122,6 +1393,12 @@ const App = (() => {
     'chat': ['main'],
     'settings': ['main', 'settings'],
     'settings/tools': ['main', 'settings', 'settings/tools'],
+    'settings/tools/market': ['main', 'settings', 'settings/tools', 'settings/tools/market'],
+    'settings/tools/browser': ['main', 'settings', 'settings/tools', 'settings/tools/browser'],
+    'settings/tools/ui-auto': ['main', 'settings', 'settings/tools', 'settings/tools/ui-auto'],
+    'settings/appearance': ['main', 'settings', 'settings/appearance'],
+    'settings/character': ['main', 'settings', 'settings/character'],
+    'settings/errors': ['main', 'settings', 'settings/model', 'settings/errors'],
     'settings/model': ['main', 'settings', 'settings/model'],
     'settings/model/assign': ['main', 'settings', 'settings/model', 'settings/model/assign'],
     'settings/model/add': ['main', 'settings', 'settings/model', 'settings/model/add'],
@@ -1371,6 +1648,122 @@ const App = (() => {
         break;
       }
 
+      /* ---- 主题 ---- */
+      case 'theme-pick':
+        state.theme = el.dataset.pick;
+        saveState();
+        applyTheme();
+        render(false);
+        emit('theme:set');
+        toast(`主题：${THEME_LABEL[state.theme]}`);
+        break;
+      case 'theme-edit':
+        emit('theme:edit');
+        toast('已打开配色编辑：背景、卡片、主色、气泡（演示）');
+        break;
+      case 'theme-new':
+        emit('theme:new');
+        toast('已从当前配色复制一份新主题（演示）');
+        break;
+
+      /* ---- 插件市场 ---- */
+      case 'market-tab':
+        state.market.tab = el.dataset.tab;
+        render(true);
+        emit('market:tab');
+        break;
+      case 'market-install': {
+        const pid = el.dataset.id;
+        if (state.market.installed.indexOf(pid) < 0) state.market.installed.push(pid);
+        saveState();
+        render(true);
+        emit('market:install');
+        toast('插件已安装，可在扩展列表里查看与启用');
+        break;
+      }
+
+      /* ---- 浏览器自动化 ---- */
+      case 'browser-toggle':
+        state.tools.browser = !state.tools.browser;
+        saveState();
+        render(true);
+        emit('browser:toggle');
+        toast(state.tools.browser ? '已开启浏览器自动化' : '已关闭浏览器自动化');
+        break;
+      case 'browser-mode':
+        state.tools.browserMode = el.dataset.mode;
+        saveState();
+        render(true);
+        emit('browser:mode');
+        break;
+
+      /* ---- UI 自动化（手机控制） ---- */
+      case 'uiauto-toggle':
+        state.tools.uiAuto = !state.tools.uiAuto;
+        saveState();
+        render(true);
+        emit('uiauto:toggle');
+        toast(state.tools.uiAuto ? '已开启手机控制，用完记得关' : '已关闭手机控制');
+        break;
+      case 'uiauto-install':
+        state.tools.uiAutoInstalled = true;
+        saveState();
+        render(true);
+        emit('uiauto:install');
+        toast('已安装 UI 自动化配套包（演示）');
+        break;
+      case 'uiauto-channel':
+        state.tools.uiAutoChannel = el.dataset.mode;
+        saveState();
+        render(true);
+        emit('uiauto:channel');
+        break;
+      case 'uiauto-test':
+        emit('uiauto:test');
+        toast(state.tools.uiAuto
+          ? '已读取当前界面：New Chat · 1 个输入框 · 抽屉入口'
+          : '先打开「允许 AI 控制这台手机」再试');
+        break;
+
+      /* ---- 角色卡 ---- */
+      case 'card-open':
+        state.charId = el.dataset.id;
+        render(true);
+        emit('card:open');
+        break;
+      case 'card-new': {
+        const cid = 'c' + Date.now();
+        state.cards.push({ id: cid, glyph: '🙂', name: '', persona: '', greeting: '' });
+        state.charId = cid;
+        saveState();
+        render(true);
+        emit('card:new');
+        toast('已新建一张空白角色卡');
+        break;
+      }
+      case 'card-save': {
+        const c = state.cards.find((x) => x.id === state.charId);
+        if (!c) { toast('先新建一张角色卡'); break; }
+        const read = (id) => { const n = document.getElementById(id); return n ? n.value.trim() : ''; };
+        c.name = read('card-edit-name') || '未命名';
+        c.glyph = read('card-edit-glyph') || '🙂';
+        c.persona = read('card-edit-persona');
+        c.greeting = read('card-edit-greeting');
+        saveState();
+        render(true);
+        emit('card:save');
+        toast('角色卡已保存');
+        break;
+      }
+      case 'card-export':
+        emit('card:export');
+        toast('已导出角色卡 JSON（演示）');
+        break;
+      case 'card-import':
+        emit('card:import');
+        toast('已打开导入：支持 JSON 与 PNG 角色卡');
+        break;
+
       /* ---- 抽屉与对话 ---- */
       case 'drawer-open':
         drawerOpen = true;
@@ -1527,6 +1920,14 @@ const App = (() => {
         render(true);
         toast('已通过无线调试激活内置服务');
         emit('shizuku:start');
+        break;
+      case 'shizuku-guide':
+        emit('shizuku:guide');
+        toast('分步骤指南：开发者选项 → 无线调试 → 配对 → 启动（演示）');
+        break;
+      case 'shizuku-pair':
+        emit('shizuku:pair');
+        toast('已打开无线调试配对（演示）');
         break;
 
       /* ---- 教学入口 ---- */
