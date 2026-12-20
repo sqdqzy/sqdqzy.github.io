@@ -31,6 +31,7 @@ const App = (() => {
     send: svg('<path d="M12 19V5m0 0-5.5 5.5M12 5l5.5 5.5"/>', 2),
     expand: svg('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>'),
     sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.5 1.5M16.9 16.9l1.5 1.5M18.4 5.6l-1.5 1.5M7.1 16.9l-1.5 1.5"/>'),
+    moon: svg('<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6 8.6 8.6 0 1 0 20.4 14.6Z"/>'),
     gear: svg('<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.87 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.87-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 10 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.87 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 21 11h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1Z"/>'),
     spark: svg('<path d="M12 3.5v17M3.5 12h17M5.9 5.9l12.2 12.2M18.1 5.9 5.9 18.1" stroke-width="2.1"/>'),
     monitor: svg('<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 20.5h7M12 17v3.5"/>'),
@@ -108,6 +109,7 @@ const App = (() => {
 
   const defaults = () => ({
     onboarded: false,
+    theme: 'system',
     providers: defaultProviders(),
     defaultProviderId: 'zhipu',
     defaultModel: 'Glm 4.7 Flash',
@@ -155,10 +157,10 @@ const App = (() => {
   }
 
   function saveState() {
-    const { onboarded, providers, defaultProviderId, defaultModel, sessions } = state;
+    const { onboarded, theme, providers, defaultProviderId, defaultModel, sessions } = state;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        onboarded, providers, defaultProviderId, defaultModel, sessions,
+        onboarded, theme, providers, defaultProviderId, defaultModel, sessions,
       }));
     } catch (e) { /* 忽略 */ }
   }
@@ -196,6 +198,27 @@ const App = (() => {
   function providerById(id) { return state.providers.find((p) => p.id === id) || null; }
   function defaultProvider() { return providerById(state.defaultProviderId) || state.providers[0]; }
 
+  /* ---------- 主题（深色 / 浅色 / 跟随系统） ---------- */
+  const THEME_ORDER = ['system', 'light', 'dark'];
+  const THEME_LABEL = { system: '跟随系统', light: '浅色', dark: '深色' };
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolvedTheme() {
+    if (state.theme === 'light' || state.theme === 'dark') return state.theme;
+    return darkQuery.matches ? 'dark' : 'light';
+  }
+  function applyTheme() {
+    document.documentElement.dataset.theme = resolvedTheme();
+  }
+  function cycleTheme() {
+    const i = THEME_ORDER.indexOf(state.theme || 'system');
+    state.theme = THEME_ORDER[(i + 1) % THEME_ORDER.length];
+    saveState();
+    applyTheme();
+    render(false);
+    toast(`主题：${THEME_LABEL[state.theme]}（当前${resolvedTheme() === 'light' ? '浅色' : '深色'}）`);
+  }
+
   /** Operit 标志：蓝色圆底 + 小动物头像（近似真机 logo） */
   function logo(size) {
     return `<span class="logo" style="width:${size}px;height:${size}px">
@@ -216,7 +239,8 @@ const App = (() => {
     'ob/agreement': { label: '用户协议', n: 2, t: 4 },
     'ob/backup': { label: '存储位置', n: 3, t: 4 },
     'ob/mode': { label: '启动方式', n: 4, t: 4 },
-    'ob/permission': { label: '系统授权', n: 6, t: 7 },
+    'ob/permission': { label: '系统授权', n: 5, t: 7 },
+    'ob/backupdir': { label: '每日聊天备份', n: 6, t: 7 },
     'ob/model': { label: '模型配置', n: 7, t: 7 },
   };
 
@@ -379,7 +403,28 @@ const App = (() => {
     };
   };
 
-  /* 5 · 模型配置 */
+  /* 5 · 每日聊天备份 */
+  views['ob/backupdir'] = () => {
+    const dir = state.ob.backupDir;
+    return {
+      html: obChrome('ob/backupdir', `
+        <div class="ob-plain">
+          <h1 class="ob-h1">选择你的备份目录</h1>
+          <p class="ob-desc">每天自动备份聊天记录、消息版本、收藏和用量统计等数据库内容，保留最近 10 份。不包含模型配置、附件原文件、工作区或独立插件数据。</p>
+          <p class="ob-desc">请选择应用外的文件夹，确保卸载后备份仍保留。iPhone 和 iPad 请在 iCloud Drive 或其他外部文件提供者中选择目录。</p>
+          <p class="ob-desc">${dir
+            ? `当前备份目录：<b>${esc(dir)}</b>`
+            : '尚未设置备份目录，或原目录已不存在、无法访问。请选择目录以开启每日聊天备份。'}</p>
+          <div class="ob-row">
+            <button class="btn-lav sm" id="ob-backupdir-pick" data-action="ob-backupdir-pick">${I.folder} 选择备份目录</button>
+            <button class="btn-text" id="ob-backupdir-later" data-action="ob-backupdir-next">稍后设置</button>
+          </div>
+        </div>`,
+        `<button class="btn-lav" id="ob-backupdir-next" data-action="ob-backupdir-next" ${dir ? '' : 'disabled'}>继续 →</button>`),
+    };
+  };
+
+  /* 6 · 模型配置 */
   views['ob/model'] = () => {
     const ob = state.ob;
     const provider = OB_PROVIDERS.find((p) => p.id === ob.providerPick) || OB_PROVIDERS[0];
@@ -573,7 +618,7 @@ const App = (() => {
         <div class="dr-foot">
           <button class="dr-pill" data-action="toast" data-msg="包管理（演示）">${I.package} 包管理</button>
           <button class="dr-pill" id="drawer-settings" data-action="drawer-settings">${I.gear} 设置</button>
-          <button class="dr-pill icon" data-action="toast" data-msg="主题切换（演示）">${I.sun}</button>
+          <button class="dr-pill icon" id="drawer-theme" data-action="theme-toggle" title="主题：${THEME_LABEL[state.theme || 'system']}">${resolvedTheme() === 'light' ? I.moon : I.sun}</button>
         </div>
       </aside>`;
   }
@@ -1088,7 +1133,8 @@ const App = (() => {
     'ob/backup': ['ob/intro', 'ob/agreement', 'ob/backup'],
     'ob/mode': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode'],
     'ob/permission': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission'],
-    'ob/model': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission', 'ob/model'],
+    'ob/backupdir': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission', 'ob/backupdir'],
+    'ob/model': ['ob/intro', 'ob/agreement', 'ob/backup', 'ob/mode', 'ob/permission', 'ob/backupdir', 'ob/model'],
   };
 
   function pageKey() { return stack.length ? stack[stack.length - 1].page : 'main'; }
@@ -1262,8 +1308,18 @@ const App = (() => {
         render(true);
         break;
       case 'ob-perm-next':
-        push('ob/model');
+        push('ob/backupdir');
         emit('ob:perm-next');
+        break;
+      case 'ob-backupdir-pick':
+        state.ob.backupDir = '/storage/emulated/0/OperitBackups';
+        render(true);
+        toast('已选择备份目录（演示）');
+        emit('ob:backupdir-pick');
+        break;
+      case 'ob-backupdir-next':
+        push('ob/model');
+        emit('ob:backupdir-next');
         break;
       case 'ob-provider':
         state.ob.providerPick = el.value;
@@ -1342,6 +1398,9 @@ const App = (() => {
         drawerOpen = false;
         render(true);
         emit('chat:open');
+        break;
+      case 'theme-toggle':
+        cycleTheme();
         break;
       case 'drawer-settings':
         drawerOpen = false;
@@ -1502,6 +1561,15 @@ const App = (() => {
       if (el.tagName === 'SELECT' || el.tagName === 'OPTION') return;
       handleAction(el, el.dataset.action);
     });
+
+    applyTheme();
+    if (darkQuery.addEventListener) {
+      darkQuery.addEventListener('change', () => {
+        if ((state.theme || 'system') !== 'system') return;
+        applyTheme();
+        render(false);
+      });
+    }
 
     stack = [{ page: state.onboarded ? 'main' : 'ob/intro' }];
     render(false);

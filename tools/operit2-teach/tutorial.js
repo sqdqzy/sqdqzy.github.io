@@ -15,7 +15,7 @@ const Tutor = (() => {
       id: 'onboarding',
       group: '初始引导',
       name: '初始引导全流程',
-      desc: '欢迎 → 协议 → 存储位置 → 上手方式 → 授权 → 模型 → 主界面',
+      desc: '欢迎 → 协议 → 存储位置 → 上手方式 → 授权 → 备份 → 模型 → 主界面',
       icon: '🚀',
       progress: true,
       steps: [
@@ -53,6 +53,11 @@ const Tutor = (() => {
           page: 'ob/permission', target: '#ob-perm-next', waitFor: 'ob:perm-next',
           title: '按需授权后继续',
           body: '点「去授权」会弹出系统权限弹窗，选「始终允许」后卡片会变成蓝色已授权。一项都不授也能点「继续 →」。',
+        },
+        {
+          page: 'ob/backupdir', target: '#ob-backupdir-later', waitFor: 'ob:backupdir-next',
+          title: '每日聊天备份（可选）',
+          body: '备份目录要放在应用之外，卸载后聊天记录才留得住；不想现在设置就点「稍后设置」，直接进模型配置。',
         },
         {
           page: 'ob/model', target: '#ob-provider',
