@@ -529,6 +529,48 @@ body { overflow: hidden; }
 
 /* ===== 主界面 ===== */
 .main-page { background: var(--app-bg); }
+
+/* ===== 右侧边栏：工作区 ===== */
+.wb-page { background: var(--app-bg); }
+.wb-head {
+  height: 58px; flex: 0 0 58px;
+  display: flex; align-items: center; padding: 0 10px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+.wb-home {
+  height: 34px; padding: 0 12px 0 10px; border-radius: 10px; border: none;
+  background: var(--app-fill); color: var(--app-text-3);
+  font-family: inherit; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+}
+.wb-home .ic { width: 15px; height: 15px; }
+.wb-head .tb-icon { margin-left: auto; color: var(--app-text-2); }
+.tb-icon.on { background: var(--app-selected); color: var(--app-text); }
+.wb-h { margin: 18px 4px 0; font-size: 19px; font-weight: 700; }
+.wb-desc { margin: 10px 4px 0; font-size: 13px; line-height: 1.62; color: var(--app-text-2); }
+.wb-acts { display: flex; align-items: center; gap: 10px; margin: 16px 2px 8px; flex-wrap: wrap; }
+.wb-pick {
+  height: 38px; padding: 0 14px; border-radius: 19px;
+  border: 1px solid var(--app-outline); background: transparent;
+  color: var(--app-text); font-family: inherit; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+}
+.wb-pick .ic { width: 16px; height: 16px; color: var(--app-text-2); }
+.wb-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 9px;
+  padding: 11px 6px; font-size: 14px; color: var(--app-text);
+}
+.wb-row .ic { width: 17px; height: 17px; color: var(--app-text-2); }
+.wb-row small { flex: 1 1 100%; margin-left: 26px; font-size: 11.5px; color: var(--app-text-4); }
+.wb-sec {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 6px 6px; margin-top: 6px; font-size: 15px; color: var(--app-text);
+}
+.wb-sec > span:first-child { display: inline-flex; align-items: center; gap: 9px; }
+.wb-sec .ic { width: 17px; height: 17px; color: var(--app-text-2); }
+.wb-plus { display: inline-flex; gap: 12px; color: var(--app-text-2); }
+.wb-plus .ic { width: 15px; height: 15px; }
+.wb-empty { margin: 2px 6px 0 32px; font-size: 12.5px; color: var(--app-text-4); }
 .topbar {
   height: 58px; flex: 0 0 58px;
   display: flex; align-items: center; gap: 2px; padding: 0 8px 0 6px;

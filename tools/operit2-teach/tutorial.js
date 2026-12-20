@@ -152,7 +152,7 @@ const Tutor = (() => {
       id: 'main-ui',
       group: '主界面与会话',
       name: '认识主界面与对话',
-      desc: '会话列表、新建对话、输入与发送、返回',
+      desc: '会话列表、新建对话、输入与发送、工作区侧栏',
       icon: '💬',
       progress: true,
       steps: [
@@ -175,6 +175,16 @@ const Tutor = (() => {
           page: 'main', target: '#chat-send', waitFor: 'chat:send',
           title: '发送消息',
           body: '点右侧的圆形发送按钮；演示环境只会回一条占位消息。',
+        },
+        {
+          page: 'main', target: '#nav-workbench', waitFor: 'wb:open',
+          title: '右侧边栏：工作区',
+          body: '右上角这个按钮切出「工作区」侧栏：创建工作区、看对话产出，挂终端 / 浏览器 / 设备界面工件。',
+        },
+        {
+          page: 'workbench', target: '#wb-home', waitFor: 'wb:home',
+          title: '回到对话',
+          body: '侧栏左上角「主页」回到聊天；再点右上角同一个按钮也能收起。',
         },
         {
           page: 'main', target: '#nav-menu', waitFor: 'drawer:open',
@@ -532,6 +542,9 @@ const Tutor = (() => {
       { target: '#nav-menu', waitFor: 'drawer:open', title: '打开抽屉', body: '会话列表与设置都在抽屉里，先打开它。' },
       { target: '#drawer-settings', waitFor: 'nav:settings', title: '进入设置', body: '点抽屉底部的「设置」。' },
     ],
+    'main>workbench': [
+      { target: '#nav-workbench', waitFor: 'wb:open', title: '打开工作区侧栏', body: '点右上角的侧栏按钮。' },
+    ],
     'settings>settings/model': [
       { target: '#nav-settings-model', waitFor: 'nav:settings-model', title: '进入「模型与 AI」', body: '点「模型与 AI」。' },
     ],
@@ -584,7 +597,7 @@ const Tutor = (() => {
 
     const steps = [];
     // 没有返回控件的页面（Shizuku 全屏页）用系统返回代替点按钮
-    const NO_BACK_BTN = ['settings/shizuku', 'settings/model/add', 'settings/model/edit'];
+    const NO_BACK_BTN = ['settings/shizuku', 'settings/model/add', 'settings/model/edit', 'workbench'];
     for (let i = from.length - 1; i >= shared; i--) {
       if (NO_BACK_BTN.indexOf(from[i]) >= 0) {
         steps.push({

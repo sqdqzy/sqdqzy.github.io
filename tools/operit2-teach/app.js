@@ -58,6 +58,8 @@ const App = (() => {
     layers: svg('<path d="m12 3.5 8 4.2-8 4.2-8-4.2Z"/><path d="m4 12.2 8 4.2 8-4.2"/>'),
     terminal2: svg('<path d="M4 6.5h16v11H4z" stroke-width="1.6"/><path d="m8 11 2 2-2 2M12.5 15H16"/>'),
     globe: svg('<circle cx="12" cy="12" r="8.6"/><path d="M3.6 12h16.8M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4Z"/>'),
+    home: svg('<path d="M4 10.6 12 4l8 6.6V19a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19Z"/><path d="M9.6 20.4v-5.6h4.8v5.6"/>'),
+    monitorPanel: svg('<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8.5 20.5h7M12 17v3.5"/>'),
   };
 
   /* ---------- 数据 ---------- */
@@ -118,6 +120,7 @@ const App = (() => {
       uiAutoChannel: 'Shizuku',
     },
     market: { installed: [], tab: '推荐' },
+    spaces: [],
     cards: [
       {
         id: 'c1', glyph: '🦊', name: '小林',
@@ -175,10 +178,10 @@ const App = (() => {
   }
 
   function saveState() {
-    const { onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards } = state;
+    const { onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards, spaces } = state;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards,
+        onboarded, theme, providers, defaultProviderId, defaultModel, sessions, tools, market, cards, spaces,
       }));
     } catch (e) { /* 忽略 */ }
   }
@@ -653,7 +656,7 @@ const App = (() => {
             <span>0%</span><span class="sep">·</span><span>本机</span>
             ${I.chevD}
           </button>
-          <button class="tb-icon" data-action="ctx-toggle" title="上下文与节点">${I.panel}</button>
+          <button class="tb-icon" id="nav-workbench" data-action="wb-toggle" title="工作区侧边栏">${I.panel}</button>
         </div>
 
         ${ui.ctx ? ctxPanelHtml() : ''}
@@ -717,6 +720,53 @@ const App = (() => {
     },
   });
   views['chat'] = views['main'];
+
+  /* ---------- 右侧边栏：工作区 ---------- */
+  views['workbench'] = () => ({
+    html: `
+      <div class="page wb-page">
+        <div class="wb-head">
+          <button class="wb-home" id="wb-home" data-action="wb-home">${I.home} 主页</button>
+          <button class="tb-icon on" id="wb-toggle" data-action="wb-toggle" title="收起工作区">${I.panel}</button>
+        </div>
+        <div class="list-scroll">
+          <h2 class="wb-h">工作区（可选）</h2>
+          <p class="wb-desc">可直接生成文档、图片和小脚本。创建工作区后会同时准备共享工作区和非共享工作区；开发项目请使用非共享工作区。</p>
+          <div class="wb-acts">
+            <button class="btn-lav sm" id="wb-create" data-action="wb-create">${I.plus} 创建工作区</button>
+            <button class="wb-pick" id="wb-pick" data-action="wb-pick">${I.folder} 选择现有工作区</button>
+          </div>
+
+          ${(state.spaces || []).map((s) => `
+            <div class="wb-row" id="wb-space-${s.id}">
+              ${I.folder}<span>${esc(s.name)}</span>
+            </div>`).join('')}
+
+          <div class="wb-row">
+            ${I.folder}<span>对话产出</span>
+            <small>/operitapp/outputs/2026-12-21_03-00-22-242</small>
+          </div>
+
+          <div class="wb-sec">
+            <span>${I.terminal} 终端工件</span>
+            <span class="wb-plus">${I.plus}${I.chevD}</span>
+          </div>
+          <p class="wb-empty">暂无运行中的终端会话</p>
+
+          <div class="wb-sec">
+            <span>${I.globe} 浏览器工件</span>
+            <span class="wb-plus">${I.plus}${I.chevD}</span>
+          </div>
+          <p class="wb-empty">暂无打开的浏览器页面</p>
+
+          <div class="wb-sec">
+            <span>${I.panel} 设备界面工件</span>
+            <span class="wb-plus">${I.plus}${I.chevD}</span>
+          </div>
+          <p class="wb-empty">暂无打开的界面</p>
+        </div>
+      </div>`,
+  });
 
   /* ---------- 设置 ---------- */
   const headBack = (title) => `
@@ -1392,6 +1442,7 @@ const App = (() => {
     'main': ['main'],
     'chat': ['main'],
     'settings': ['main', 'settings'],
+    'workbench': ['main', 'workbench'],
     'settings/tools': ['main', 'settings', 'settings/tools'],
     'settings/tools/market': ['main', 'settings', 'settings/tools', 'settings/tools/market'],
     'settings/tools/browser': ['main', 'settings', 'settings/tools', 'settings/tools/browser'],
@@ -1647,6 +1698,29 @@ const App = (() => {
         emit('ob:model-done');
         break;
       }
+
+      /* ---- 右侧边栏：工作区 ---- */
+      case 'wb-toggle':
+        if (pageKey() === 'workbench') { back(); } else { push('workbench'); emit('wb:open'); }
+        break;
+      case 'wb-home':
+        back();
+        emit('wb:home');
+        break;
+      case 'wb-create': {
+        const n = (state.spaces || []).length + 1;
+        state.spaces = state.spaces || [];
+        state.spaces.push({ id: 'w' + Date.now(), name: `我的工作区 ${n} · 非共享` });
+        saveState();
+        render(true);
+        emit('wb:create');
+        toast('已创建工作区（演示）：共享 + 非共享目录');
+        break;
+      }
+      case 'wb-pick':
+        emit('wb:pick');
+        toast('选择现有工作区（演示）：会挂载本地目录');
+        break;
 
       /* ---- 主题 ---- */
       case 'theme-pick':
