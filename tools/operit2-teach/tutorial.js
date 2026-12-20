@@ -557,7 +557,7 @@ const Tutor = (() => {
           body: '角色卡这类插件标「依赖异常」时，开关点了也不会生效——先去模型与 AI 补齐依赖再回来。',
         },
         {
-          page: 'settings/tools/ext', target: '#ext-sw-plan', waitFor: 'ext:toggle',
+          page: 'settings/tools/ext', target: '#ext-plan', waitFor: 'ext:toggle',
           title: '开关即时生效',
           body: '点开关马上加载/卸载，不用重启。高风险插件（超级管理员）默认关着，别顺手打开。',
         },
@@ -1007,6 +1007,118 @@ const Tutor = (() => {
           page: 'settings/about', target: '#replay-onboarding',
           title: '重看初始引导',
           body: '想重走一遍引导流程就点这里，不需要清数据。',
+        },
+      ],
+    },
+
+    /* ================= 流程实战 ================= */
+    {
+      id: 'migrate',
+      group: '流程实战',
+      name: '备份与迁移全流程',
+      desc: '旧机备份 → 传文件 → 新机恢复，以及哪些东西不会跟过去',
+      icon: '🚚',
+      progress: true,
+      steps: [
+        {
+          page: 'settings', target: '#nav-settings-data', waitFor: 'nav:settings-data',
+          title: '旧机上先备份',
+          body: '换机的顺序永远是：旧机备份 → 把备份文件拷到设备外 → 新机恢复。顺序反了就没救。',
+        },
+        {
+          page: 'settings/data', target: '#data-backup',
+          title: '立即备份',
+          body: '备份包含会话、供应商、设置；工作区文件和模型缓存默认不在里面。能加密就加密。',
+        },
+        {
+          page: 'settings/data', target: '#data-export',
+          title: '单独导出会话',
+          body: '只想要聊天记录时用导出（Markdown / JSON），比整包备份轻，也不含 Key。',
+        },
+        {
+          page: 'settings/data', target: '#data-restore',
+          title: '新机上恢复',
+          body: '新机装好后在初始引导里选「从备份恢复」，或在这里手动选文件。恢复会覆盖当前数据，先确认新机上没有要留的东西。',
+        },
+        {
+          page: 'settings/data', target: '.ext-hint',
+          title: '会丢什么',
+          body: '模型缓存要重下；工作区文件要单独拷；插件要重新启用（有的还要补依赖）。这三件事最容易忘。',
+        },
+      ],
+    },
+    {
+      id: 'plugin-dev',
+      group: '流程实战',
+      name: '插件开发实战（纯文本）',
+      desc: '从边界、骨架、提示词到导入启用的五步',
+      icon: '🔧',
+      progress: true,
+      steps: [
+        {
+          page: 'main',
+          title: '① 先定边界',
+          body: '先问：它给 AI 的是「工具」（能被调用、有参数和返回值）还是「界面」（用户点的页面）？两者权限与验收方式完全不同，混着做最容易卡住。',
+        },
+        {
+          page: 'main',
+          title: '② 最小骨架',
+          body: '一个插件至少要有：名称、版本、类型、入口文件、声明用到的权限、暴露的工具列表（名字 + 参数 + 说明）。先把这些写成一页清单，再让 AI 写代码。',
+        },
+        {
+          page: 'main',
+          title: '③ 提示词模板',
+          body: '「写一个 Operit2 插件：名 X，版本 0.1.0，类型工具插件；暴露工具 get_weather(city: string) 返回 {temp, desc}；只用标准库，不要新增依赖；输出完整目录树与每个文件内容；最后给一份安装与自测步骤。」',
+        },
+        {
+          page: 'main',
+          title: '④ 打包与导入',
+          body: '按规范打包成目录（或 zip），放进工作区的扩展目录，再到「扩展管理」右上角的 ⋮ 里选「重新加载目录」，插件就会出现在列表里。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-tab-ext', waitFor: 'ext:tab',
+          title: '⑤ 导入后回到扩展列表',
+          body: '插件放好目录后，「扩展管理」右上角 ⋮ 里选「重新加载目录」。先在「扩展」标签上——开关只在这里，市场标签只有安装按钮。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-devkit', waitFor: 'ext:toggle',
+          title: '⑥ 启用与验收',
+          body: '启用后在对话里让它调用一次，重点看参数与返回结构、报错怎么处理。先在「AI 能力模式」用只读跑通，再升到读写。',
+        },
+      ],
+    },
+    {
+      id: 'troubleshoot',
+      group: '流程实战',
+      name: '故障排查树',
+      desc: '模型错误码 → 插件依赖异常 → 运行时错误，按三层往下查',
+      icon: '🩺',
+      progress: true,
+      steps: [
+        {
+          page: 'settings/model', target: '#nav-model-errors', waitFor: 'nav:model-errors',
+          title: '第一层：先看错误码',
+          body: '报错先归类，别急着重装：401/403 是凭证、404 是地址或模型名、429 是限流、5xx 是服务端、连不上是网络。',
+        },
+        {
+          page: 'settings/errors', target: '.list-scroll',
+          title: '按码对应处理',
+          body: '凭证错就去模型与 AI 重新填 Key；404 先核对 endpoint 与模型名是否一字不差；429 换模型或等一会儿；5xx 基本只能等。',
+        },
+        {
+          page: 'settings/tools/ext', target: '#ext-rolecard',
+          title: '第二层：依赖异常',
+          body: '插件标「依赖异常」时不是开关坏了，而是它需要的模型能力或子包没装齐。补齐依赖再启用。',
+        },
+        {
+          page: 'workbench', target: '#wb-add-device', waitFor: 'wb:device',
+          title: '第三层：运行时能力',
+          body: '设备界面报 OWNER_SYSTEM_OPERATION_ERROR 是系统版本不够（要 Android 11+）；Shizuku 类报错则先确认服务还活着。',
+        },
+        {
+          page: 'settings/tools/ai-mode', target: '#aimode-read',
+          title: '兜底：降权限复现',
+          body: '排不出来时把 AI 能力模式降到只读，能跑通说明是写操作被拦；再逐条放开授权，就能定位到底缺哪个权限。',
         },
       ],
     },
