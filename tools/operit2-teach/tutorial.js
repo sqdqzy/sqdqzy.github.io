@@ -757,6 +757,47 @@ const Tutor = (() => {
   let stepToken = 0;
   const openSet = new Set();   // 左侧展开的教学
 
+  /* ---------- 分组折叠 ---------- */
+  const GROUP_KEY = 'operit2-tutorial-groups-v1';
+  const CHEV = '<svg class="g-chev-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
+  let closedGroups = null;     // null = 还没手动改过，用默认规则
+
+  function loadClosedGroups() {
+    try {
+      const raw = localStorage.getItem(GROUP_KEY);
+      if (raw) return new Set(JSON.parse(raw));
+    } catch (e) {}
+    return null;
+  }
+  function saveClosedGroups() {
+    try { localStorage.setItem(GROUP_KEY, JSON.stringify([...(closedGroups || [])])); } catch (e) {}
+  }
+  function groupNames() {
+    const out = [];
+    TUTORIALS.forEach((t) => { if (!out.includes(t.group)) out.push(t.group); });
+    return out;
+  }
+  // 默认只展开「第一个还有未完成教学」的组，其余折叠，目录短很多
+  function defaultOpenGroup(done) {
+    const gs = groupNames();
+    const g = gs.find((g) => TUTORIALS.some((t) => t.group === g && t.progress && !done[t.id]));
+    return g || gs[0];
+  }
+  function isGroupOpen(g, done) {
+    if (cur && cur.def.group === g) return true;      // 进行中的组始终展开
+    if (closedGroups) return !closedGroups.has(g);
+    return g === defaultOpenGroup(done);
+  }
+  function toggleGroup(g) {
+    const done = loadDone();
+    if (!closedGroups) {
+      closedGroups = new Set(groupNames().filter((x) => x !== defaultOpenGroup(done)));
+    }
+    if (closedGroups.has(g)) closedGroups.delete(g); else closedGroups.add(g);
+    saveClosedGroups();
+    renderPanel();
+  }
+
   /* ---------- 可引导的导航图 ---------- */
   // 只有存在真实可点击入口的跳转才算"可引导"
   const FORWARD_ANCHORS = {
@@ -877,8 +918,18 @@ const Tutor = (() => {
 
     let html = '';
     groups.forEach((g) => {
-      html += `<div class="tut-group"><div class="tut-group-title">${g}</div>`;
-      TUTORIALS.filter((t) => t.group === g).forEach((t) => {
+      const items = TUTORIALS.filter((t) => t.group === g);
+      const doneN = items.filter((t) => t.progress && done[t.id]).length;
+      const open = isGroupOpen(g, done);
+      html += `
+        <div class="tut-group ${open ? '' : 'closed'}" data-group="${g}">
+          <div class="tut-group-title" data-group-toggle="${g}" title="${open ? '收起' : '展开'}该分组">
+            <span class="g-chev">${CHEV}</span>
+            <span class="g-name">${g}</span>
+            <span class="g-cnt">${doneN}/${items.length}</span>
+          </div>
+          <div class="tut-body">`;
+      items.forEach((t) => {
         const isActive = cur && cur.def.id === t.id;
         const isDone = !!done[t.id];
         const isOpen = isActive || openSet.has(t.id);
@@ -909,7 +960,7 @@ const Tutor = (() => {
             </div>
           </div>`;
       });
-      html += '</div>';
+      html += '</div></div>';
     });
 
     const list = $('#tutorial-list');
@@ -1234,6 +1285,13 @@ const Tutor = (() => {
     if (!list) return;
 
     list.addEventListener('click', (e) => {
+      // 分组标题 = 折叠/展开
+      const gt = e.target.closest('[data-group-toggle]');
+      if (gt) {
+        e.preventDefault();
+        toggleGroup(gt.dataset.groupToggle);
+        return;
+      }
       // 「⤓ 跳转」/「➜ 引导前往」
       const jump = e.target.closest('[data-jump]');
       if (jump) {

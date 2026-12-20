@@ -146,11 +146,23 @@ body { overflow: hidden; }
 .tutorial-list::-webkit-scrollbar { width: 8px; }
 .tutorial-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.09); border-radius: 8px; }
 
-.tut-group { margin-bottom: 18px; }
+.tut-group { margin-bottom: 12px; }
+.tut-group.closed { margin-bottom: 4px; }
+.tut-group.closed .tut-body { display: none; }
 .tut-group-title {
-  font-size: 11px; letter-spacing: 1.4px; color: var(--text-mute);
-  padding: 0 6px 8px;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; letter-spacing: 1.2px; color: var(--text-dim);
+  padding: 7px 8px; border-radius: 9px;
+  cursor: pointer; user-select: none;
+  transition: background .16s, color .16s;
 }
+.tut-group-title:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
+.tut-group.closed .tut-group-title { color: var(--text-mute); }
+.g-chev { display: inline-flex; transition: transform .18s ease; }
+.g-chev-ic { width: 12px; height: 12px; display: block; }
+.tut-group.closed .g-chev { transform: rotate(-90deg); }
+.g-cnt { margin-left: auto; font-size: 10.5px; letter-spacing: 0; color: var(--text-mute); }
+.tut-body { padding-top: 4px; }
 .tut {
   border: 1px solid var(--line); border-radius: 16px;
   background: rgba(255, 255, 255, .02);
