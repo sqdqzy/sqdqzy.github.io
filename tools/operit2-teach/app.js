@@ -2446,17 +2446,34 @@ const App = (() => {
     const wrap = $('#phone-wrap');
     const fit = () => {
       const stage = document.querySelector('.stage');
-      const availW = stage.clientWidth - 80;
-      const availH = stage.clientHeight - 84;
+      const narrow = window.innerWidth <= 760;
+      const padW = narrow ? 14 : 80;
+      const padH = narrow ? 14 : 84;
+      const availW = stage.clientWidth - padW;
+      const availH = stage.clientHeight - padH;
       const s = Math.min(1, availW / 402, availH / 856);
-      wrap.style.transformOrigin = 'top left';
-      wrap.style.transform = `scale(${s})`;
-      wrap.style.width = (402 * s) + 'px';
-      wrap.style.height = (856 * s) + 'px';
       const phone = $('#phone');
-      phone.style.position = 'absolute';
-      phone.style.top = '0';
-      phone.style.left = '0';
+      const base = () => {
+        wrap.style.position = '';
+        wrap.style.left = '';
+        wrap.style.top = '';
+        wrap.style.transformOrigin = 'center center';
+        wrap.style.width = '402px';
+        wrap.style.height = '856px';
+        phone.style.position = 'relative';
+        phone.style.top = '';
+        phone.style.left = '';
+      };
+      if (narrow) {
+        // 手机上用 zoom：会真正缩小布局尺寸，交给 flex 居中，最不容易偏
+        base();
+        wrap.style.transform = 'none';
+        wrap.style.zoom = s;
+        return;
+      }
+      base();
+      wrap.style.zoom = '';
+      wrap.style.transform = `scale(${s})`;
     };
     fit();
     window.addEventListener('resize', fit);

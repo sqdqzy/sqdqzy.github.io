@@ -13,6 +13,7 @@
   <aside class="tutorial-panel">
     <header class="panel-head">
       <div class="brand">Operit2 <span>自助教学</span></div>
+      <button class="panel-close" id="panel-close" aria-label="关闭目录">✕</button>
       <p class="panel-sub">左侧点选教学，右侧按指引操作</p>
       <p class="panel-legend">⤓ 直接跳转到该界面　·　➜ 从当前界面一步步引导前往　·　点分组名可折叠</p>
     </header>
@@ -31,6 +32,7 @@
 
   <!-- 右侧：手机舞台 -->
   <main class="stage">
+    <button class="panel-toggle" id="panel-toggle" aria-label="打开教学目录">☰ 教学</button>
     <div class="stage-inner">
       <div class="phone-wrap" id="phone-wrap">
         <div class="phone" id="phone">
@@ -81,5 +83,24 @@
 
 <script src="app.js"></script>
 <script src="tutorial.js"></script>
+<script>
+  /* 窄屏：教学目录改为抽屉式覆盖层 */
+  (function () {
+    const body = document.body;
+    const openBtn = document.getElementById('panel-toggle');
+    const closeBtn = document.getElementById('panel-close');
+    const list = document.getElementById('tutorial-list');
+    if (openBtn) openBtn.addEventListener('click', () => body.classList.add('panel-open'));
+    if (closeBtn) closeBtn.addEventListener('click', () => body.classList.remove('panel-open'));
+    if (list) {
+      list.addEventListener('click', (e) => {
+        // 真正开始教学（跳转 / 引导 / 点某一步）时才收起目录
+        if (e.target.closest('.tut-step, [data-jump], [data-guide]')) {
+          body.classList.remove('panel-open');
+        }
+      });
+    }
+  })();
+</script>
 </body>
 </html>
